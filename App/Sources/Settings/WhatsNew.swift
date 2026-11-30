@@ -7,6 +7,16 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.2.4", date: "1 Dec 2026", groups: [
+            WhatsNewGroup(title: "Speed", lines: [
+                "Faster: walking the list with the down arrow no longer waits long for each mail.",
+                "Before, every arrow press started new downloads for the whole conversation, again and again, and they all waited in one line, so the mail on screen came last.",
+                "Now the mail on screen is always fetched first, each mail is fetched only once, and the next three in the list plus the top fifteen are fetched ahead.",
+                "A folder is opened on the server once, not again for every mail.",
+                "Changed: a mail is marked as read after it has been on screen for about a second. Walking past it with the arrows leaves it waiting.",
+                "A mail you have opened once is kept on this Mac and shows at once the next time.",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.2.3", date: "30 Nov 2026", groups: [
             WhatsNewGroup(title: "Signing in", lines: [
                 "Fixed: adding your first mail account never worked. It always said \"The server answered, but showed no folders\".",

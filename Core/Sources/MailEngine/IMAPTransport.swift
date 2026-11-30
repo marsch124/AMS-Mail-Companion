@@ -25,6 +25,8 @@ public final class IMAPTransport: MailTransport, MailUIDListing, @unchecked Send
     let password: @Sendable () -> String?
     let options: Options
     let session: IMAPSession
+    /// Which mailbox is open on which connection, so reading several mails of one folder opens it only once.
+    private let open = OpenMailbox()
 
     public init(account: MailAccount, password: @escaping @Sendable () -> String?, options: Options = Options()) {
         self.account = account; self.password = password; self.options = options
@@ -34,7 +36,15 @@ public final class IMAPTransport: MailTransport, MailUIDListing, @unchecked Send
     private var service: String { account.name }
     private func run<T: Sendable>(idempotent: Bool = true, _ work: @escaping @Sendable (IMAPServer) async throws -> T) async throws -> T {
         do { return try await session.perform(idempotent: idempotent, work) }
-        catch { throw MailProblem.from(error, service: service) }
+        catch { open.clear(); throw MailProblem.from(error, service: service) }
+    }
+
+    /// Opens the mailbox unless this connection already has it open (a fresh connection always opens it).
+    private func use(_ path: String, on server: IMAPServer) async throws {
+        if open.isOpen(path, on: server) { return }
+        open.clear()
+        _ = try await server.selectMailbox(path)
+        open.set(path, on: server)
     }
 
     // MARK: Folders
@@ -49,7 +59,7 @@ public final class IMAPTransport: MailTransport, MailUIDListing, @unchecked Send
     public func summaries(in folder: MailFolder, afterUID: UInt32?, limit: Int) async throws -> [MailMessage] {
         let accountID = account.id
         return try await run { server in
-            let selection = try await server.selectMailbox(folder.path)
+            let selection = try await server.selectMailbox(folder.path); self.open.set(folder.path, on: server)
             let infos: [MessageInfo]
             if let after = afterUID {
                 guard selection.messageCount > 0, after < selection.uidNext.value - 1 else { return [] }
@@ -68,14 +78,14 @@ public final class IMAPTransport: MailTransport, MailUIDListing, @unchecked Send
 
     public func uidValidity(of folder: MailFolder) async throws -> UInt32? {
         try await run { server in
-            let v = try await server.selectMailbox(folder.path).uidValidity.value
+            let v = try await server.selectMailbox(folder.path).uidValidity.value; self.open.set(folder.path, on: server)
             return v > 0 ? v : nil
         }
     }
 
     public func uids(in folder: MailFolder) async throws -> [UInt32] {
         try await run { server in
-            let selection = try await server.selectMailbox(folder.path)
+            let selection = try await server.selectMailbox(folder.path); self.open.set(folder.path, on: server)
             guard selection.messageCount > 0 else { return [] }
             let found: UIDSet = try await server.search(criteria: [.all])
             return found.toArray().map(\.value).sorted()
@@ -84,7 +94,7 @@ public final class IMAPTransport: MailTransport, MailUIDListing, @unchecked Send
 
     public func body(of message: MailMessage) async throws -> MailBody {
         try await run { server in
-            _ = try await server.selectMailbox(message.folderPath)
+            try await self.use(message.folderPath, on: server)
             let uid = UID(message.uid)
             let parts = try await server.fetchStructure(uid)
             var text: String?; var html: String?; var attachments: [MailAttachment] = []
@@ -109,7 +119,7 @@ public final class IMAPTransport: MailTransport, MailUIDListing, @unchecked Send
 
     public func attachmentData(_ attachment: MailAttachment, of message: MailMessage) async throws -> Data {
         try await run { server in
-            _ = try await server.selectMailbox(message.folderPath)
+            try await self.use(message.folderPath, on: server)
             let uid = UID(message.uid)
             let parts = try await server.fetchStructure(uid)
             guard var part = parts.first(where: { $0.section.description == attachment.id }) else { throw MailProblem.noFolder("attachment") }
@@ -126,7 +136,7 @@ public final class IMAPTransport: MailTransport, MailUIDListing, @unchecked Send
         for (path, group) in Dictionary(grouping: messages, by: \.folderPath) where path != folder.path {
             let uids = UIDSet(group.map { UID($0.uid) })
             try await run(idempotent: false) { server in
-                _ = try await server.selectMailbox(path)
+                try await self.use(path, on: server)
                 if await server.supportsMove {
                     try await server.move(messages: uids, to: folder.path, fallback: .disabled)
                 } else if await server.supportsUIDPlus {
@@ -148,7 +158,7 @@ public final class IMAPTransport: MailTransport, MailUIDListing, @unchecked Send
         for (path, group) in Dictionary(grouping: messages, by: \.folderPath) {
             let uids = UIDSet(group.map { UID($0.uid) })
             try await run { server in
-                _ = try await server.selectMailbox(path)
+                try await self.use(path, on: server)
                 try await server.store(flags: [flag], on: uids, operation: on ? .add : .remove)
             }
         }
@@ -205,4 +215,14 @@ public final class IMAPTransport: MailTransport, MailUIDListing, @unchecked Send
         for try await i in stream { out.append(i) }
         return out
     }
+}
+
+/// Remembers the open mailbox of one connection (thread-safe; a new connection is a new object, so it starts closed).
+final class OpenMailbox: @unchecked Sendable {
+    private let lock = NSLock()
+    private var path: String?
+    private var connection: ObjectIdentifier?
+    func isOpen(_ p: String, on server: IMAPServer) -> Bool { lock.withLock { path == p && connection == ObjectIdentifier(server) } }
+    func set(_ p: String, on server: IMAPServer) { lock.withLock { path = p; connection = ObjectIdentifier(server) } }
+    func clear() { lock.withLock { path = nil; connection = nil } }
 }

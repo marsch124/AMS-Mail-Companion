@@ -1,0 +1,5 @@
+AMS Mail Companion 0.2.4 (6) - Mac only.
+
+Speed: walk down the list with the down arrow. The mail on the right should come much faster, and at once for mails near the top or ones you opened before.
+New: a mail counts as read only after about a second on screen.
+Tell me if a mail still takes long - and whether it is iCloud or Gmail.

@@ -41,6 +41,7 @@ final class AppModel {
     var wantsSettings = false
     var goingThrough = false                          // "Go through": one conversation at a time (go-through lane)
     var blockUndo: (step: UUID, entry: String)?       // Undo of "Block sender" also takes the block away
+    var readTask: Task<Void, Never>?
     var goThroughDone = 0                             // how many were handled in this round
     var pendingSends: [OutgoingMail] = []             // waiting out the Undo-send seconds (compose lane)
 
@@ -86,19 +87,29 @@ final class AppModel {
         conversations = list
         if selectedConversationID == nil || !list.contains(where: { $0.id == selectedConversationID }) { selectedConversationID = list.first?.id }
         loadBodies()
+        // The top of the list is fetched ahead, quietly.
+        if !isDemo { BodyLoader.shared.want(list.prefix(15).flatMap(\.messages), first: false, model: self) }
     }
 
     func select(folderID: String) { personFilter = nil; searchText = ""; selectedFolderID = folderID; settings.noteUse(of: folderID); reload(); Task { await sync() } }
-    func select(conversationID: String) { selectedConversationID = conversationID; loadBodies(); markSelectedRead() }
+    func select(conversationID: String) {
+        selectedConversationID = conversationID; loadBodies()
+        // Marked as read once it has been on screen for a moment — walking past with the arrows leaves a mail waiting.
+        readTask?.cancel()
+        readTask = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(900))
+            guard !Task.isCancelled, let self, self.selectedConversationID == conversationID else { return }
+            self.markSelectedRead()
+        }
+    }
 
     func loadBodies() {
         guard let c = selectedConversation else { return }
-        for m in c.messages where bodies[m.id] == nil {
-            if let b = try? store.body(for: m.id) { bodies[m.id] = b; continue }
-            Task { [weak self] in
-                guard let self, let t = self.transport(for: m.accountID), let b = try? await t.body(of: m) else { return }
-                try? self.store.save(body: b, for: m.id); self.bodies[m.id] = b
-            }
+        // The open conversation first; then the next few in the list, so the down arrow finds them ready.
+        BodyLoader.shared.want(c.messages, first: true, model: self)
+        if let i = conversations.firstIndex(where: { $0.id == c.id }) {
+            let near = conversations[(i + 1)..<min(i + 4, conversations.count)] + conversations[max(i - 1, 0)..<i]
+            BodyLoader.shared.want(near.flatMap(\.messages), first: false, model: self)
         }
     }
 
