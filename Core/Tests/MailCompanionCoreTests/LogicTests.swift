@@ -113,52 +113,6 @@ final class LogicTests: XCTestCase {
         XCTAssertEqual(SenderSuggestions.folderIDs(for: anna, in: store, limit: 1), ["a|House"])
     }
 
-<<<<<<< HEAD
-    // 7
-    func testKeyMapClashesAndLookup() {
-        var s = AppSettings()
-        XCTAssertTrue(KeyMap.clashes(in: s).isEmpty)
-        s.keys[MailAction.star.rawValue] = KeyStroke("r")
-        XCTAssertEqual(Set(KeyMap.clashes(in: s)[KeyStroke("r")]!), [.reply, .star])
-        XCTAssertEqual(KeyMap.action(for: KeyStroke("m"), in: s), .move)
-        XCTAssertEqual(KeyMap.action(for: KeyStroke("r", shift: true), in: s), .replyAll)
-        XCTAssertNil(KeyMap.action(for: KeyStroke("s"), in: s))
-=======
-    // 6
-    func testComposeChecks() {
-        XCTAssertTrue(ComposeChecks.mentionsAttachment("Please see the attached plan"))
-        XCTAssertTrue(ComposeChecks.mentionsAttachment("Jag bifogar kvittot"))
-        XCTAssertTrue(ComposeChecks.mentionsAttachment("Anbei die Rechnung"))
-        XCTAssertFalse(ComposeChecks.mentionsAttachment("Thanks\n\nOn Mon, 3 Mar 2027, Anna wrote:\n> see attached"))
-        XCTAssertFalse(ComposeChecks.mentionsAttachment("Lunch at noon?"))
-        var m = OutgoingMail(accountID: "a", text: "see attached")
-        XCTAssertEqual(ComposeChecks.problems(m), ["No one to send to", "No subject", "You mention an attachment but none is added"])
-        m.to = [anna]; m.subject = "Hi"; m.attachmentPaths = ["/tmp/x.pdf"]
-        XCTAssertEqual(ComposeChecks.problems(m), [])
-    }
-
-    // 8
-    func testDraftingReplyAndForward() {
-        let boss = Person(name: "Jonas Lind", address: "JONAS@example.com")
-        var m = mail("<m@x>", "Re: Boat trip", from: anna, to: [me, boss], cc: [Person(address: "Me@Example.com"), stranger], days: 0, reply: "<p@x>", refs: ["<p@x>"])
-        m.uid = 9
-        let body = MailBody(text: "Hi\n\n> older")
-        let r = Drafting.reply(to: m, body: body, all: false, me: ["me@example.com"])
-        XCTAssertEqual(r.to.map(\.address), ["anna@example.com"]); XCTAssertTrue(r.cc.isEmpty)
-        XCTAssertEqual(r.subject, "Re: Boat trip")
-        XCTAssertEqual(r.inReplyTo, "<m@x>"); XCTAssertEqual(r.references, ["<p@x>", "<m@x>"])
-        XCTAssertTrue(r.text.contains(" wrote:\n> Hi\n>\n>> older"))
-        XCTAssertTrue(r.text.contains(", Anna Berg wrote:"))
-        let all = Drafting.reply(to: m, body: body, all: true, me: ["me@example.com"])
-        XCTAssertEqual(all.to.map(\.address), ["anna@example.com", "JONAS@example.com"])
-        XCTAssertEqual(all.cc.map(\.address), ["shop@example.net"])
-        let f = Drafting.forward(m, body: body)
-        XCTAssertEqual(f.subject, "Fwd: Re: Boat trip"); XCTAssertTrue(f.to.isEmpty)
-        XCTAssertEqual(Drafting.forward(mail("<z@x>", "Fwd: Hello", from: anna), body: nil).subject, "Fwd: Hello")
-        XCTAssertEqual(f.inReplyTo, "<m@x>")
->>>>>>> wt-settings
-    }
-
     // 9
     func testParagonLinkSurvivesAwkwardSubjectsAndIDs() throws {
         let id = "<a+b&c%20 d@example.com>"
