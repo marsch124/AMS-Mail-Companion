@@ -102,7 +102,9 @@ struct AccountSheet: View {
             ? ["Open account.apple.com", "Sign-In and Security › App-Specific Passwords", "Make one named \"Mail Companion\"", "Paste it here"]
             : ["Turn on 2-Step Verification in your Google Account", "Open myaccount.google.com/apppasswords", "Make one named \"Mail Companion\"", "Paste it here"]
     }
-    private var canSignIn: Bool { address.contains("@") && address.contains(".") && !password.isEmpty && !busy }
+    /// Signed in already and the password field left empty: only the name is saved, no sign-in.
+    private var onlyName: Bool { existing != nil && password.isEmpty }
+    private var canSignIn: Bool { address.contains("@") && address.contains(".") && !busy && (!password.isEmpty || (onlyName && personName.trimmingCharacters(in: .whitespaces) != (existing?.personName ?? ""))) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -113,7 +115,7 @@ struct AccountSheet: View {
             VStack(alignment: .leading, spacing: 2) {
                 TextField("Your name", text: $personName, prompt: Text("Anna Berg")).textFieldStyle(.roundedBorder)
                     .accessibilityIdentifier("sign-in-person-name")
-                Text("Shown to people you write to").font(.caption).foregroundStyle(.secondary)
+                Text(existing != nil ? "Shown to people you write to. To change only the name, leave the password empty and press Save name." : "Shown to people you write to").font(.caption).foregroundStyle(.secondary)
             }
             VStack(alignment: .leading, spacing: 3) {
                 Text("How to get an app password").font(.callout.weight(.semibold))
@@ -131,7 +133,7 @@ struct AccountSheet: View {
                 if busy { ProgressView().controlSize(.small) }
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction).accessibilityIdentifier("sign-in-cancel")
-                Button("Sign in") { Task { await signIn() } }
+                Button(onlyName ? "Save name" : "Sign in") { Task { await signIn() } }
                     .buttonStyle(.borderedProminent).tint(Theme.list).keyboardShortcut(.defaultAction)
                     .disabled(!canSignIn).accessibilityIdentifier("sign-in-main")
             }
@@ -150,6 +152,7 @@ struct AccountSheet: View {
         var account = existing ?? (kind == .icloud ? MailAccount.icloud(address: addr) : MailAccount.gmail(address: addr))
         let typedName = personName.trimmingCharacters(in: .whitespaces)
         account.personName = typedName.isEmpty ? nil : typedName
+        if onlyName { model.saveName(of: account); dismiss(); return }
         let earlier = Keychain.password(accountID: account.id)
         guard Keychain.save(password: password, accountID: account.id) else { problem = "The password could not be kept in the Keychain."; return }
         do {

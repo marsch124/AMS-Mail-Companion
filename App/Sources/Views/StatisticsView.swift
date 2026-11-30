@@ -115,7 +115,7 @@ struct StatisticsView: View {
                 BarMark(x: .value("Day", p.date, unit: .day), y: .value("Mails", p.count))
                     .foregroundStyle(by: .value("Kind", p.kind)).position(by: .value("Kind", p.kind))
             }
-            .chartForegroundStyleScale(["Received": Theme.folders, "Sent": Theme.search])
+            .chartForegroundStyleScale(["Received": Theme.folders, "Sent": Theme.folders.opacity(0.4)])
             .chartLegend(position: .bottom, alignment: .leading)
             .chartXAxis { AxisMarks(values: .stride(by: .day, count: 7)) { _ in AxisGridLine(); AxisValueLabel(format: .dateTime.day().month(.abbreviated)) } }
             .frame(height: 130)
@@ -155,22 +155,19 @@ struct StatisticsView: View {
 
     private func wentWhere(_ s: MailStats) -> some View {
         let w = s.whereItWent
-        let parts: [(String, Int, Int, Color)] = [("Still in Inbox", w.inbox, w.inboxPercent, Theme.list), ("Put away or filed", w.filed, w.filedPercent, Theme.folders),
-                                                  ("Trash", w.trash, w.trashPercent, Theme.conversation), ("Junk", w.junk, w.junkPercent, Theme.search)]
+        let parts: [(String, Int, Int)] = [("Still in Inbox", w.inbox, w.inboxPercent), ("Put away or filed", w.filed, w.filedPercent),
+                                           ("Trash", w.trash, w.trashPercent), ("Junk", w.junk, w.junkPercent)]
+        // One colour for the whole card (as in Top senders): the words say which part is which, no colour to learn.
         return card("Where it went", period: "mail received in the last 28 days", colour: Theme.search, id: "stats-where") {
-            GeometryReader { g in
-                HStack(spacing: 1) {
-                    ForEach(parts.filter { $0.1 > 0 }, id: \.0) { p in Rectangle().fill(p.3).frame(width: g.size.width * CGFloat(p.1) / CGFloat(max(w.total, 1))) }
-                }.clipShape(RoundedRectangle(cornerRadius: 3))
-            }.frame(height: 12)
-            HStack(spacing: 14) {
-                ForEach(parts, id: \.0) { p in
-                    HStack(spacing: 4) {
-                        Circle().fill(p.3).frame(width: 8, height: 8)
-                        Text("\(p.0) \(p.1) · \(p.2)%").font(.caption)
-                    }
+            ForEach(parts, id: \.0) { p in
+                HStack(spacing: 6) {
+                    Text(p.0).font(.callout).frame(width: 130, alignment: .leading)
+                    GeometryReader { g in
+                        RoundedRectangle(cornerRadius: 2).fill(Theme.search.opacity(0.7))
+                            .frame(width: max(p.1 > 0 ? 2 : 0, g.size.width * CGFloat(p.1) / CGFloat(max(w.total, 1))))
+                    }.frame(height: 10)
+                    Text("\(p.1) · \(p.2)%").font(.caption).foregroundStyle(.secondary).frame(width: 80, alignment: .trailing)
                 }
-                Spacer(minLength: 0)
             }
         }
     }

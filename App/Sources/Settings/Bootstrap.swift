@@ -102,6 +102,13 @@ extension AppModel {
         if isDemo { becomeReal() } else { accounts = settings.accounts; Task { await sync() } }
     }
 
+    /// Only "Your name" changed: saved without a sign-in and without a new check for mail.
+    func saveName(of account: MailAccount) {
+        guard let i = settings.accounts.firstIndex(where: { $0.id == account.id }) else { return }
+        settings.accounts[i].personName = account.personName
+        if !isDemo { accounts = settings.accounts }
+    }
+
     /// Takes an account off this Mac: its password, its device copy of mail. The mail stays on the server.
     func removeAccount(_ id: String) {
         Keychain.delete(accountID: id)

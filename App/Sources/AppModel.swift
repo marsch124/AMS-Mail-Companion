@@ -54,6 +54,7 @@ final class AppModel {
     var sentenceBusy = false                          // the Mac is reading the sentence
     var lastFolderCheck: [String: Date] = [:]         // account id → when its folder list was last read from the server
     var firstLoadRetry: Task<Void, Never>?
+    var settingsTab = "accounts"                     // the Settings tab on show; set before opening Settings to land on a page
     var firstLoadTries = 0                            // how often a first load was tried again by itself
 
     init(demo: Bool) {

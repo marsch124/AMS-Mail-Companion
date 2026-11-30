@@ -5,19 +5,20 @@ import MailCompanionCore
 struct SettingsView: View {
     @Environment(AppModel.self) private var model
     var body: some View {
-        TabView {
-            page(AccountsPane()).tabItem { Label("Accounts", systemImage: "person.crop.circle") }
-            page(KeysPane()).tabItem { Label("Keys", systemImage: "keyboard") }
-            page(LookPane()).tabItem { Label("Look", systemImage: "paintpalette") }
-            page(SafetyPane()).tabItem { Label("Safety", systemImage: "lock.shield") }
-            page(FilingPane()).tabItem { Label("Filing", systemImage: "folder.badge.plus") }
-            page(BlockedPane()).tabItem { Label("Blocked", systemImage: "hand.raised") }
-            page(AnswersPane()).tabItem { Label("Answers", systemImage: "text.bubble") }
-            page(GuideView()).tabItem { Label("How it works", systemImage: "questionmark.circle") }
-            page(WhatsNewView()).tabItem { Label("What's new", systemImage: "sparkles") }
+        @Bindable var model = model
+        TabView(selection: $model.settingsTab) {
+            page(AccountsPane()).tabItem { Label("Accounts", systemImage: "person.crop.circle") }.tag("accounts")
+            page(KeysPane()).tabItem { Label("Keys", systemImage: "keyboard") }.tag("keys")
+            page(LookPane()).tabItem { Label("Look", systemImage: "paintpalette") }.tag("look")
+            page(SafetyPane()).tabItem { Label("Safety", systemImage: "lock.shield") }.tag("safety")
+            page(FilingPane()).tabItem { Label("Filing", systemImage: "folder.badge.plus") }.tag("filing")
+            page(BlockedPane()).tabItem { Label("Blocked", systemImage: "hand.raised") }.tag("blocked")
+            page(AnswersPane()).tabItem { Label("Answers", systemImage: "text.bubble") }.tag("answers")
+            page(GuideView()).tabItem { Label("How it works", systemImage: "questionmark.circle") }.tag("guide")
+            page(WhatsNewView()).tabItem { Label("What's new", systemImage: "sparkles") }.tag("whatsnew")
         }
         .id(model.settings.look)   // a new look redraws Settings too
-        .frame(width: 680, height: 560)
+        .frame(width: 760, height: 560)
     }
 
     private func page<C: View>(_ content: C) -> some View {

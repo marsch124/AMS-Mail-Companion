@@ -7,7 +7,10 @@ struct AnswersPane: View {
     @State private var editing: StandardAnswer?
     @State private var isNew = false
 
-    private var answers: [StandardAnswer] { model.settings.standardAnswers }
+    @State private var draft: [StandardAnswer] = []     // the page works on a copy; Save writes it
+
+    private var answers: [StandardAnswer] { draft }
+    private var changed: Bool { draft != model.settings.standardAnswers }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -16,7 +19,7 @@ struct AnswersPane: View {
             if answers.isEmpty {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("No standard answers yet").font(.body).accessibilityIdentifier("answers-empty")
-                    Button { model.settings.standardAnswers = Self.examples } label: { Label("Add three examples", systemImage: "text.badge.plus") }
+                    Button { draft = Self.examples } label: { Label("Add three examples", systemImage: "text.badge.plus") }
                         .buttonStyle(.bordered).tint(Theme.keys).accessibilityIdentifier("answers-add-examples")
                 }
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 4)
@@ -24,7 +27,7 @@ struct AnswersPane: View {
             } else {
                 List {
                     ForEach(answers) { a in row(a) }
-                        .onMove { from, to in model.settings.standardAnswers.move(fromOffsets: from, toOffset: to) }
+                        .onMove { from, to in draft.move(fromOffsets: from, toOffset: to) }
                 }
                 .listStyle(.inset)
                 .accessibilityIdentifier("answers-list")
@@ -32,16 +35,22 @@ struct AnswersPane: View {
             }
             HStack {
                 Button { isNew = true; editing = StandardAnswer(title: "", text: "") } label: { Label("Add answer", systemImage: "plus") }
-                    .buttonStyle(.borderedProminent).tint(Theme.keys).accessibilityIdentifier("answers-add")
+                    .buttonStyle(.bordered).tint(Theme.keys).accessibilityIdentifier("answers-add")
                 Spacer()
+                Button("Cancel") { draft = model.settings.standardAnswers }
+                    .keyboardShortcut(.cancelAction).disabled(!changed).accessibilityIdentifier("answers-cancel")
+                Button("Save") { model.settings.standardAnswers = draft }
+                    .buttonStyle(.borderedProminent).tint(Theme.keys).keyboardShortcut(.defaultAction)
+                    .disabled(!changed).accessibilityIdentifier("answers-save")
             }
         }
         .padding(12)
         .accessibilityElement(children: .contain).accessibilityIdentifier("settings-answers")
+        .onAppear { draft = model.settings.standardAnswers }
+        .onChange(of: model.settings.standardAnswers) { old, new in if draft == old { draft = new } }
         .sheet(item: $editing) { a in
             AnswerSheet(answer: a) { saved in
-                if let i = model.settings.standardAnswers.firstIndex(where: { $0.id == saved.id }) { model.settings.standardAnswers[i] = saved }
-                else { model.settings.standardAnswers.append(saved) }
+                if let i = draft.firstIndex(where: { $0.id == saved.id }) { draft[i] = saved } else { draft.append(saved) }
             }
         }
     }
@@ -56,7 +65,7 @@ struct AnswersPane: View {
                 .frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
             }
             .buttonStyle(.plain).accessibilityIdentifier("answer-row-\(a.id)")
-            Button { model.settings.standardAnswers.removeAll { $0.id == a.id } } label: { Label("Remove", systemImage: "minus.circle") }
+            Button { draft.removeAll { $0.id == a.id } } label: { Label("Remove", systemImage: "minus.circle") }
                 .buttonStyle(.borderless).font(.callout).tint(Theme.conversation).accessibilityIdentifier("answer-remove-\(a.id)")
         }
     }

@@ -213,4 +213,12 @@ extension AppModel {
         guard let data = try? Data(contentsOf: ComposeState.fileURL), let saved = try? JSONDecoder().decode([OutgoingMail].self, from: data) else { return }
         for d in saved where !drafts.contains(where: { $0.id == d.id }) { drafts.append(d) }
     }
+
+    /// Files fetched for a forward live in a temporary folder per draft. At start, the folders of drafts that no longer exist go away.
+    func cleanForwardFiles() {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("AMS Mail Companion forward", isDirectory: true)
+        guard let names = try? FileManager.default.contentsOfDirectory(atPath: root.path) else { return }
+        let keep = Set(drafts.map(\.id) + pendingSends.map(\.id))
+        for n in names where !keep.contains(n) { try? FileManager.default.removeItem(at: root.appendingPathComponent(n)) }
+    }
 }

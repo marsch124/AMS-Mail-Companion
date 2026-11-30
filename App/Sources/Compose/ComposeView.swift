@@ -126,7 +126,7 @@ struct ComposeView: View {
                 }
             }
             Divider()
-            Button("Edit answers…") { openSettings() }.accessibilityIdentifier("compose-answers-edit")
+            Button("Edit answers…") { model.settingsTab = "answers"; openSettings() }.accessibilityIdentifier("compose-answers-edit")
         } label: { Label("Answers", systemImage: "text.bubble") }
         .menuStyle(.borderlessButton).fixedSize().font(.callout).foregroundStyle(Theme.keys)
         .accessibilityIdentifier("compose-answers")
