@@ -1,0 +1,34 @@
+import XCTest
+@testable import MailCompanionCore
+
+final class SettingsTests: XCTestCase {
+    func decode(_ json: String) throws -> AppSettings { try JSONDecoder().decode(AppSettings.self, from: Data(json.utf8)) }
+
+    func testEmptyAndPartialFilesFallBackToDefaults() throws {
+        let empty = try decode("{}")
+        XCTAssertEqual(empty, AppSettings())
+        let partial = try decode(#"{"undoSeconds": 30, "safeMode": true}"#)
+        XCTAssertEqual(partial.undoSeconds, 30); XCTAssertTrue(partial.safeMode)
+        XCTAssertEqual(partial.previewLines, 1); XCTAssertTrue(partial.accounts.isEmpty)
+    }
+    func testUnknownKeysAreIgnoredAndWrongTypesFallBack() throws {
+        let s = try decode(#"{"somethingNew": [1,2], "undoSeconds": "ten", "foldersHidden": true, "accounts": 5}"#)
+        XCTAssertEqual(s.undoSeconds, 10); XCTAssertTrue(s.foldersHidden); XCTAssertTrue(s.accounts.isEmpty)
+    }
+    func testSettingsSurviveAWriteAndRead() throws {
+        var s = AppSettings(); s.previewLines = 2; s.keys["reply"] = KeyStroke("y"); s.accounts = [Demo.icloud]
+        let e = JSONEncoder(); e.outputFormatting = [.sortedKeys]
+        XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: try e.encode(s)), s)
+        XCTAssertEqual(s.key(for: .reply)?.label, "Y")
+    }
+    func testGarbledFileFailsToDecodeSoItIsNeverTakenForEmptySettings() {
+        XCTAssertThrowsError(try decode("not json at all {"))
+    }
+    func testNoteUseKeepsTwelveNewestFirst() {
+        var s = AppSettings()
+        for i in 1...15 { s.noteUse(of: "f\(i)") }
+        XCTAssertEqual(s.recentFolderIDs.count, 12); XCTAssertEqual(s.recentFolderIDs.first, "f15")
+        s.noteUse(of: "f10")
+        XCTAssertEqual(s.recentFolderIDs.first, "f10"); XCTAssertEqual(s.recentFolderIDs.filter { $0 == "f10" }.count, 1)
+    }
+}
