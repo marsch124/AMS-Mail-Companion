@@ -43,6 +43,20 @@ struct ListColumn: View {
                     Image(systemName: "magnifyingglass").foregroundStyle(Theme.search)
                     TextField("Search all mail", text: $model.searchText).textFieldStyle(.plain).focused($searchFocus)
                         .accessibilityIdentifier("search-field")
+                        .onSubmit { model.understandSearch() }
+                    if model.sentenceTyped == nil && SentenceRules.looksLikeSentence(model.searchText) {
+                        Button { model.understandSearch() } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: "text.magnifyingglass"); Text("Understand")
+                                Text("↩").font(.caption.monospaced()).foregroundStyle(.secondary)
+                                    .padding(.horizontal, 4).padding(.vertical, 1)
+                                    .overlay(RoundedRectangle(cornerRadius: 4).stroke(.secondary.opacity(0.5)))
+                            }
+                        }
+                        .buttonStyle(.bordered).controlSize(.small).tint(Theme.search)
+                        .help("Reads your sentence and turns it into filters — on this Mac only")
+                        .accessibilityIdentifier("sentence-understand")
+                    }
                     if !model.searchText.isEmpty {
                         Button { model.searchText = "" } label: { Image(systemName: "xmark.circle.fill") }
                             .buttonStyle(.plain).foregroundStyle(.secondary).help("Clear the search")
@@ -50,6 +64,7 @@ struct ListColumn: View {
                 }
                 .padding(6).background(RoundedRectangle(cornerRadius: 6).fill(Theme.search.opacity(0.14)))
                 if model.isSearching && model.personFilter == nil { filters }
+                if let line = model.sentenceLine { sentenceRow(line) }
                 if let p = model.personFilter {
                     HStack {
                         Text("Everything with \(p.display)").font(.callout.bold()).foregroundStyle(Theme.list)
@@ -82,6 +97,25 @@ struct ListColumn: View {
             }.padding(8)
         }
         .onChange(of: model.searchFocused) { _, v in if v { searchFocus = true; model.searchFocused = false } }
+        .onChange(of: searchFocus) { _, v in if v { SentenceReader.prewarm() } }
+        .onChange(of: model.isSearching) { _, v in
+            if !v { model.sentenceTyped = nil; model.sentenceLine = nil; model.sentenceBusy = false }   // search cleared: the sentence goes too
+        }
+    }
+
+    /// "Understood: …" under the filter buttons, with the way back.
+    private func sentenceRow(_ line: String) -> some View {
+        HStack(spacing: 6) {
+            (Text("Understood:").bold().foregroundStyle(Theme.search) + Text(line.replacingOccurrences(of: "Understood:", with: "")))
+                .font(.callout).accessibilityIdentifier("sentence-line")
+            if model.sentenceBusy {
+                ProgressView().controlSize(.small)
+                Text("reading…").font(.caption).foregroundStyle(.secondary).accessibilityIdentifier("sentence-busy")
+            }
+            Spacer(minLength: 2)
+            Button("Back to my words") { model.forgetSentence() }
+                .controlSize(.small).tint(Theme.search).accessibilityIdentifier("sentence-back")
+        }
     }
 
     private var resultsLine: String {
