@@ -1,0 +1,67 @@
+import SwiftUI
+import AppKit
+import MailCompanionCore
+
+/// `--demo --pictures <folder>`: draws every screen with invented mail, by day and by night, into PNG files, then quits.
+/// It draws into memory, so it works while the Mac's display is asleep or locked. Used to check the look before a
+/// release and to make the guide's pictures. (A web view and a real menu cannot be drawn this way.)
+@MainActor
+enum PictureMode {
+    static var folder: String? {
+        let a = CommandLine.arguments
+        guard let i = a.firstIndex(of: "--pictures"), a.indices.contains(i + 1) else { return nil }
+        return a[i + 1]
+    }
+
+    static func run(into dir: String) async {
+        try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
+        for night in [false, true] {
+            let tag = night ? "night" : "day"
+            func fresh() -> AppModel { let m = AppModel(demo: true); m.isDemo = true; return m }
+            await shot("window-\(tag)", RootView(), fresh(), 1280, 760, night, dir)
+            let searching = fresh(); searching.searchText = "ferry"
+            await shot("search-\(tag)", RootView(), searching, 1280, 760, night, dir)
+            let person = fresh(); person.perform(.everythingWithPerson)
+            await shot("person-\(tag)", RootView(), person, 1280, 760, night, dir)
+            let hidden = fresh(); hidden.settings.foldersHidden = true
+            await shot("folders-hidden-\(tag)", RootView(), hidden, 1280, 760, night, dir)
+            let moved = fresh()
+            if let target = moved.folders.first(where: { $0.path == "Leisure/Travel 2027" }) { moved.move(moved.actionMessages, to: target) }
+            try? await Task.sleep(for: .milliseconds(400))
+            await shot("undo-\(tag)", RootView(), moved, 1280, 760, night, dir)
+            await shot("move-\(tag)", MoveBox(purpose: .move, startTyped: "tra"), fresh(), 460, 420, night, dir)
+            await shot("goto-\(tag)", MoveBox(purpose: .goTo), fresh(), 460, 480, night, dir)
+            await shot("command-\(tag)", CommandBox(), fresh(), 480, 520, night, dir)
+            await shot("keys-\(tag)", KeysSheet(), fresh(), 640, 560, night, dir)
+            let writing = fresh(); writing.perform(.replyAll)
+            if let id = writing.drafts.last?.id { await shot("write-\(tag)", ComposeView(draftID: id), writing, 640, 560, night, dir) }
+            await shot("settings-accounts-\(tag)", AccountsPane(), fresh(), 600, 520, night, dir)
+            await shot("settings-add-account-\(tag)", AccountSheet(kind: .icloud, existing: nil), fresh(), 480, 460, night, dir)
+            await shot("settings-keys-\(tag)", KeysPane(), fresh(), 600, 900, night, dir)
+            await shot("settings-look-\(tag)", LookPane(), fresh(), 600, 320, night, dir)
+            await shot("settings-safety-\(tag)", SafetyPane(), fresh(), 600, 320, night, dir)
+            await shot("settings-guide-\(tag)", GuideView(), fresh(), 600, 1500, night, dir)
+            await shot("settings-whatsnew-\(tag)", WhatsNewView(), fresh(), 600, 1100, night, dir)
+        }
+        exit(0)
+    }
+
+    private static func shot<V: View>(_ name: String, _ view: V, _ model: AppModel, _ w: CGFloat, _ h: CGFloat, _ night: Bool, _ dir: String) async {
+        let rect = NSRect(x: 0, y: 0, width: w, height: h)
+        let root = view.environment(model).frame(width: w, height: h).background(Color(nsColor: .windowBackgroundColor))
+        let host = NSHostingView(rootView: root)
+        let window = NSWindow(contentRect: rect, styleMask: [.titled], backing: .buffered, defer: false)
+        window.appearance = NSAppearance(named: night ? .darkAqua : .aqua)
+        window.contentView = host
+        host.frame = rect
+        host.layoutSubtreeIfNeeded()
+        try? await Task.sleep(for: .milliseconds(700))
+        host.layoutSubtreeIfNeeded()
+        guard let rep = host.bitmapImageRepForCachingDisplay(in: host.bounds) else { return }
+        host.cacheDisplay(in: host.bounds, to: rep)
+        if let png = rep.representation(using: .png, properties: [:]) {
+            try? png.write(to: URL(fileURLWithPath: dir).appendingPathComponent(name + ".png"))
+        }
+        window.contentView = nil
+    }
+}

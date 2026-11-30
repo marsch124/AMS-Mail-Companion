@@ -5,3 +5,4 @@ DerivedData/
 .DS_Store
 .swiftpm/
 *.xcarchive
+build-look/

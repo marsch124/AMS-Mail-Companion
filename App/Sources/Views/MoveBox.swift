@@ -6,7 +6,9 @@ struct MoveBox: View {
     enum Purpose { case move, goTo }
     let purpose: Purpose
     @Environment(AppModel.self) private var model
-    @State private var typed = ""
+    @State private var typed: String
+    /// `startTyped` is for picture mode: the letters already typed when the box opens.
+    init(purpose: Purpose, startTyped: String = "") { self.purpose = purpose; _typed = State(initialValue: startTyped) }
     @State private var highlight = 0
     @FocusState private var focused: Bool
 
