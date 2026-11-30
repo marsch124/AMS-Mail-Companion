@@ -1,0 +1,59 @@
+import SwiftUI
+import MailCompanionCore
+
+/// A real menu line for one action. Keys with ⌘ are real shortcuts; a single letter would steal typing,
+/// so it is shown as trailing text: "Reply    R".
+private struct ActionMenuItem: View {
+    let model: AppModel
+    let action: MailAction
+    var body: some View {
+        let key = KeyRules.key(for: action, in: model.settings)
+        let line = Button { model.perform(action) } label: {
+            Text(key.map { $0.command ? action.title : "\(action.title)    \($0.label)" } ?? action.title)
+        }
+        .disabled(!model.canPerform(action))
+        if let key, key.command, let equivalent = Self.equivalent(for: key) {
+            line.keyboardShortcut(equivalent.0, modifiers: equivalent.1)
+        } else { line }
+    }
+
+    static func equivalent(for k: KeyStroke) -> (KeyEquivalent, EventModifiers)? {
+        let names: [String: KeyEquivalent] = ["return": .return, "escape": .escape, "delete": .delete, "up": .upArrow, "down": .downArrow,
+                                              "left": .leftArrow, "right": .rightArrow, "space": .space, "tab": .tab]
+        let key: KeyEquivalent
+        if let n = names[k.key] { key = n } else if let c = k.key.first, k.key.count == 1 { key = KeyEquivalent(c) } else { return nil }
+        var m: EventModifiers = []
+        if k.command { m.insert(.command) }; if k.shift { m.insert(.shift) }; if k.option { m.insert(.option) }; if k.control { m.insert(.control) }
+        return (key, m)
+    }
+}
+
+struct MailCommands: Commands {
+    let model: AppModel
+    private func item(_ a: MailAction) -> some View { ActionMenuItem(model: model, action: a) }
+
+    var body: some Commands {
+        CommandMenu("Mail") {
+            item(.newMail); item(.reply); item(.replyAll); item(.forward)
+            Divider()
+            item(.move); item(.putAway); item(.trash); item(.paragonTask)
+            Divider()
+            item(.star); item(.markUnread)
+            Divider()
+            item(.undo)
+        }
+        CommandMenu("Go") {
+            item(.search); item(.goToFolder); item(.nextConversation); item(.previousConversation)
+            item(.everythingWithPerson)
+            Divider()
+            item(.checkNow)
+        }
+        CommandGroup(after: .toolbar) {
+            Divider()
+            item(.toggleFolders); item(.loadPictures)
+        }
+        CommandGroup(replacing: .help) {
+            item(.showKeys); item(.commandBox)
+        }
+    }
+}

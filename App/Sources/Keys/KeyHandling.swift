@@ -1,0 +1,89 @@
+import SwiftUI
+import AppKit
+import WebKit
+import MailCompanionCore
+
+/// Turns a real key press into a `KeyStroke` (the typed character, so symbols work on every keyboard layout).
+extension NSEvent {
+    var mailStroke: KeyStroke {
+        let mods = modifierFlags.intersection(.deviceIndependentFlagsMask)
+        let named: [UInt16: String] = [36: "return", 76: "return", 53: "escape", 51: "delete", 117: "delete", 126: "up", 125: "down",
+                                       123: "left", 124: "right", 49: "space", 48: "tab"]
+        let key = named[keyCode] ?? charactersIgnoringModifiers ?? ""
+        return KeyRules.stroke(key: key, shift: mods.contains(.shift), command: mods.contains(.command),
+                               option: mods.contains(.option), control: mods.contains(.control))
+    }
+}
+
+/// One local key monitor for the whole app, started once. A handled key is swallowed (nil); everything else passes on.
+@MainActor final class KeyCatcher {
+    static let shared = KeyCatcher()
+    /// True while the key editor waits for a new key: the catcher then lets every key through to it.
+    static var isCapturing = false
+    private var monitor: Any?
+    private weak var model: AppModel?
+
+    func start(model: AppModel) {
+        self.model = model
+        guard monitor == nil else { return }
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            MainActor.assumeIsolated { self?.handle(event) ?? event }
+        }
+    }
+
+    /// The main window is found by its SwiftUI identifier ("main-AppWindow-…", from `WindowGroup(id: "main")`), with the
+    /// window title as a second way. A sheet (the Move box, Command-K) is its own window: we look at its parent.
+    /// Settings ("com_apple_SwiftUI_Settings_window") and the Write windows ("compose-…") are never main.
+    private func mainWindow(of event: NSEvent) -> NSWindow? {
+        guard var w = event.window else { return nil }
+        while let parent = w.sheetParent { w = parent }
+        let id = w.identifier?.rawValue ?? ""
+        if id.hasPrefix("main") || w.title == "AMS Mail Companion" { return w }
+        return nil
+    }
+
+    private func isTyping(_ r: NSResponder?) -> Bool {
+        r is NSTextView || r is NSTextField || r is NSText || r is WKWebView
+            || ((r as? NSView)?.isDescendant(of: WKWebView()) ?? false)
+    }
+
+    private func handle(_ event: NSEvent) -> NSEvent? {
+        guard let model, !KeyCatcher.isCapturing, let window = mainWindow(of: event) else { return event }
+        let stroke = event.mailStroke
+        guard let action = KeyRules.action(for: stroke, in: model.settings) else { return event }
+        let isEscape = stroke == KeyStroke("escape")
+        if model.sheet != nil, !isEscape, !stroke.command { return event }          // a sheet handles its own keys
+        // The first responder of the sheet's parent is still the field behind the sheet, so look at the key window.
+        let typing = isTyping((event.window ?? window).firstResponder)
+        if typing, !stroke.command, !(isEscape && action == .back) { return event }  // the user is typing
+        guard model.canPerform(action) else { return event }
+        model.perform(action)
+        return nil
+    }
+}
+
+private struct CatchesKeys: ViewModifier {
+    @Environment(AppModel.self) private var model
+    func body(content: Content) -> some View { content.onAppear { KeyCatcher.shared.start(model: model) } }
+}
+
+extension View {
+    /// Main adds this once to RootView: the keys of every action then work in the main window.
+    func catchesKeys() -> some View { modifier(CatchesKeys()) }
+}
+
+/// The key beside an action (a small rounded box); nothing when the action has no key.
+struct KeyBox: View {
+    @Environment(AppModel.self) private var model
+    let action: MailAction
+    var body: some View {
+        if let key = KeyRules.key(for: action, in: model.settings) {
+            Text(key.label).font(.caption.monospaced()).foregroundStyle(.secondary)
+                .padding(.horizontal, 4).padding(.vertical, 1)
+                .overlay(RoundedRectangle(cornerRadius: 4).stroke(.secondary.opacity(0.5)))
+                .accessibilityLabel("Key \(key.label)")
+        } else {
+            Text("no key").font(.caption).foregroundStyle(.tertiary)
+        }
+    }
+}
