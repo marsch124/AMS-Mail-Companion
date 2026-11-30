@@ -1,0 +1,116 @@
+import SwiftUI
+import MailCompanionCore
+
+/// Filing memory: mails the quiet filing already tried this session (a refusing server never makes a loop),
+/// and the rule that the current Undo step made. (An extension cannot hold stored values.)
+@MainActor private enum FilingMemory {
+    static var tried = Set<String>()
+    static var undo: (step: UUID, ruleID: String)?
+}
+
+extension AppModel {
+    private var ownAddresses: [String] { accounts.flatMap { [$0.address, $0.username] } }
+
+    /// The newest mail of the open conversation that is not from the user: its sender is who a rule is made for.
+    var filingSource: MailMessage? {
+        guard let c = selectedConversation else { return nil }
+        let own = ownAddresses.map { $0.lowercased() }
+        return c.messages.last { !own.contains($0.from.address.lowercased()) }
+    }
+
+    /// True when the open mail's sender can get a filing rule (not yourself, no rule for them yet).
+    var canFileSenderAlways: Bool {
+        guard let m = filingSource else { return false }
+        let a = m.from.address.lowercased()
+        guard !a.isEmpty, FilingRules.refusal(of: a, own: ownAddresses) == nil else { return false }
+        return !FilingRules.hasRule(for: a, in: settings.filingRules)
+    }
+
+    /// The key "Always file this sender": opens the box that asks for the folder.
+    func startFilingRule() {
+        guard !settings.safeMode, canFileSenderAlways else { return }
+        sheet = .fileAlways
+    }
+
+    /// Makes the rule and files that sender's mail that is in an Inbox right now.
+    func makeFilingRule(for mail: MailMessage, in folder: MailFolder, wholeDomain: Bool) {
+        let address = mail.from.address.lowercased()
+        let sender = wholeDomain ? "@" + (address.split(separator: "@").last.map(String.init) ?? "") : address
+        let label = wholeDomain ? "everyone at " + sender.dropFirst() : mail.from.display
+        makeRule(sender: sender, label: label, folder: folder)
+    }
+
+    /// The button "Always file <sender> here" on the Undo bar.
+    func acceptRuleOffer() {
+        guard let o = ruleOffer, !settings.safeMode, let f = folders.first(where: { $0.id == o.folderID }) else { ruleOffer = nil; return }
+        ruleOffer = nil
+        makeRule(sender: o.sender, label: o.senderName, folder: f)
+    }
+
+    private func makeRule(sender: String, label: String, folder: MailFolder) {
+        guard !settings.safeMode, FilingRules.refusal(of: sender, own: ownAddresses) == nil, FilingRules.isFilable(folder) else { return }
+        let rule = FilingRule(sender: sender, folderID: folder.id)
+        settings.filingRules = FilingRules.adding(rule, to: settings.filingRules)
+        let line = "Rule made: mail from \(label) goes to \(folder.name)"
+        let plan = FilingRules.plan(inbox: inboxMail(), rules: [rule], folders: folders, blocked: settings.blockedSenders, own: ownAddresses)
+        var filed = 0
+        let before = undoStep
+        for entry in plan {
+            for group in Dictionary(grouping: entry.mails, by: \.folderID).values.sorted(by: { $0[0].folderID < $1[0].folderID }) {
+                let was = undoStep
+                move(group, to: entry.folder)
+                if filed > 0 { undoStep = was }               // only the first group comes back with Undo
+                filed += group.count
+            }
+        }
+        if filed > 0, var step = undoStep, step.id != before?.id {
+            step.words = line + " · \(filed) filed · Undo removes the rule and moves them back"
+            undoStep = step; FilingMemory.undo = (step.id, rule.id)
+        }
+        status = line
+    }
+
+    /// After every check for mail, right after blocking: mail that fits a rule leaves the Inbox for its folder, quietly.
+    /// Returns the quiet line for the status ("3 filed to Receipts"), or nil when nothing was filed.
+    func applyFiling() async -> String? {
+        guard !settings.safeMode, !settings.filingRules.isEmpty else { return nil }
+        let plan = FilingRules.plan(inbox: inboxMail(), rules: settings.filingRules, folders: folders,
+                                    blocked: settings.blockedSenders, own: ownAddresses, skip: FilingMemory.tried)
+        guard !plan.isEmpty else { return nil }
+        for entry in plan {
+            entry.mails.forEach { FilingMemory.tried.insert($0.id) }
+            for group in Dictionary(grouping: entry.mails, by: \.folderID).values {
+                let before = undoStep, offer = ruleOffer
+                move(group, to: entry.folder)
+                undoStep = before; ruleOffer = offer
+            }
+        }
+        return FilingRules.line(for: plan)
+    }
+
+    /// Called by `undo()` for the step being undone: when that step made a filing rule, the rule goes away too.
+    func filingUndone(step: UUID) {
+        if let u = FilingMemory.undo, u.step == step {
+            settings.filingRules.removeAll { $0.id == u.ruleID }
+            FilingMemory.undo = nil
+            status = "Rule removed"
+        }
+        if ruleOffer?.step == step { ruleOffer = nil }
+    }
+
+    /// Called by `move` each time mails are moved: decides whether the Undo bar offers "Always file <sender> here".
+    func noteMoveForRuleOffer(_ messages: [MailMessage], from: MailFolder, to: MailFolder) {
+        ruleOffer = nil
+        guard let step = undoStep, from.role == .inbox, to.role == .other,
+              let first = messages.first, !settings.safeMode else { return }
+        let sender = first.from.address.lowercased()
+        guard !sender.isEmpty, messages.allSatisfy({ $0.from.address.lowercased() == sender }),
+              FilingRules.refusal(of: sender, own: ownAddresses) == nil,
+              !FilingRules.hasRule(for: sender, in: settings.filingRules) else { return }
+        ruleOffer = RuleOffer(step: step.id, sender: sender, senderName: first.from.display, folderID: to.id)
+    }
+
+    private func inboxMail() -> [MailMessage] {
+        folders.filter { $0.role == .inbox }.flatMap { (try? store.messages(inFolder: $0.id)) ?? [] }
+    }
+}

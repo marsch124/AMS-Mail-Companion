@@ -13,11 +13,23 @@ struct UndoBar: View {
                     GeometryReader { g in Rectangle().fill(Theme.conversation).frame(width: g.size.width * left) }.frame(height: 2)
                 }
                 HStack(spacing: 8) {
-                    Text(step.words).font(.callout)
+                    Text(step.words).font(.callout).lineLimit(2)
                     Spacer()
-                    Button { model.perform(.undo) } label: { HStack(spacing: 4) { Text("Undo"); KeyHint(action: .undo) } }
-                        .buttonStyle(.borderedProminent).tint(Theme.conversation).controlSize(.small)
-                        .accessibilityIdentifier("undo-button")
+                    let offer = model.ruleOffer?.step == step.id ? model.ruleOffer : nil
+                    // Both buttons share one width and one height, side by side.
+                    Button { model.perform(.undo) } label: {
+                        HStack(spacing: 4) { Text("Undo"); KeyHint(action: .undo) }.frame(maxWidth: .infinity, minHeight: 16)
+                    }
+                    .buttonStyle(.borderedProminent).tint(Theme.conversation).controlSize(.small)
+                    .frame(width: offer == nil ? nil : 190)
+                    .accessibilityIdentifier("undo-button")
+                    if let offer {
+                        Button { model.acceptRuleOffer() } label: {
+                            Text("Always file \(offer.senderName) here").lineLimit(1).truncationMode(.tail).frame(maxWidth: .infinity, minHeight: 16)
+                        }
+                        .buttonStyle(.bordered).tint(Theme.folders).controlSize(.small).frame(width: 190)
+                        .accessibilityIdentifier("rule-offer-button")
+                    }
                 }.padding(.horizontal, 8).padding(.vertical, 4)
             }
             .background(.bar)
