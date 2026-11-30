@@ -8,21 +8,25 @@ public enum Demo {
     public static let anna = Person(name: "Anna Berg", address: "anna@example.com")
     public static let jonas = Person(name: "Jonas Lind", address: "jonas@example.com")
 
+    public static let harbourNews = Person(name: "Harbour Weekly", address: "harbour-news@example.com")
+    static let newsletterHeader = "<mailto:leave@example.com?subject=unsubscribe>, <https://example.com/unsubscribe/abc123>"
+
     public static func folders(_ account: MailAccount) -> [MailFolder] {
         let paths: [(String, FolderRole)] = account.kind == .icloud
-            ? [("INBOX", .inbox), ("Sent Messages", .sent), ("Drafts", .drafts), ("Deleted Messages", .trash), ("Archive", .archive),
+            ? [("INBOX", .inbox), ("Sent Messages", .sent), ("Drafts", .drafts), ("Deleted Messages", .trash), ("Junk", .junk), ("Archive", .archive),
                ("House", .other), ("Leisure/Travel 2027", .other), ("Leisure/Book club", .other), ("Sport/Training plans", .other), ("Receipts", .other)]
-            : [("INBOX", .inbox), ("[Gmail]/Sent Mail", .sent), ("[Gmail]/Drafts", .drafts), ("[Gmail]/Trash", .trash), ("[Gmail]/All Mail", .archive),
+            : [("INBOX", .inbox), ("[Gmail]/Sent Mail", .sent), ("[Gmail]/Drafts", .drafts), ("[Gmail]/Trash", .trash), ("[Gmail]/Spam", .junk), ("[Gmail]/All Mail", .archive),
                ("House/Contracts", .other), ("Money/Tax transcripts", .other), ("Garden", .other)]
         return paths.map { MailFolder(accountID: account.id, path: $0.0, role: $0.1) }
     }
 
     public static func messages(now: Date = Date()) -> [(MailMessage, MailBody)] {
         func m(_ acc: MailAccount, _ uid: UInt32, _ id: String, _ subject: String, _ from: Person, _ hoursAgo: Double, _ text: String,
-               reply: String? = nil, read: Bool = true, file: Bool = false) -> (MailMessage, MailBody) {
+               reply: String? = nil, read: Bool = true, file: Bool = false, unsub: String? = nil) -> (MailMessage, MailBody) {
             (MailMessage(accountID: acc.id, folderPath: "INBOX", uid: uid, messageID: id, inReplyTo: reply, references: reply.map { [$0] } ?? [],
                          subject: subject, from: from, to: [me], date: now.addingTimeInterval(-hoursAgo * 3600), isRead: read,
-                         hasAttachment: file, preview: QuoteFolder.split(text).fresh.replacingOccurrences(of: "\n", with: " ")),
+                         hasAttachment: file, preview: QuoteFolder.split(text).fresh.replacingOccurrences(of: "\n", with: " "),
+                         unsubscribe: unsub, unsubscribeOneClick: unsub == nil ? nil : true),
              MailBody(text: text, attachments: file ? [MailAttachment(id: "2", filename: "Invoice 114.pdf", mimeType: "application/pdf", size: 48_000)] : []))
         }
         let list = [
@@ -34,6 +38,9 @@ public enum Demo {
             m(icloud, 5, "<h1@example.com>", "Invoice 114", Person(name: "Harbour office", address: "office@harbour.example"), 20, "Please find the invoice for the berth attached.", file: true),
             m(icloud, 6, "<c1@example.com>", "Next meeting", Person(name: "Book club", address: "club@books.example"), 44, "We meet on the 14th at Anna's. Bring the book."),
             m(gmail, 2, "<g1@example.org>", "Order sent", Person(name: "Garden shop", address: "shop@garden.example"), 50, "Your seeds are on the way."),
+            m(icloud, 7, "<n1@example.com>", "Harbour Weekly", harbourNews, 24 * 17, "News from the harbour: the new pontoon opens in May.", unsub: newsletterHeader),
+            m(icloud, 8, "<n2@example.com>", "Harbour Weekly", harbourNews, 24 * 10, "News from the harbour: summer ferry times are out.", unsub: newsletterHeader),
+            m(icloud, 9, "<n3@example.com>", "Harbour Weekly", harbourNews, 24 * 3, "News from the harbour: the boat show is on Saturday.", read: false, unsub: newsletterHeader),
         ]
         let threaded = Threading.assign(list.map(\.0))
         return list.map { pair in (threaded.first { $0.id == pair.0.id }!, pair.1) }

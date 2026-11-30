@@ -1,0 +1,129 @@
+import SwiftUI
+import MailCompanionCore
+
+/// Mails the quiet blocking already tried to move this session, so a server that refuses never makes a loop.
+@MainActor private enum BlockMemory { static var tried = Set<String>() }
+
+extension AppModel {
+    // MARK: Block a sender
+
+    var canBlockSender: Bool {
+        guard let s = selectedConversation?.newest?.from.address.lowercased(), !s.isEmpty else { return false }
+        if accounts.contains(where: { $0.address.lowercased() == s }) { return false }
+        return !BlockRules.isBlocked(s, by: settings.blockedSenders)
+    }
+
+    func blockSender() {
+        guard !settings.safeMode, canBlockSender, let address = selectedConversation?.newest?.from.address.lowercased() else { return }
+        guard confirm(title: "Block \(address)?",
+                      text: "Their mail will go straight to Junk on this Mac's watch. You can remove the block in Settings › Blocked.",
+                      ok: "Block") else { return }
+        settings.blockedSenders = BlockRules.adding(address, to: settings.blockedSenders)
+        let mine = blockedInboxMail(matching: [address])
+        guard !mine.isEmpty else { status = "Blocked \(address)"; return }
+        var usedTrash = false, moved = 0
+        for (n, group) in groupedByAccount(mine).enumerated() {
+            guard let (target, isTrash) = junkTarget(account: group[0].accountID) else { continue }
+            usedTrash = usedTrash || isTrash; moved += group.count
+            let before = undoStep
+            move(group, to: target)
+            if n > 0 { undoStep = before }           // only the first group's mails come back with Undo
+        }
+        guard moved > 0 else { status = "Blocked \(address)"; return }
+        let place = usedTrash ? "Trash (no Junk folder)" : "Junk"
+        let line = "Blocked \(address) · \(moved) moved to \(place) · Undo moves them back"
+        if var step = undoStep { step.words = line; undoStep = step }
+        status = usedTrash ? "Blocked \(address). This account has no Junk folder, so its mail goes to Trash." : "Blocked \(address)"
+    }
+
+    /// After a sync (and after Save in Settings › Blocked): mail of blocked senders in an Inbox goes to Junk, quietly, no Undo bar.
+    func applyBlocks() async {
+        guard !settings.safeMode, !settings.blockedSenders.isEmpty else { return }
+        let mails = blockedInboxMail(matching: nil).filter { !BlockMemory.tried.contains($0.id) }
+        guard !mails.isEmpty else { return }
+        for group in groupedByAccount(mails) {
+            guard let (target, _) = junkTarget(account: group[0].accountID) else { continue }
+            group.forEach { BlockMemory.tried.insert($0.id) }
+            let before = undoStep
+            move(group, to: target)
+            undoStep = before
+        }
+    }
+
+    // MARK: Unsubscribe
+
+    var canUnsubscribe: Bool { unsubscribeWay() != nil }
+
+    func unsubscribe() {
+        guard !settings.safeMode, let (mail, way) = unsubscribeWay() else { return }
+        let who = mail.from.display
+        switch way {
+        case .oneClick(let url):
+            guard confirm(title: "Unsubscribe from \(who)?", text: "This tells \(who) to stop sending. Nothing else is opened.", ok: "Unsubscribe") else { return }
+            if isDemo { status = "Demo: would ask \(who) to stop sending"; return }
+            Task { [weak self] in
+                var request = URLRequest(url: url, timeoutInterval: 20)
+                request.httpMethod = "POST"
+                request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
+                request.httpBody = Data("List-Unsubscribe=One-Click".utf8)
+                let session = URLSession(configuration: .ephemeral)
+                do {
+                    let (_, response) = try await session.data(for: request)
+                    let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+                    self?.status = (200..<300).contains(code) ? "Asked \(who) to stop sending" : "Could not reach them: they answered \(code)"
+                } catch { self?.status = "Could not reach them: \(error.localizedDescription)" }
+            }
+        case .mail(let to, let subject, let body):
+            guard let account = account(mail.accountID) else { return }
+            guard confirm(title: "Unsubscribe from \(who)?", text: "This sends a short mail from \(account.address) to \(to) asking to stop.", ok: "Unsubscribe") else { return }
+            if isDemo { status = "Demo: would ask \(who) to stop sending"; return }
+            let out = OutgoingMail(accountID: account.id, to: [Person(address: to)], subject: subject, text: body.isEmpty ? "unsubscribe" : body)
+            Task { [weak self] in
+                guard let self, let t = self.transport(for: account.id) else { return }
+                do { try await t.send(out, from: account); self.status = "Asked \(who) to stop sending" }
+                catch { self.status = "Could not reach them: \(error.localizedDescription)" }
+            }
+        case .web(let url):
+            guard confirm(title: "Unsubscribe from \(who)?", text: "This opens their page in your browser to finish there.", ok: "Open page") else { return }
+            if isDemo { status = "Demo: would open the page of \(who)"; return }
+            openURL(url); status = "Opened the page of \(who) in your browser"
+        }
+    }
+
+    // MARK: Helpers
+
+    /// The newest mail of the open conversation that has a usable way, with that way.
+    private func unsubscribeWay() -> (MailMessage, UnsubscribeRules.Way)? {
+        guard let c = selectedConversation else { return nil }
+        for m in c.messages.reversed() { if let w = UnsubscribeRules.best(header: m.unsubscribe, oneClick: m.unsubscribeOneClick) { return (m, w) } }
+        return nil
+    }
+
+    /// Mails in any Inbox whose sender is blocked (all blocked senders, or just the given entries).
+    private func blockedInboxMail(matching only: [String]?) -> [MailMessage] {
+        let list = only ?? settings.blockedSenders
+        return folders.filter { $0.role == .inbox }.flatMap { f in
+            BlockRules.blockedMails(in: (try? store.messages(inFolder: f.id)) ?? [], by: list)
+        }
+    }
+
+    private func groupedByAccount(_ mails: [MailMessage]) -> [[MailMessage]] {
+        var out: [[MailMessage]] = []
+        for key in Dictionary(grouping: mails, by: \.folderID).keys.sorted() { out.append(mails.filter { $0.folderID == key }) }
+        return out
+    }
+
+    /// The account's Junk folder; Trash when it has none.
+    private func junkTarget(account id: String) -> (MailFolder, Bool)? {
+        if let j = folder(.junk, account: id) { return (j, false) }
+        if let t = folder(.trash, account: id) { return (t, true) }
+        return nil
+    }
+
+    private func confirm(title: String, text: String, ok: String) -> Bool {
+        let alert = NSAlert()
+        alert.messageText = title; alert.informativeText = text
+        alert.addButton(withTitle: ok); alert.addButton(withTitle: "Cancel")
+        return alert.runModal() == .alertFirstButtonReturn
+    }
+}

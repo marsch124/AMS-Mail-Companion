@@ -7,16 +7,6 @@ import MailCompanionCore
 struct GoThroughView: View { var body: some View { Text("Go through").frame(maxWidth: .infinity, maxHeight: .infinity) } }
 extension AppModel { func toggleGoThrough() { goingThrough.toggle() } }
 
-// block lane
-extension AppModel {
-    var canBlockSender: Bool { false }
-    var canUnsubscribe: Bool { false }
-    func blockSender() {}
-    func unsubscribe() {}
-    func applyBlocks() async {}
-}
-struct BlockedPane: View { var body: some View { Text("Blocked senders").padding() } }
-
 // statistics lane
 struct StatisticsView: View { var body: some View { Text("Statistics").padding() } }
 
