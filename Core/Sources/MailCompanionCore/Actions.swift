@@ -10,6 +10,7 @@ public enum MailAction: String, Codable, CaseIterable, Sendable, Identifiable {
     case nextConversation, previousConversation, openConversation, back
     case undo, toggleFolders, checkNow, loadPictures, everythingWithPerson, settings
     case goThrough, blockSender, unsubscribe, statistics      // new in 0.2
+    case fileSenderAlways                                     // new in 0.3
     public var id: String { rawValue }
 
     /// The word on the button — plain words, no mail jargon.
@@ -23,6 +24,7 @@ public enum MailAction: String, Codable, CaseIterable, Sendable, Identifiable {
         case .undo: "Undo"; case .toggleFolders: "Hide or show folders"; case .checkNow: "Check for mail now"
         case .loadPictures: "Load pictures"; case .everythingWithPerson: "Everything with this person"; case .settings: "Settings"
         case .goThrough: "Go through"; case .blockSender: "Block sender"; case .unsubscribe: "Unsubscribe"; case .statistics: "Statistics"
+        case .fileSenderAlways: "Always file this sender"
         }
     }
 
@@ -37,6 +39,7 @@ public enum MailAction: String, Codable, CaseIterable, Sendable, Identifiable {
         case .undo: "arrow.uturn.backward"; case .toggleFolders: "sidebar.left"; case .checkNow: "arrow.clockwise"
         case .loadPictures: "photo"; case .everythingWithPerson: "person.crop.rectangle.stack"; case .settings: "gearshape"
         case .goThrough: "rectangle.stack"; case .blockSender: "hand.raised"; case .unsubscribe: "envelope.badge.shield.half.filled"; case .statistics: "chart.bar"
+        case .fileSenderAlways: "folder.badge.plus"
         }
     }
 }
@@ -66,5 +69,6 @@ public extension MailAction {
         .undo: .init("z"), .toggleFolders: .init("h"), .checkNow: .init("c"), .loadPictures: .init("p"),
         .everythingWithPerson: .init("e"), .settings: .init(",", command: true),
         .goThrough: .init("g", shift: true), .blockSender: .init("b"), .unsubscribe: .init("u", shift: true), .statistics: .init("s", shift: true),
+        .fileSenderAlways: .init("m", shift: true),
     ]
 }

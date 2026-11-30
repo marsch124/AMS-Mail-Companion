@@ -7,6 +7,7 @@ import MailCompanionCore
 final class AppModel {
     enum Sheet: Identifiable, Hashable {
         case move, goToFolder, commandBox, keys, statistics
+        case fileAlways        // the Move box asking "where should this sender's mail always go?" (filing lane)
         var id: Self { self }
     }
 
@@ -44,6 +45,15 @@ final class AppModel {
     var readTask: Task<Void, Never>?
     var goThroughDone = 0                             // how many were handled in this round
     var pendingSends: [OutgoingMail] = []             // waiting out the Undo-send seconds (compose lane)
+    // New in 0.3
+    /// After a move out of an Inbox: the Undo bar offers "Always file <sender> here" (filing lane sets and clears it).
+    struct RuleOffer: Hashable { var step: UUID; var sender: String; var senderName: String; var folderID: String }
+    var ruleOffer: RuleOffer?
+    var sentenceTyped: String?                        // the sentence as typed, while its filters are in use (sentence lane)
+    var sentenceLine: String?                         // "Understood: from Harbour office · March to May 2026 · words: invoice"
+    var sentenceBusy = false                          // the Mac is reading the sentence
+    var lastFolderCheck: [String: Date] = [:]         // account id → when its folder list was last read from the server
+    var firstLoadRetry: Task<Void, Never>?
 
     init(demo: Bool) {
         isDemo = demo
@@ -149,6 +159,7 @@ final class AppModel {
         case .blockSender: blockSender()
         case .unsubscribe: unsubscribe()
         case .statistics: sheet = .statistics
+        case .fileSenderAlways: startFilingRule()
         }
     }
 
@@ -163,6 +174,7 @@ final class AppModel {
         case .blockSender: return !settings.safeMode && selectedConversation != nil && canBlockSender
         case .unsubscribe: return !settings.safeMode && canUnsubscribe
         case .goThrough: return goingThrough || !conversations.isEmpty
+        case .fileSenderAlways: return !settings.safeMode && selectedConversation != nil && canFileSenderAlways
         default: return true
         }
     }
@@ -188,6 +200,7 @@ final class AppModel {
         settings.noteUse(of: target.id)
         undoStep = UndoableStep(kind: .moved(from: from, to: target), messages: messages, words: words ?? "Moved to \(target.name)",
                                 until: Date().addingTimeInterval(TimeInterval(settings.undoSeconds)))
+        noteMoveForRuleOffer(messages, from: from, to: target)
         // The device copy changes at once, so the list never waits for the server.
         let known = messages
         Task { [weak self] in
@@ -205,6 +218,7 @@ final class AppModel {
         if undoHandlesSend() { return }
         undoStep = nil
         if let b = blockUndo, b.step == step.id { settings.blockedSenders = BlockRules.removing(b.entry, from: settings.blockedSenders); blockUndo = nil }
+        filingUndone(step: step.id)
         if case let .moved(from, to) = step.kind {
             let moved = ((try? store.messages(inFolder: to.id)) ?? []).filter { m in step.messages.contains { $0.messageID == m.messageID } }
             guard let first = moved.first, let t = transport(for: first.accountID) else { return }
@@ -250,8 +264,9 @@ final class AppModel {
             catch { problems.append("\(a.name): \(error.localizedDescription)") }
         }
         await applyBlocks()
+        let filed = await applyFiling()
         reloadFolders(); reload()
-        status = problems.isEmpty ? "Up to date · checked \(Date().formatted(date: .omitted, time: .shortened))" : "Could not reach " + problems.joined(separator: "; ")
+        status = problems.isEmpty ? "Up to date · checked \(Date().formatted(date: .omitted, time: .shortened))" + (filed.map { " · " + $0 } ?? "") : "Could not reach " + problems.joined(separator: "; ")
     }
 
     /// A link from a PARAGON task: show that mail.

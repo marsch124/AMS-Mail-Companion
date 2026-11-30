@@ -17,6 +17,8 @@ public struct AppSettings: Codable, Hashable, Sendable {
     public var look: AppLook = .classic
     public var folderColumnWidth: Double = 210         // the user drags the dividers; remembered
     public var listColumnWidth: Double = 340
+    // New in 0.3
+    public var filingRules: [FilingRule] = []          // the first rule that fits a mail wins
     public init() {}
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -33,6 +35,7 @@ public struct AppSettings: Codable, Hashable, Sendable {
         look = (try? c.decode(AppLook.self, forKey: .look)) ?? .classic
         folderColumnWidth = (try? c.decode(Double.self, forKey: .folderColumnWidth)) ?? 210
         listColumnWidth = (try? c.decode(Double.self, forKey: .listColumnWidth)) ?? 340
+        filingRules = (try? c.decode([FilingRule].self, forKey: .filingRules)) ?? []
     }
     public func key(for action: MailAction) -> KeyStroke? { keys[action.rawValue] ?? MailAction.defaultKeys[action] }
     public mutating func noteUse(of folderID: String) {

@@ -40,7 +40,7 @@ struct MailCommands: Commands {
             Divider()
             item(.star); item(.markUnread)
             Divider()
-            item(.blockSender); item(.unsubscribe)
+            item(.fileSenderAlways); item(.blockSender); item(.unsubscribe)
             Divider()
             item(.undo)
         }

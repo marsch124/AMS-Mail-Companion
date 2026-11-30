@@ -164,6 +164,17 @@ public struct StandardAnswer: Codable, Hashable, Sendable, Identifiable {
     public init(id: String = UUID().uuidString, title: String, text: String) { self.id = id; self.title = title; self.text = text }
 }
 
+/// A filing rule (new in 0.3): mail from one sender goes to one folder by itself, each time the app checks for mail.
+public struct FilingRule: Codable, Hashable, Sendable, Identifiable {
+    public var id: String
+    public var sender: String              // lower case: "news@example.com", or "@example.com" for everyone there
+    public var subjectContains: String?    // optional: only mails whose subject has these words
+    public var folderID: String            // where the mail goes (MailFolder.id — the account is part of it)
+    public init(id: String = UUID().uuidString, sender: String, subjectContains: String? = nil, folderID: String) {
+        self.id = id; self.sender = sender; self.subjectContains = subjectContains; self.folderID = folderID
+    }
+}
+
 /// The looks to choose from in Settings. `classic` is the look of 0.1.
 public enum AppLook: String, Codable, Sendable, CaseIterable, Identifiable {
     case classic, calm, playful

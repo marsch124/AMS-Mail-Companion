@@ -1,6 +1,6 @@
-# Rules for every lane helper — AMS Mail Companion 0.2
+# Rules for every lane helper — AMS Mail Companion 0.3
 
-You build ONE lane of version 0.2 of a Mac mail app (0.1 is released; keep everything that works), in your OWN working copy (a git worktree named in your brief).
+You build ONE lane of version 0.3 of a Mac mail app (0.2.4 is released and runs on the user's real mail; keep everything that works), in your OWN working copy (a git worktree named in your brief).
 Other helpers build other lanes at the same time in their own copies. Read this file, then your brief.
 
 ## The app in five lines
@@ -14,11 +14,12 @@ Every action has a key, printed beside its button. Nothing is ever deleted for r
   `Actions.swift` (MailAction + keys), the rule files (Threading, MailRules, KeyRules, ComposeRules …), `Settings.swift`, `MemoryStore.swift`, `Demo.swift` (invented mail), `Sync.swift`.
 - `Core/Sources/MailEngine/` — talks to the servers (SwiftMail). `App/Sources/` — the screens. `AppModel.swift` is the one place
   where things happen: screens call `model.perform(.someAction)` and read its values.
-- `App/Sources/Views/Stubs.swift` holds an empty first form of what the 0.2 lanes write, under a comment naming each lane.
+- `App/Sources/Views/Stubs.swift` holds an empty first form of what the 0.3 lanes write, under a comment naming each lane.
   You REPLACE your stubs: delete YOUR lines from that file and write the real thing in the file your brief names. Touch nobody else's lines.
-- New in 0.2, already on main (read them): `MailAction` cases goThrough / blockSender / unsubscribe / statistics with keys ⇧G, B, ⇧U, ⇧S;
-  `AppSettings` blockedSenders, standardAnswers, look, folderColumnWidth, listColumnWidth; `MailAccount.personName`;
-  `MailMessage.unsubscribe` + `unsubscribeOneClick`; `AppModel.goingThrough`, `goThroughDone`, `Sheet.statistics`; Settings tabs Blocked and Answers.
+- New in 0.3, already on main (read them): `MailAction.fileSenderAlways` ("Always file this sender", key ⇧M); `FilingRule` (Model.swift) and
+  `AppSettings.filingRules`; `AppModel.Sheet.fileAlways`, `AppModel.ruleOffer` (+ `RuleOffer`), `sentenceTyped`, `sentenceLine`, `sentenceBusy`;
+  `move()` calls `noteMoveForRuleOffer`, `sync()` calls `applyFiling()` right after `applyBlocks()`; Settings tab "Filing".
+  `App/Sources/Blocking.swift` + `Core/…/BlockRules.swift` are the model for anything that moves mail by itself.
 - The words "Remove" (a line leaving a list) and never "Delete" unless it is really gone for good.
 
 ## Never
@@ -49,7 +50,7 @@ Every action has a key, printed beside its button. Nothing is ever deleted for r
   Your lane is done only when this says BUILD SUCCEEDED and your tests pass.
 - Commit on your branch when done (`git add -A && git commit -m "<lane>: …"`). Do not push, do not merge.
 
-## Your report — once, at most 25 lines
+## Your report — once, at most 15 lines
 1. What now works, in plain words, with the EXACT words and numbers shown on screen.
 2. Files you wrote or changed. 3. Tests added and their result (the real output line). 4. "Needs on main": changes you need in
 shared files (or "none"). 5. What you could not do or did not verify — say it plainly; never claim something works that you did not build or test.

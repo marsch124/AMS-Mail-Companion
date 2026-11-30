@@ -27,6 +27,7 @@ struct RootView: View {
             case .commandBox: CommandBox()
             case .keys: KeysSheet()
             case .statistics: StatisticsView()
+            case .fileAlways: FileAlwaysBox()
             }
         }
     }
