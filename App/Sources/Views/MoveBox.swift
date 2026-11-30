@@ -3,18 +3,22 @@ import MailCompanionCore
 
 /// Move to / Go to folder: type letters, see matching folders, Return takes the highlighted one.
 struct MoveBox: View {
-    enum Purpose { case move, goTo }
+    enum Purpose { case move, goTo, rule }
     let purpose: Purpose
     @Environment(AppModel.self) private var model
     @State private var typed: String
     /// `startTyped` is for picture mode: the letters already typed when the box opens.
     init(purpose: Purpose, startTyped: String = "") { self.purpose = purpose; _typed = State(initialValue: startTyped) }
     @State private var highlight = 0
+    @State private var everyone = false
     @FocusState private var focused: Bool
 
     private var folders: [MailFolder] {
         switch purpose {
         case .goTo: return model.folders
+        case .rule:
+            let account = model.filingSource?.accountID
+            return model.folders.filter { $0.accountID == account && FilingRules.isFilable($0) }
         case .move:
             let first = model.actionMessages.first
             return model.folders.filter { $0.accountID == first?.accountID && $0.id != first?.folderID }
@@ -28,11 +32,29 @@ struct MoveBox: View {
     }
     private var ordered: [FolderMatcher.Hit] { hits.filter(\.isSuggested) + hits.filter { !$0.isSuggested } }
     private var chosen: FolderMatcher.Hit? { ordered.indices.contains(highlight) ? ordered[highlight] : nil }
-    private var verb: String { purpose == .move ? "Move to" : "Go to" }
+    private var verb: String { purpose == .move ? "Move to" : purpose == .rule ? "Always file in" : "Go to" }
+    private var title: String {
+        switch purpose {
+        case .move: "Move to"
+        case .goTo: "Go to folder"
+        case .rule: "Always file \(model.filingSource?.from.display ?? "this sender") in"
+        }
+    }
+    /// The domain checkbox: hidden when a rule for a whole domain is refused (shared mail providers, your own).
+    private var domain: String? {
+        guard purpose == .rule, let a = model.filingSource?.from.address.lowercased(), let at = a.lastIndex(of: "@") else { return nil }
+        let d = String(a[a.index(after: at)...])
+        return FilingRules.refusal(of: "@" + d, own: model.accounts.flatMap { [$0.address, $0.username] }) == nil ? d : nil
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(purpose == .move ? "Move to" : "Go to folder").font(.title3.bold()).foregroundStyle(Theme.folders)
+            Text(title).font(.title3.bold()).foregroundStyle(Theme.folders).accessibilityIdentifier("move-title")
+            if purpose == .rule, let a = model.filingSource?.from.address {
+                Text("From now on, mail from \(a) goes there by itself each time this app checks for mail. It stays marked as not read.")
+                    .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("file-always-note")
+            }
             TextField("Type letters of a folder", text: $typed)
                 .textFieldStyle(.roundedBorder).focused($focused).accessibilityIdentifier("move-field")
                 .onSubmit(take)
@@ -50,6 +72,10 @@ struct MoveBox: View {
                 }
                 .onChange(of: highlight) { proxy.scrollTo(highlight) }
             }.frame(height: 220)
+            if let d = domain {
+                Toggle("Everyone at \(d)", isOn: $everyone).toggleStyle(.checkbox).controlSize(.small)
+                    .accessibilityIdentifier("file-everyone")
+            }
             HStack {
                 Button("Cancel") { model.sheet = nil }.keyboardShortcut(.cancelAction).accessibilityIdentifier("move-cancel")
                 Spacer()
@@ -99,6 +125,7 @@ struct MoveBox: View {
         switch purpose {
         case .move: model.move(model.actionMessages, to: h.folder)
         case .goTo: model.select(folderID: h.folder.id)
+        case .rule: if let m = model.filingSource { model.makeFilingRule(for: m, in: h.folder, wholeDomain: everyone && domain != nil) }
         }
         model.sheet = nil
     }
