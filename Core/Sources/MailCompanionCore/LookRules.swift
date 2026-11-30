@@ -20,11 +20,11 @@ public struct LookPalette: Hashable, Sendable {
 public enum LookRules {
     public static func palette(for look: AppLook) -> LookPalette {
         switch look {
-        case .classic:   // exactly the colours of 0.1, day and night alike
-            return LookPalette(folders: .init(day: "#6B5CD6", night: "#6B5CD6"), list: .init(day: "#2E70DE", night: "#2E70DE"),
-                               conversation: .init(day: "#D9542B", night: "#D9542B"), search: .init(day: "#CC8C1A", night: "#CC8C1A"),
-                               keys: .init(day: "#408C4D", night: "#408C4D"),
-                               personTwo: .init(day: "#7A54CC", night: "#7A54CC"), personFive: .init(day: "#C74080", night: "#C74080"))
+        case .classic:   // by day exactly the colours of 0.1; by night brighter ones of the same families (his pick, 30 Nov 2026)
+            return LookPalette(folders: .init(day: "#6B5CD6", night: "#A79BFF"), list: .init(day: "#2E70DE", night: "#6AA6FF"),
+                               conversation: .init(day: "#D9542B", night: "#FF8A66"), search: .init(day: "#CC8C1A", night: "#F2B84B"),
+                               keys: .init(day: "#408C4D", night: "#6CCB7E"),
+                               personTwo: .init(day: "#7A54CC", night: "#C29BFF"), personFive: .init(day: "#C74080", night: "#FF86BC"))
         case .calm:      // softer, slightly greyed, close together; text still readable
             return LookPalette(folders: .init(day: "#6F66AD", night: "#9A92D0"), list: .init(day: "#4673AD", night: "#7AA2D6"),
                                conversation: .init(day: "#B5654F", night: "#D98F7A"), search: .init(day: "#A8803A", night: "#D1AE6A"),

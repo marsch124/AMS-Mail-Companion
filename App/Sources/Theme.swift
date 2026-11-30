@@ -67,3 +67,18 @@ struct ActionButton: View {
         .accessibilityIdentifier("action-\(action.rawValue)")
     }
 }
+
+/// The background of one mail card in a conversation. By day: a soft wash of the person's colour.
+/// By night: a quiet grey card with a thin bar in the person's colour, so the text stays easy to read.
+struct MailCard: View {
+    let colour: Color
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        if scheme == .dark {
+            RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(0.07))
+                .overlay(alignment: .leading) { UnevenRoundedRectangle(topLeadingRadius: 10, bottomLeadingRadius: 10).fill(colour).frame(width: 4) }
+        } else {
+            RoundedRectangle(cornerRadius: 10).fill(colour.opacity(0.13))
+        }
+    }
+}

@@ -118,7 +118,7 @@ struct ConversationColumn: View {
                 }
             }
             .padding(8)
-            .background(RoundedRectangle(cornerRadius: 10).fill(colour.opacity(0.13)))
+            .background(MailCard(colour: colour))
             .frame(maxWidth: 560, alignment: own ? .trailing : .leading)
             if !own { Spacer(minLength: 40) }
         }

@@ -1,0 +1,4 @@
+AMS Mail Companion 0.2.2 (4) - Mac only.
+
+New night colours (your pick, number 3): switch the Mac to Dark and look at a conversation - brighter names and links, quiet grey mail cards with a thin colour bar per person. Daylight is unchanged.
+Also look at Settings > Look > Calm and Playful at night.

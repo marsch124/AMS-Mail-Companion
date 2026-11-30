@@ -7,6 +7,14 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.2.2", date: "30 Nov 2026", groups: [
+            WhatsNewGroup(title: "Night colours", lines: [
+                "Night colours are new: before, the app used the day colours unchanged at night, so names and links looked dim and the mail cards turned muddy.",
+                "Now every colour has a brighter night version of the same family (violet, blue, warm red, amber, green).",
+                "At night a mail card is quiet grey with a thin bar in the person's colour; by day the cards keep their soft colour wash.",
+                "Daylight looks exactly as before. The Calm and Playful looks get the same grey night cards.",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.2.1", date: "30 Nov 2026", groups: [
             WhatsNewGroup(title: "Mail list", lines: [
                 "The up and down arrows now walk the mail list and show each mail on the right at once.",
