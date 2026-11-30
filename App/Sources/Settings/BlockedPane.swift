@@ -7,6 +7,8 @@ struct BlockedPane: View {
     @State private var draft: [String] = []
     @State private var field = ""
     @State private var wrong = false
+    @State private var why = ""
+    @State private var start: [String] = []          // the list as it was when the draft began
 
     private var changed: Bool { draft != model.settings.blockedSenders }
 
@@ -37,13 +39,17 @@ struct BlockedPane: View {
                     .buttonStyle(.borderedProminent).tint(Theme.conversation).disabled(field.trimmingCharacters(in: .whitespaces).isEmpty)
                     .accessibilityIdentifier("blocked-add")
             }
+            if !why.isEmpty { Text(why).font(.caption).foregroundStyle(Theme.conversation).accessibilityIdentifier("blocked-refused") }
             if wrong { Text("That is not an address or a domain.").font(.caption).foregroundStyle(Theme.conversation) }
             HStack {
                 Spacer()
-                Button("Cancel") { draft = model.settings.blockedSenders; field = ""; wrong = false }
+                Button("Cancel") { draft = model.settings.blockedSenders; start = draft; field = ""; wrong = false; why = "" }
                     .keyboardShortcut(.cancelAction).disabled(!changed).accessibilityIdentifier("blocked-cancel")
                 Button("Save") {
-                    model.settings.blockedSenders = draft
+                    // Only what was added or removed here is applied, so a block made meanwhile with the key B is kept.
+                    var now = model.settings.blockedSenders.filter { draft.contains($0) || !start.contains($0) }
+                    for e in draft where !now.contains(e) { now.append(e) }
+                    model.settings.blockedSenders = now; draft = now; start = now
                     Task { await model.applyBlocks() }
                 }
                 .buttonStyle(.borderedProminent).tint(Theme.list).keyboardShortcut(.defaultAction)
@@ -51,14 +57,16 @@ struct BlockedPane: View {
             }
         }
         .padding(12)
-        .onAppear { draft = model.settings.blockedSenders }
-        .onChange(of: model.settings.blockedSenders) { old, new in if draft == old { draft = new } }
+        .onAppear { draft = model.settings.blockedSenders; start = draft }
+        .onChange(of: model.settings.blockedSenders) { old, new in if draft == old { draft = new; start = new } }
         .accessibilityElement(children: .contain).accessibilityIdentifier("settings-blocked")
     }
 
     private func add() {
         let next = BlockRules.adding(field, to: draft)
-        if BlockRules.normalise(field) == nil { wrong = true; return }
+        guard let entry = BlockRules.normalise(field) else { wrong = true; why = ""; return }
+        if let no = BlockRules.refusal(of: entry, own: model.accounts.flatMap({ [$0.address, $0.username] })) { wrong = false; why = no; return }
+        why = ""
         wrong = false; draft = next; field = ""
     }
 }

@@ -32,4 +32,21 @@ final class BlockRulesTests: XCTestCase {
         if case .oneClick = UnsubscribeRules.best(in: news.reversed()) {} else { XCTFail("expected one click") }
         XCTAssertEqual(BlockRules.blockedMails(in: news, by: ["@example.com"]).count, news.count)
     }
+
+    func testOwnAddressesAndBigProvidersAreNeverBlockedAsAWhole() {
+        let own = ["anna@berg.example", "anna.berg@icloud.com"]
+        XCTAssertNotNil(BlockRules.refusal(of: "anna@berg.example", own: own))
+        XCTAssertNotNil(BlockRules.refusal(of: "@berg.example", own: own))
+        XCTAssertNotNil(BlockRules.refusal(of: "@gmail.com", own: []))
+        XCTAssertNil(BlockRules.refusal(of: "news@gmail.com", own: own))
+        XCTAssertNil(BlockRules.refusal(of: "@offers.example.com", own: own))
+        XCTAssertEqual(BlockRules.usable(["@icloud.com", "news@example.com"], own: own), ["news@example.com"])
+    }
+
+    func testUnsubscribeMailGoesToOneCleanAddressOnly() {
+        XCTAssertNil(UnsubscribeRules.best(header: "<mailto:a@example.com,b@example.com>", oneClick: nil))
+        XCTAssertNil(UnsubscribeRules.best(header: "<mailto:a@example.com%0D%0ABcc:b@example.com>", oneClick: nil))
+        guard case let .mail(to, subject, _)? = UnsubscribeRules.best(header: "<mailto:leave@example.com?subject=stop%0D%0ABcc:%20x@example.com>", oneClick: nil) else { return XCTFail() }
+        XCTAssertEqual(to, "leave@example.com"); XCTAssertFalse(subject.contains("\n")); XCTAssertFalse(subject.contains("\r"))
+    }
 }

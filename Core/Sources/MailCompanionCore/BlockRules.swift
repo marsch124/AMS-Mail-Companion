@@ -28,6 +28,24 @@ public enum BlockRules {
         return list + [e]
     }
 
+    /// Mail providers whose whole domain may never be blocked (it would sweep away friends and family).
+    public static let sharedProviders: Set<String> = ["gmail.com", "googlemail.com", "icloud.com", "me.com", "mac.com", "outlook.com",
+                                                      "hotmail.com", "live.com", "yahoo.com", "proton.me", "protonmail.com", "gmx.com", "gmx.de", "telia.com"]
+
+    /// Why an entry must not be blocked, in plain words; nil when it is fine. `own` = the user's own addresses.
+    public static func refusal(of entry: String, own: [String]) -> String? {
+        let mine = own.map { $0.trimmingCharacters(in: .whitespaces).lowercased() }
+        if mine.contains(entry) { return "That is your own address." }
+        guard entry.hasPrefix("@") else { return nil }
+        let d = String(entry.dropFirst())
+        if mine.contains(where: { $0.hasSuffix("@" + d) }) { return "That is your own mail provider — block single addresses there instead." }
+        if sharedProviders.contains(d) { return "Too many people use \(d) — block single addresses there instead." }
+        return nil
+    }
+
+    /// The entries that may really be used: a refused entry in an old or hand-made list is simply ignored.
+    public static func usable(_ list: [String], own: [String]) -> [String] { list.filter { refusal(of: $0, own: own) == nil } }
+
     public static func removing(_ entry: String, from list: [String]) -> [String] { list.filter { $0 != entry } }
 
     /// What the list shows for an entry: the address, or "Everyone at example.com".

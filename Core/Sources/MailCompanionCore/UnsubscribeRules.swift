@@ -17,10 +17,16 @@ public enum UnsubscribeRules {
             switch scheme {
             case "mailto":
                 let to = comps.path.removingPercentEncoding ?? comps.path
-                guard to.contains("@"), !to.contains(where: \.isWhitespace) else { continue }
+                // Exactly ONE plain address: nothing that could add more people or a header line.
+                guard to.contains("@"), to.count <= 254, to.components(separatedBy: "@").count == 2,
+                      !to.unicodeScalars.contains(where: { CharacterSet.whitespacesAndNewlines.contains($0) || CharacterSet.controlCharacters.contains($0) || ",;<>\"()[]\\:".unicodeScalars.contains($0) }) else { continue }
                 let q = comps.queryItems ?? []
-                mail.append(.mail(to: to, subject: q.first { $0.name.lowercased() == "subject" }?.value ?? "unsubscribe",
-                                  body: q.first { $0.name.lowercased() == "body" }?.value ?? ""))
+                func clean(_ s: String, _ limit: Int) -> String {
+                    String(String.UnicodeScalarView(s.unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) || $0 == "\n" }).prefix(limit))
+                }
+                let subject = clean(q.first { $0.name.lowercased() == "subject" }?.value ?? "unsubscribe", 200).replacingOccurrences(of: "\n", with: " ")
+                mail.append(.mail(to: to, subject: subject.isEmpty ? "unsubscribe" : subject,
+                                  body: clean(q.first { $0.name.lowercased() == "body" }?.value ?? "", 2000)))
             case "https":
                 guard comps.host?.isEmpty == false, let url = comps.url else { continue }
                 if oneClick == true { click.append(.oneClick(url)) } else { web.append(.web(url)) }

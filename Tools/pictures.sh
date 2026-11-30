@@ -8,5 +8,5 @@ xcodegen generate >/dev/null
 xcodebuild build -project AMSMailCompanion.xcodeproj -scheme AMSMailCompanion -destination 'platform=macOS' -derivedDataPath build-look \
   PRODUCT_BUNDLE_IDENTIFIER=com.schabbauer.AMSMailCompanion.lookcheck CODE_SIGN_IDENTITY=- CODE_SIGN_ENTITLEMENTS="" 2>&1 | grep -E "error: |BUILD (SUCCEEDED|FAILED)" | sort -u
 "build-look/Build/Products/Debug/AMS Mail Companion.app/Contents/MacOS/AMS Mail Companion" --demo --pictures "$OUT" -ApplePersistenceIgnoreState YES &
-PID=$!; for i in $(seq 1 90); do kill -0 $PID 2>/dev/null || break; sleep 1; done; kill $PID 2>/dev/null || true
+PID=$!; for i in $(seq 1 600); do kill -0 $PID 2>/dev/null || break; sleep 1; done; kill $PID 2>/dev/null || true
 ls "$OUT" | wc -l

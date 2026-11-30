@@ -1,0 +1,12 @@
+AMS Mail Companion 0.2 (2) - Mac only. It has still never been run on real mail - you are the first. Keep Spark beside it.
+
+1. First: Settings > Safety > Safe mode on > Save. Then nothing is moved, sent or changed while you look around (Block and Unsubscribe are greyed out too).
+2. Window: drag the two dividers between the columns; double-click one to get the start width back. Quit and reopen: the sizes should stay.
+3. Shift-G: Go through. J skips, K goes back, Esc stops. Look at the line "Go through - Inbox - 3 of 12".
+4. Shift-S: Statistics. Do the numbers look right for your mail?
+5. Settings > Look: try Calm and Playful, then Save (or Cancel). Check day and night.
+6. Settings > Answers: Add three examples, then in a Write window press Answers.
+7. Settings > Accounts: sign in again and fill "Your name"; write a mail to yourself and check the sender shows your name.
+8. Only after that, with Safe mode off: B on a mail from a sender you do not mind blocking (Z undoes it), and Shift-U on a newsletter - it asks first.
+9. Forward a mail that has a file: the file should come along.
+Tell me anything that looks wrong or confusing, with a picture if you can.

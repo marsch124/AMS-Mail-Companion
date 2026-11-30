@@ -48,6 +48,11 @@ struct ConversationColumn: View {
                         VStack(alignment: .leading, spacing: 4) {
                             actionRow([.reply, .replyAll, .move, .putAway]); actionRow([.paragonTask, .star, .trash]); actionRow(Array(ConversationActions.all(model).dropFirst(7)))
                         }
+                        // The smallest window: three buttons a row.
+                        VStack(alignment: .leading, spacing: 4) {
+                            let all = ConversationActions.all(model)
+                            ForEach(Array(stride(from: 0, to: all.count, by: 3)), id: \.self) { i in actionRow(Array(all[i..<min(i + 3, all.count)])) }
+                        }
                     }.controlSize(.small).padding(8).frame(maxWidth: .infinity, alignment: .leading)
                 }
             } else {

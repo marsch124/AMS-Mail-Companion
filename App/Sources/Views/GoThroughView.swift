@@ -36,7 +36,7 @@ struct GoThroughView: View {
     private var reading: some View {
         VStack(spacing: 8) {
             VStack(spacing: 4) {
-                Text(rules.progressWords(folder: model.selectedFolder?.name ?? "Mail")).font(.callout.bold()).foregroundStyle(Theme.list)
+                Text(rules.progressWords(folder: model.selectedFolder.map { $0.role == .inbox ? "Inbox" : $0.name } ?? "Mail")).font(.callout.bold()).foregroundStyle(Theme.list)
                     .accessibilityIdentifier("go-through-progress-words")
                 ProgressView(value: rules.fraction).tint(Theme.list).accessibilityIdentifier("go-through-progress-bar")
             }
@@ -49,7 +49,7 @@ struct GoThroughView: View {
                 stepButton("Back one", symbol: "backward", action: .previousConversation, id: "go-through-back") { model.perform(.previousConversation) }
                 Spacer()
                 Button { model.perform(.goThrough) } label: {
-                    HStack(spacing: 4) { Image(systemName: "xmark.circle"); Text("Stop"); EscKey(); KeyHint(action: .goThrough) }
+                    HStack(spacing: 4) { Image(systemName: "xmark.circle"); Text("Stop"); EscKey(); KeyHint(action: .goThrough) }.fixedSize()
                 }.buttonStyle(.bordered).tint(Theme.list).accessibilityIdentifier("go-through-stop")
             }.controlSize(.small)
         }

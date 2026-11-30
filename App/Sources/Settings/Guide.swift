@@ -16,10 +16,11 @@ enum GuideContent {
         [
             GuidePart(slug: "window", title: "The window", symbol: "rectangle.split.3x1", tint: Theme.folders, lines: [
                 "Three columns: folders on the left, the mail list in the middle, the conversation on the right.",
+                "Drag a divider between the columns to change a width; double-click it to go back to the start width.",
+                "The window opens at a size that fits your screen, and the Mac remembers the size you drag it to.",
                 "Press \(k(.toggleFolders)) to hide or show the folder column.",
-                "Press \(k(.checkNow)) to check for new mail now; it also checks by itself every 5 minutes.",
-                "The line at the bottom tells you when mail was last checked, or what went wrong.",
-            ]),
+                "Press \(k(.checkNow)) to check for new mail now; it also checks by itself every 5 minutes, and the bottom line tells when.",
+            ], spots: [(0.32, 0.045), (0.175, 0.5)]),
             GuidePart(slug: "conversations", title: "Conversations", symbol: "bubble.left.and.bubble.right", tint: Theme.conversation, lines: [
                 "A conversation reads like a chat: oldest mail first, each mail once.",
                 "Every person has a colour, and your own mails stand on the right.",
@@ -49,13 +50,37 @@ enum GuideContent {
                 "Change a key in Settings under Keys.",
             ]),
             GuidePart(slug: "write", title: "Write and send", symbol: "square.and.pencil", tint: Theme.list, lines: [
-                "Press \(k(.newMail)) to write, \(k(.reply)) to reply, \(k(.replyAll)) to reply to all, \(k(.forward)) to forward.",
+                "Press \(k(.newMail)) to write, \(k(.reply)) to reply, \(k(.replyAll)) to reply to all, \(k(.forward)) to forward; a forward takes the files along.",
+                "The Answers button puts one of your standard answers into the mail; you make them in Settings under Answers.",
                 "A mail waits a few seconds before it leaves, so you can still take it back.",
-                "Mails go out from the account the conversation belongs to.",
+                "Mails go out from the account the conversation belongs to, with the name you typed under \"Your name\" for that account.",
             ]),
+            GuidePart(slug: "gothrough", title: "Go through", symbol: "rectangle.stack", tint: Theme.list, lines: [
+                "Press \(k(.goThrough)) to go through the list one conversation at a time.",
+                "The top says where you are, for example \"Go through · Inbox · 3 of 12\", with a thin blue bar.",
+                "Press \(k(.nextConversation)) to skip, \(k(.previousConversation)) to go back one, \(k(.back)) to stop; all the usual keys work.",
+                "At the end you see \"That is all for now\".",
+            ]),
+            GuidePart(slug: "block", title: "Block and unsubscribe", symbol: "hand.raised", tint: Theme.conversation, lines: [
+                "Press \(k(.blockSender)) to block the sender; it asks first, and their Inbox mail moves to Junk.",
+                "Press \(k(.unsubscribe)) to unsubscribe; the button shows only on mail that offers it, and it asks first.",
+                "Press \(k(.undo)) right after a block to take it back; later, remove a block in Settings under Blocked.",
+                "Nothing is deleted, and both are off while Safe mode is on.",
+            ], spots: [(0.78, 0.94), (0.895, 0.94)]),
+            GuidePart(slug: "statistics", title: "Statistics", symbol: "chart.bar", tint: Theme.search, lines: [
+                "Press \(k(.statistics)) to see numbers about your mail.",
+                "Waiting now, Mail per day, Top senders, Where it went, Time to answer and Busiest time.",
+                "All of it is counted on this Mac only.",
+            ]),
+            GuidePart(slug: "looks", title: "Looks", symbol: "paintpalette", tint: Theme.folders, lines: [
+                "Settings under Look has three looks: Classic, Calm and Playful.",
+                "The meaning of each colour stays the same in every look.",
+                "Look and Safety change only when you press Save; Esc is Cancel.",
+            ], spots: [(0.5, 0.13), (0.045, 0.355), (0.94, 0.955)]),
             GuidePart(slug: "safety", title: "Safety", symbol: "lock.shield", tint: Theme.conversation, lines: [
                 "Nothing is ever deleted for real; Trash only.",
-                "Safe mode in Settings makes the app read only.",
+                "Safe mode in Settings makes the app read only; press Save there to switch it.",
+                "Pictures stay blocked until you allow them.",
                 "Passwords stay in the Keychain of this Mac.",
             ]),
         ]
@@ -145,6 +170,12 @@ private struct SignsSection: View {
             sign(AnyView(GuideKeyBox("R")), "Boxed letter beside a button: the key for that button.")
             sign(AnyView(Circle().fill(.orange).frame(width: 6, height: 6)), "Small dot in the key list: you changed this key.")
             sign(AnyView(Rectangle().fill(Theme.search.opacity(0.3)).frame(width: 22, height: 10)), "Amber strip: this is invented demo mail, nothing is real.")
+            sign(AnyView(Image(systemName: "hand.raised").foregroundStyle(Theme.conversation)), "Raised hand: Block sender, and the Blocked list of Settings.")
+            sign(AnyView(Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.list)), "Ring with a tick on a look tile: the look you chose.")
+            sign(AnyView(Capsule().fill(Theme.list).frame(width: 30, height: 3)), "Thin blue bar in Go through: how far you are through the list.")
+            sign(AnyView(Capsule().fill(Theme.conversation).frame(width: 30, height: 2)), "Thin red line on the Undo bar: the time left to take it back.")
+            sign(AnyView(Image(systemName: "lock.shield.fill").foregroundStyle(Theme.keys)), "Lock with a shield in Safety: always true, whatever you set.")
+            sign(AnyView(Text("1").font(.system(size: 9, weight: .bold)).foregroundStyle(.white).frame(width: 15, height: 15).background(Circle().fill(Color.black.opacity(0.78)))), "Numbered black circle on a guide picture: the line with the same number under the picture.")
             sign(AnyView(HStack(spacing: 2) { ForEach(0..<3) { Circle().fill(Theme.people[$0]).frame(width: 9, height: 9) } }), "Card colour in a conversation: one colour per person; your own mails stand on the right.")
         }
         .accessibilityElement(children: .contain).accessibilityIdentifier("guide-signs")

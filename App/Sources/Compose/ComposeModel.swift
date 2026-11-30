@@ -55,7 +55,7 @@ extension AppModel {
             let folder = FileManager.default.temporaryDirectory.appendingPathComponent("AMS Mail Companion forward", isDirectory: true)
                 .appendingPathComponent(draftID, isDirectory: true)
             var paths: [String] = [], notes: [String] = []
-            for a in attachments {
+            for (i, a) in attachments.enumerated() {
                 let name = Self.safeFileName(a.filename.isEmpty ? "attachment" : a.filename)
                 do {
                     let data = try await t.attachmentData(a, of: message)
@@ -64,7 +64,10 @@ extension AppModel {
                         continue
                     }
                     try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-                    let url = folder.appendingPathComponent(name)
+                    // Each file in its own numbered folder, so two files with the same name never write over each other.
+                    let own = folder.appendingPathComponent(String(i + 1), isDirectory: true)
+                    try FileManager.default.createDirectory(at: own, withIntermediateDirectories: true)
+                    let url = own.appendingPathComponent(name)
                     try data.write(to: url, options: .atomic)
                     paths.append(url.path)
                 } catch {

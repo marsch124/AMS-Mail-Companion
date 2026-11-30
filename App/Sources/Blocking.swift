@@ -16,7 +16,7 @@ extension AppModel {
     func blockSender() {
         guard !settings.safeMode, canBlockSender, let address = selectedConversation?.newest?.from.address.lowercased() else { return }
         guard confirm(title: "Block \(address)?",
-                      text: "Their mail will go straight to Junk on this Mac's watch. You can remove the block in Settings › Blocked.",
+                      text: "From now on their mail goes to Junk each time this app checks for mail. You can remove the block in Settings › Blocked.",
                       ok: "Block") else { return }
         settings.blockedSenders = BlockRules.adding(address, to: settings.blockedSenders)
         let mine = blockedInboxMail(matching: [address])
@@ -31,8 +31,8 @@ extension AppModel {
         }
         guard moved > 0 else { status = "Blocked \(address)"; return }
         let place = usedTrash ? "Trash (no Junk folder)" : "Junk"
-        let line = "Blocked \(address) · \(moved) moved to \(place) · Undo moves them back"
-        if var step = undoStep { step.words = line; undoStep = step }
+        let line = "Blocked \(address) · \(moved) moved to \(place) · Undo unblocks and moves them back"
+        if var step = undoStep { step.words = line; undoStep = step; blockUndo = (step.id, address) }
         status = usedTrash ? "Blocked \(address). This account has no Junk folder, so its mail goes to Trash." : "Blocked \(address)"
     }
 
@@ -42,7 +42,7 @@ extension AppModel {
         let mails = blockedInboxMail(matching: nil).filter { !BlockMemory.tried.contains($0.id) }
         guard !mails.isEmpty else { return }
         for group in groupedByAccount(mails) {
-            guard let (target, _) = junkTarget(account: group[0].accountID) else { continue }
+            guard let (target, isTrash) = junkTarget(account: group[0].accountID), !isTrash else { continue }   // quietly: Junk only
             group.forEach { BlockMemory.tried.insert($0.id) }
             let before = undoStep
             move(group, to: target)
@@ -101,7 +101,8 @@ extension AppModel {
 
     /// Mails in any Inbox whose sender is blocked (all blocked senders, or just the given entries).
     private func blockedInboxMail(matching only: [String]?) -> [MailMessage] {
-        let list = only ?? settings.blockedSenders
+        let own = accounts.flatMap { [$0.address, $0.username] }
+        let list = BlockRules.usable(only ?? settings.blockedSenders, own: own)
         return folders.filter { $0.role == .inbox }.flatMap { f in
             BlockRules.blockedMails(in: (try? store.messages(inFolder: f.id)) ?? [], by: list)
         }

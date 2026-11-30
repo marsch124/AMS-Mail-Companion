@@ -40,6 +40,7 @@ final class AppModel {
     var isSyncing = false
     var wantsSettings = false
     var goingThrough = false                          // "Go through": one conversation at a time (go-through lane)
+    var blockUndo: (step: UUID, entry: String)?       // Undo of "Block sender" also takes the block away
     var goThroughDone = 0                             // how many were handled in this round
     var pendingSends: [OutgoingMail] = []             // waiting out the Undo-send seconds (compose lane)
 
@@ -192,6 +193,7 @@ final class AppModel {
         guard let step = undoStep else { return }
         if undoHandlesSend() { return }
         undoStep = nil
+        if let b = blockUndo, b.step == step.id { settings.blockedSenders = BlockRules.removing(b.entry, from: settings.blockedSenders); blockUndo = nil }
         if case let .moved(from, to) = step.kind {
             let moved = ((try? store.messages(inFolder: to.id)) ?? []).filter { m in step.messages.contains { $0.messageID == m.messageID } }
             guard let first = moved.first, let t = transport(for: first.accountID) else { return }
