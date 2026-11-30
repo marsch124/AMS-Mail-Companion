@@ -11,11 +11,7 @@ struct RootView: View {
         VStack(spacing: 0) {
             DemoBanner()
             if model.goingThrough { GoThroughView() } else {
-            HStack(spacing: 0) {
-                if !model.settings.foldersHidden { FolderColumn().frame(width: 210); Divider() }
-                ListColumn().frame(minWidth: 280, idealWidth: 340, maxWidth: 420); Divider()
-                ConversationColumn().frame(maxWidth: .infinity, maxHeight: .infinity)
-            }
+            ThreeColumns()
             }
             UndoBar()
         }
