@@ -21,8 +21,7 @@ extension AppModel {
         model.settings = loaded
         if !demo {
             model.accounts = loaded.accounts
-            // MAIN: swap to SQLiteStore(path:)  — file: Application Support/AMS Mail Companion/mail.sqlite
-            model.store = MemoryStore()
+            model.store = AppModel.openMailStore(model)
             model.reloadFolders(); model.selectedFolderID = model.folders.first { $0.role == .inbox }?.id; model.reload()
             model.useRealMailIfAvailable()
         }
@@ -52,7 +51,7 @@ extension AppModel {
 
     /// The engine lane's hook: it makes the model talk to the real servers.
     func useRealMailIfAvailable() {
-        // MAIN: call useRealMail() from the engine lane
+        useRealMail()
     }
 
     /// A first check now, then one every 5 minutes while the app runs.
@@ -79,8 +78,7 @@ extension AppModel {
         accounts = settings.accounts
         guard isDemo else { Task { await sync() }; return }
         isDemo = false
-        // MAIN: swap to SQLiteStore(path:)  — file: Application Support/AMS Mail Companion/mail.sqlite
-        store = MemoryStore()
+        store = AppModel.openMailStore(self)
         folders = []; conversations = []; selectedFolderID = nil; selectedConversationID = nil; bodies = [:]; undoStep = nil
         searchText = ""; searchFilters = SearchQuery(); personFilter = nil
         useRealMailIfAvailable()
@@ -117,5 +115,15 @@ extension AppModel {
             if selectedFolder == nil { selectedFolderID = folders.first { $0.role == .inbox }?.id }
             reload()
         }
+    }
+}
+
+extension AppModel {
+    /// The copy of the mail on this Mac: Application Support/AMS Mail Companion/mail.sqlite.
+    /// If the file cannot be opened it is left untouched; the app then keeps the mail in memory for this run and says so.
+    static func openMailStore(_ model: AppModel) -> MailStoring {
+        let path = SettingsStore.localFolder.appendingPathComponent("mail.sqlite").path
+        do { return try SQLiteStore(path: path) }
+        catch { model.status = "Could not open the mail copy on this Mac — it is left untouched. Mail is loaded fresh for now."; return MemoryStore() }
     }
 }

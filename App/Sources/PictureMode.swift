@@ -17,7 +17,11 @@ enum PictureMode {
         try? FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
         for night in [false, true] {
             let tag = night ? "night" : "day"
-            func fresh() -> AppModel { let m = AppModel(demo: true); m.isDemo = true; return m }
+            func fresh() -> AppModel {
+                let m = AppModel(demo: true)
+                m.settings.favouriteFolderIDs = ["House", "Leisure/Travel 2027", "Receipts"].map { Demo.icloud.id + "|" + $0 }
+                return m
+            }
             await shot("window-\(tag)", RootView(), fresh(), 1280, 760, night, dir)
             let searching = fresh(); searching.searchText = "ferry"
             await shot("search-\(tag)", RootView(), searching, 1280, 760, night, dir)

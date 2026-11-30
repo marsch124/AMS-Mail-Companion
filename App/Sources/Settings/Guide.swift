@@ -139,7 +139,7 @@ private struct SignsSection: View {
             sign(AnyView(Image(systemName: "paperclip")), "Paper clip: it has a file.")
             sign(AnyView(Text("New").font(.caption.weight(.semibold)).foregroundStyle(Theme.conversation)), "\"New\": it arrived since you last looked.")
             sign(AnyView(GuideKeyBox("R")), "Boxed letter beside a button: the key for that button.")
-            sign(AnyView(Circle().fill(Theme.keys).frame(width: 6, height: 6)), "Small dot in the key list: you changed this key.")
+            sign(AnyView(Circle().fill(.orange).frame(width: 6, height: 6)), "Small dot in the key list: you changed this key.")
             sign(AnyView(Rectangle().fill(Theme.search.opacity(0.3)).frame(width: 22, height: 10)), "Amber strip: this is invented demo mail, nothing is real.")
             sign(AnyView(HStack(spacing: 2) { ForEach(0..<3) { Circle().fill(Theme.people[$0]).frame(width: 9, height: 9) } }), "Card colour in a conversation: one colour per person; your own mails stand on the right.")
         }

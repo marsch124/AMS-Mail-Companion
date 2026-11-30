@@ -24,6 +24,10 @@ struct ConversationColumn: View {
     @State private var showQuoted: Set<String> = []
     @State private var original: MailMessage?
 
+    private func actionRow(_ actions: [MailAction]) -> some View {
+        HStack(spacing: 6) { ForEach(actions) { ActionButton(action: $0, tint: Theme.conversation) } }.fixedSize()
+    }
+
     var body: some View {
         Group {
             if let c = model.selectedConversation {
@@ -35,11 +39,13 @@ struct ConversationColumn: View {
                     Divider()
                     ScrollView { mails(c).padding(8) }
                     Divider()
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 6) {
-                            ForEach([MailAction.reply, .replyAll, .move, .putAway, .paragonTask, .star, .trash]) { ActionButton(action: $0, tint: Theme.conversation) }
-                        }.controlSize(.small).padding(8)
-                    }
+                    // One row when the window is wide enough, else two — never cut off, never scrolled away.
+                    ViewThatFits(in: .horizontal) {
+                        actionRow([.reply, .replyAll, .move, .putAway, .paragonTask, .star, .trash])
+                        VStack(alignment: .leading, spacing: 4) {
+                            actionRow([.reply, .replyAll, .move, .putAway]); actionRow([.paragonTask, .star, .trash])
+                        }
+                    }.controlSize(.small).padding(8).frame(maxWidth: .infinity, alignment: .leading)
                 }
             } else {
                 Text("No conversation selected").foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
