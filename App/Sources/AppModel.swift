@@ -125,7 +125,7 @@ final class AppModel {
         case .nextConversation: step(1)
         case .previousConversation: step(-1)
         case .openConversation: if let id = selectedConversationID { select(conversationID: id) }
-        case .back: if sheet != nil { sheet = nil } else if isSearching { searchText = ""; searchFilters = SearchQuery(); personFilter = nil; reload() }
+        case .back: if sheet != nil { sheet = nil } else if goingThrough { toggleGoThrough() } else if isSearching { searchText = ""; searchFilters = SearchQuery(); personFilter = nil; reload() }
         case .undo: undo()
         case .toggleFolders: settings.foldersHidden.toggle()
         case .checkNow: Task { await sync() }
