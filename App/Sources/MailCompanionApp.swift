@@ -11,6 +11,13 @@ struct MailCompanionApp: App {
         if let dir = PictureMode.folder { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { Task { @MainActor in await PictureMode.run(into: dir) } } }
     }
 
+    /// First start only: macOS remembers the size the user drags to afterwards.
+    private var startSize: CGSize {
+        let v = (NSScreen.main ?? NSScreen.screens.first)?.visibleFrame.size ?? CGSize(width: 1312, height: 820)
+        let s = WindowRules.startSize(visibleWidth: v.width, visibleHeight: v.height)
+        return CGSize(width: s.width, height: s.height)
+    }
+
     var body: some Scene {
         WindowGroup("AMS Mail Companion", id: "main") {
             RootView()
@@ -18,6 +25,7 @@ struct MailCompanionApp: App {
                 .frame(minWidth: 900, minHeight: 520)
                 .onOpenURL { model.open(url: $0) }
         }
+        .defaultSize(startSize)
         .commands { MailCommands(model: model) }
         WindowGroup("Write", id: "compose", for: String.self) { $id in
             if let id { ComposeView(draftID: id).environment(model) }
