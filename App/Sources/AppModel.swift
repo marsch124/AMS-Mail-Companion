@@ -31,7 +31,7 @@ final class AppModel {
     var sheet: Sheet?
     var drafts: [OutgoingMail] = []                   // open Write windows (compose lane)
     var searchText = "" { didSet { if searchText != oldValue { reload() } } }
-    var searchFilters = SearchQuery()                 // from / date / attachment / folder buttons
+    var searchFilters = SearchQuery() { didSet { if searchFilters != oldValue { reload() } } }                 // from / date / attachment / folder buttons
     var searchFocused = false
     var personFilter: Person?                         // "Everything with this person"
     var undoStep: UndoableStep?
@@ -181,6 +181,7 @@ final class AppModel {
 
     func undo() {
         guard let step = undoStep else { return }
+        if undoHandlesSend() { return }
         undoStep = nil
         if case let .moved(from, to) = step.kind {
             let moved = ((try? store.messages(inFolder: to.id)) ?? []).filter { m in step.messages.contains { $0.messageID == m.messageID } }

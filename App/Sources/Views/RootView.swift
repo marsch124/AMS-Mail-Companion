@@ -19,6 +19,8 @@ struct RootView: View {
         }
         .onChange(of: model.drafts.map(\.id)) { old, new in for id in new where !old.contains(id) { openWindow(id: "compose", value: id) } }
         .onChange(of: model.wantsSettings) { _, wants in if wants { model.wantsSettings = false; openSettings() } }
+        .catchesKeys()
+        .task { model.loadSavedDrafts() }
         .sheet(item: $model.sheet) { sheet in
             switch sheet {
             case .move: MoveBox(purpose: .move)

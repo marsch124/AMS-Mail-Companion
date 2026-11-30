@@ -29,7 +29,7 @@ struct KeyHint: View {
     @Environment(AppModel.self) private var model
     let action: MailAction
     var body: some View {
-        if let key = model.settings.key(for: action) {
+        if let key = model.settings.key(for: action), !key.key.isEmpty {
             Text(key.label).font(.caption.monospaced()).foregroundStyle(.secondary)
                 .padding(.horizontal, 4).padding(.vertical, 1)
                 .overlay(RoundedRectangle(cornerRadius: 4).stroke(.secondary.opacity(0.5)))

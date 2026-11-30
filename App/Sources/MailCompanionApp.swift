@@ -4,7 +4,7 @@ import MailCompanionCore
 @main
 struct MailCompanionApp: App {
     /// `--demo` (and an app with no account yet) shows invented mail; nothing leaves the Mac.
-    @State private var model = AppModel(demo: true)
+    @State private var model = AppModel.start()
 
     var body: some Scene {
         WindowGroup("AMS Mail Companion", id: "main") {
