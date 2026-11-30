@@ -10,10 +10,12 @@ struct SettingsView: View {
             page(KeysPane()).tabItem { Label("Keys", systemImage: "keyboard") }
             page(LookPane()).tabItem { Label("Look", systemImage: "paintpalette") }
             page(SafetyPane()).tabItem { Label("Safety", systemImage: "lock.shield") }
+            page(BlockedPane()).tabItem { Label("Blocked", systemImage: "hand.raised") }
+            page(AnswersPane()).tabItem { Label("Answers", systemImage: "text.bubble") }
             page(GuideView()).tabItem { Label("How it works", systemImage: "questionmark.circle") }
             page(WhatsNewView()).tabItem { Label("What's new", systemImage: "sparkles") }
         }
-        .frame(width: 600, height: 560)
+        .frame(width: 680, height: 560)
     }
 
     private func page<C: View>(_ content: C) -> some View {

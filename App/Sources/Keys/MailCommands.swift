@@ -40,11 +40,13 @@ struct MailCommands: Commands {
             Divider()
             item(.star); item(.markUnread)
             Divider()
+            item(.blockSender); item(.unsubscribe)
+            Divider()
             item(.undo)
         }
         CommandMenu("Go") {
             item(.search); item(.goToFolder); item(.nextConversation); item(.previousConversation)
-            item(.everythingWithPerson)
+            item(.everythingWithPerson); item(.goThrough); item(.statistics)
             Divider()
             item(.checkNow)
         }

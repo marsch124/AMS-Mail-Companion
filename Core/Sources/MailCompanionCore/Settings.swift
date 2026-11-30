@@ -11,6 +11,12 @@ public struct AppSettings: Codable, Hashable, Sendable {
     public var undoSeconds = 10
     public var safeMode = false                        // read-only: nothing is moved, sent or changed
     public var previewLines = 1
+    // New in 0.2
+    public var blockedSenders: [String] = []          // lower case: "news@example.com", or "@example.com" for everyone there
+    public var standardAnswers: [StandardAnswer] = []
+    public var look: AppLook = .classic
+    public var folderColumnWidth: Double = 210         // the user drags the dividers; remembered
+    public var listColumnWidth: Double = 340
     public init() {}
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -22,6 +28,11 @@ public struct AppSettings: Codable, Hashable, Sendable {
         undoSeconds = (try? c.decode(Int.self, forKey: .undoSeconds)) ?? 10
         safeMode = (try? c.decode(Bool.self, forKey: .safeMode)) ?? false
         previewLines = (try? c.decode(Int.self, forKey: .previewLines)) ?? 1
+        blockedSenders = (try? c.decode([String].self, forKey: .blockedSenders)) ?? []
+        standardAnswers = (try? c.decode([StandardAnswer].self, forKey: .standardAnswers)) ?? []
+        look = (try? c.decode(AppLook.self, forKey: .look)) ?? .classic
+        folderColumnWidth = (try? c.decode(Double.self, forKey: .folderColumnWidth)) ?? 210
+        listColumnWidth = (try? c.decode(Double.self, forKey: .listColumnWidth)) ?? 340
     }
     public func key(for action: MailAction) -> KeyStroke? { keys[action.rawValue] ?? MailAction.defaultKeys[action] }
     public mutating func noteUse(of folderID: String) {

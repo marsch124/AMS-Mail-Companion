@@ -9,6 +9,7 @@ public enum MailAction: String, Codable, CaseIterable, Sendable, Identifiable {
     case search, goToFolder, commandBox, showKeys
     case nextConversation, previousConversation, openConversation, back
     case undo, toggleFolders, checkNow, loadPictures, everythingWithPerson, settings
+    case goThrough, blockSender, unsubscribe, statistics      // new in 0.2
     public var id: String { rawValue }
 
     /// The word on the button — plain words, no mail jargon.
@@ -21,6 +22,7 @@ public enum MailAction: String, Codable, CaseIterable, Sendable, Identifiable {
         case .nextConversation: "Next"; case .previousConversation: "Previous"; case .openConversation: "Open"; case .back: "Back"
         case .undo: "Undo"; case .toggleFolders: "Hide or show folders"; case .checkNow: "Check for mail now"
         case .loadPictures: "Load pictures"; case .everythingWithPerson: "Everything with this person"; case .settings: "Settings"
+        case .goThrough: "Go through"; case .blockSender: "Block sender"; case .unsubscribe: "Unsubscribe"; case .statistics: "Statistics"
         }
     }
 
@@ -34,6 +36,7 @@ public enum MailAction: String, Codable, CaseIterable, Sendable, Identifiable {
         case .nextConversation: "chevron.down"; case .previousConversation: "chevron.up"; case .openConversation: "return"; case .back: "chevron.left"
         case .undo: "arrow.uturn.backward"; case .toggleFolders: "sidebar.left"; case .checkNow: "arrow.clockwise"
         case .loadPictures: "photo"; case .everythingWithPerson: "person.crop.rectangle.stack"; case .settings: "gearshape"
+        case .goThrough: "rectangle.stack"; case .blockSender: "hand.raised"; case .unsubscribe: "envelope.badge.shield.half.filled"; case .statistics: "chart.bar"
         }
     }
 }
@@ -62,5 +65,6 @@ public extension MailAction {
         .nextConversation: .init("j"), .previousConversation: .init("k"), .openConversation: .init("return"), .back: .init("escape"),
         .undo: .init("z"), .toggleFolders: .init("h"), .checkNow: .init("c"), .loadPictures: .init("p"),
         .everythingWithPerson: .init("e"), .settings: .init(",", command: true),
+        .goThrough: .init("g", shift: true), .blockSender: .init("b"), .unsubscribe: .init("u", shift: true), .statistics: .init("s", shift: true),
     ]
 }

@@ -10,10 +10,12 @@ struct RootView: View {
         @Bindable var model = model
         VStack(spacing: 0) {
             DemoBanner()
+            if model.goingThrough { GoThroughView() } else {
             HStack(spacing: 0) {
                 if !model.settings.foldersHidden { FolderColumn().frame(width: 210); Divider() }
                 ListColumn().frame(minWidth: 280, idealWidth: 340, maxWidth: 420); Divider()
                 ConversationColumn().frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
             }
             UndoBar()
         }
@@ -27,6 +29,7 @@ struct RootView: View {
             case .goToFolder: MoveBox(purpose: .goTo)
             case .commandBox: CommandBox()
             case .keys: KeysSheet()
+            case .statistics: StatisticsView()
             }
         }
     }

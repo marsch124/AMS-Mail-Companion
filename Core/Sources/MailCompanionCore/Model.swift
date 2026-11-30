@@ -14,6 +14,8 @@ public struct MailAccount: Codable, Hashable, Sendable, Identifiable {
     public var imapHost: String, imapPort: Int
     public var smtpHost: String, smtpPort: Int
     public var username: String
+    /// The name mails go out under ("Anna Berg"). Optional so an older settings file still loads.
+    public var personName: String?
     public init(id: String = UUID().uuidString, name: String, address: String, kind: AccountKind, colourHex: String,
                 imapHost: String, imapPort: Int = 993, smtpHost: String, smtpPort: Int = 587, username: String? = nil) {
         self.id = id; self.name = name; self.address = address; self.kind = kind; self.colourHex = colourHex
@@ -71,16 +73,21 @@ public struct MailMessage: Codable, Hashable, Sendable, Identifiable {
     public var isAnswered: Bool
     public var hasAttachment: Bool
     public var preview: String         // the first new words, quotes cut away
+    /// The mail's own List-Unsubscribe header, as sent ("<mailto:…>, <https://…>"); nil when it has none.
+    public var unsubscribe: String?
+    /// True when the sender allows the one-click way (List-Unsubscribe-Post).
+    public var unsubscribeOneClick: Bool?
     public var id: String { "\(accountID)|\(folderPath)|\(uid)" }
     public var folderID: String { accountID + "|" + folderPath }
     public init(accountID: String, folderPath: String, uid: UInt32, messageID: String, inReplyTo: String? = nil,
                 references: [String] = [], threadID: String = "", subject: String, from: Person, to: [Person] = [],
                 cc: [Person] = [], date: Date, isRead: Bool = false, isStarred: Bool = false, isAnswered: Bool = false,
-                hasAttachment: Bool = false, preview: String = "") {
+                hasAttachment: Bool = false, preview: String = "", unsubscribe: String? = nil, unsubscribeOneClick: Bool? = nil) {
         self.accountID = accountID; self.folderPath = folderPath; self.uid = uid; self.messageID = messageID
         self.inReplyTo = inReplyTo; self.references = references; self.threadID = threadID; self.subject = subject
         self.from = from; self.to = to; self.cc = cc; self.date = date; self.isRead = isRead; self.isStarred = isStarred
         self.isAnswered = isAnswered; self.hasAttachment = hasAttachment; self.preview = preview
+        self.unsubscribe = unsubscribe; self.unsubscribeOneClick = unsubscribeOneClick
     }
 }
 
@@ -147,4 +154,19 @@ public struct SearchQuery: Hashable, Sendable {
     public var accountID: String?
     public init(words: String = "") { self.words = words }
     public var isEmpty: Bool { words.trimmingCharacters(in: .whitespaces).isEmpty && from == nil && after == nil && before == nil && !hasAttachment && folderID == nil }
+}
+
+/// A saved reply text ("standard answer"): a short name and the words.
+public struct StandardAnswer: Codable, Hashable, Sendable, Identifiable {
+    public var id: String
+    public var title: String
+    public var text: String
+    public init(id: String = UUID().uuidString, title: String, text: String) { self.id = id; self.title = title; self.text = text }
+}
+
+/// The looks to choose from in Settings. `classic` is the look of 0.1.
+public enum AppLook: String, Codable, Sendable, CaseIterable, Identifiable {
+    case classic, calm, playful
+    public var id: String { rawValue }
+    public var title: String { switch self { case .classic: "Classic"; case .calm: "Calm"; case .playful: "Playful" } }
 }

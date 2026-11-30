@@ -6,7 +6,7 @@ import MailCompanionCore
 @MainActor @Observable
 final class AppModel {
     enum Sheet: Identifiable, Hashable {
-        case move, goToFolder, commandBox, keys
+        case move, goToFolder, commandBox, keys, statistics
         var id: Self { self }
     }
 
@@ -39,6 +39,8 @@ final class AppModel {
     var status = ""                                   // "Up to date · checked 14:02", or what went wrong, in plain words
     var isSyncing = false
     var wantsSettings = false
+    var goingThrough = false                          // "Go through": one conversation at a time (go-through lane)
+    var goThroughDone = 0                             // how many were handled in this round
     var pendingSends: [OutgoingMail] = []             // waiting out the Undo-send seconds (compose lane)
 
     init(demo: Bool) {
@@ -131,6 +133,10 @@ final class AppModel {
         case .everythingWithPerson: if let p = selectedConversation?.newest?.from { personFilter = p; reload() }
         case .settings: wantsSettings = true
         case .reply, .replyAll, .forward, .newMail: startWriting(action)
+        case .goThrough: toggleGoThrough()
+        case .blockSender: blockSender()
+        case .unsubscribe: unsubscribe()
+        case .statistics: sheet = .statistics
         }
     }
 
@@ -142,6 +148,9 @@ final class AppModel {
             return selectedConversation != nil
         case .newMail: return !settings.safeMode && !accounts.isEmpty
         case .undo: return undoStep != nil
+        case .blockSender: return !settings.safeMode && selectedConversation != nil && canBlockSender
+        case .unsubscribe: return !settings.safeMode && canUnsubscribe
+        case .goThrough: return goingThrough || !conversations.isEmpty
         default: return true
         }
     }
@@ -227,6 +236,7 @@ final class AppModel {
             do { try await Syncer.sync(account: a, transport: t, store: store, folderIDs: wanted.isEmpty ? nil : wanted) }
             catch { problems.append("\(a.name): \(error.localizedDescription)") }
         }
+        await applyBlocks()
         reloadFolders(); reload()
         status = problems.isEmpty ? "Up to date · checked \(Date().formatted(date: .omitted, time: .shortened))" : "Could not reach " + problems.joined(separator: "; ")
     }

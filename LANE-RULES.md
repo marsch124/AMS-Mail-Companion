@@ -1,6 +1,6 @@
-# Rules for every lane helper — AMS Mail Companion 0.1
+# Rules for every lane helper — AMS Mail Companion 0.2
 
-You build ONE lane of a new Mac mail app, in your OWN working copy (a git worktree named in your brief).
+You build ONE lane of version 0.2 of a Mac mail app (0.1 is released; keep everything that works), in your OWN working copy (a git worktree named in your brief).
 Other helpers build other lanes at the same time in their own copies. Read this file, then your brief.
 
 ## The app in five lines
@@ -11,11 +11,15 @@ Every action has a key, printed beside its button. Nothing is ever deleted for r
 
 ## Where things are
 - `Core/Sources/MailCompanionCore/` — the rules. `Model.swift` (the shared types), `Protocols.swift` (MailTransport, MailStoring),
-  `Actions.swift` (MailAction + keys), `Logic.swift`, `Settings.swift`, `MemoryStore.swift`, `Demo.swift` (invented mail), `Sync.swift`.
+  `Actions.swift` (MailAction + keys), the rule files (Threading, MailRules, KeyRules, ComposeRules …), `Settings.swift`, `MemoryStore.swift`, `Demo.swift` (invented mail), `Sync.swift`.
 - `Core/Sources/MailEngine/` — talks to the servers (SwiftMail). `App/Sources/` — the screens. `AppModel.swift` is the one place
   where things happen: screens call `model.perform(.someAction)` and read its values.
-- `App/Sources/Views/Stubs.swift` holds an empty first form of every screen. You REPLACE your stubs: delete yours from that
-  file and write the real view in the file your brief names. Touch nobody else's stub.
+- `App/Sources/Views/Stubs.swift` holds an empty first form of what the 0.2 lanes write, under a comment naming each lane.
+  You REPLACE your stubs: delete YOUR lines from that file and write the real thing in the file your brief names. Touch nobody else's lines.
+- New in 0.2, already on main (read them): `MailAction` cases goThrough / blockSender / unsubscribe / statistics with keys ⇧G, B, ⇧U, ⇧S;
+  `AppSettings` blockedSenders, standardAnswers, look, folderColumnWidth, listColumnWidth; `MailAccount.personName`;
+  `MailMessage.unsubscribe` + `unsubscribeOneClick`; `AppModel.goingThrough`, `goThroughDone`, `Sheet.statistics`; Settings tabs Blocked and Answers.
+- The words "Remove" (a line leaving a list) and never "Delete" unless it is really gone for good.
 
 ## Never
 - Never change `Model.swift`, `Protocols.swift`, `Actions.swift`, `project.yml`, `Package.swift`, or another lane's files.
