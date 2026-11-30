@@ -211,8 +211,7 @@ final class AppModel {
 
     /// The compose lane replaces this body (reply text, quoting, the right From account).
     func startWriting(_ action: MailAction) {
-        guard let accountID = selectedConversation?.newest?.accountID ?? accounts.first?.id else { return }
-        drafts.append(OutgoingMail(accountID: accountID))
+        beginWriting(action)
     }
 
     // MARK: Sync
