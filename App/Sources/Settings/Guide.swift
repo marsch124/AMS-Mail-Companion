@@ -32,6 +32,9 @@ enum GuideContent {
                 "Press \(k(.search)) and type; results appear while you type.",
                 "Narrow it by sender, date, file or folder with the buttons under the search line.",
                 "Press \(k(.everythingWithPerson)) to see everything with the person of this conversation.",
+                "Type a whole sentence, such as \"the invoice from Harbour office last spring\", and press Return (or \"Understand ↩\"); it becomes filters.",
+                "The line \"Understood: …\" says what was made of it; \"Back to my words\" puts your sentence back as you typed it.",
+                "A sentence is read on this Mac only, in English only; nothing leaves the Mac.",
                 "Press \(k(.back)) to leave the search.",
             ]),
             GuidePart(slug: "move", title: "Move and file", symbol: "folder", tint: Theme.folders, lines: [
@@ -39,6 +42,13 @@ enum GuideContent {
                 "Press \(k(.putAway)) to put a conversation away; \(k(.trash)) moves it to Trash.",
                 "Press \(k(.goToFolder)) to jump to a folder.",
                 "Press \(k(.undo)) to take a move back while the Undo bar is showing.",
+            ]),
+            GuidePart(slug: "filing", title: "Filing by itself", symbol: "folder.badge.plus", tint: Theme.folders, lines: [
+                "Press \(k(.fileSenderAlways)) on an open mail, pick a folder, and mail from that sender goes there by itself from now on.",
+                "After a move out of the Inbox, the Undo bar offers \"Always file <name> here\".",
+                "It happens each time the app checks for mail; filed mail stays not read, and the bottom line says \"3 filed to Receipts\".",
+                "See, add or remove rules in Settings under Filing; Cancel and Save are at the bottom.",
+                "Nothing is filed while Safe mode is on, and a blocked sender is never filed.",
             ]),
             GuidePart(slug: "paragon", title: "PARAGON task", symbol: "checkmark.square", tint: Theme.keys, lines: [
                 "Press \(k(.paragonTask)) to send this conversation to PARAGON as a task.",
@@ -52,9 +62,9 @@ enum GuideContent {
             ]),
             GuidePart(slug: "write", title: "Write and send", symbol: "square.and.pencil", tint: Theme.list, lines: [
                 "Press \(k(.newMail)) to write, \(k(.reply)) to reply, \(k(.replyAll)) to reply to all, \(k(.forward)) to forward; a forward takes the files along.",
-                "The Answers button puts one of your standard answers into the mail; you make them in Settings under Answers.",
+                "The Answers button puts one of your standard answers into the mail; \"Edit answers…\" there opens Settings under Answers, where Cancel and Save are at the bottom.",
                 "A mail waits a few seconds before it leaves, so you can still take it back.",
-                "Mails go out from the account the conversation belongs to, with the name you typed under \"Your name\" for that account.",
+                "Mails go out from the account the conversation belongs to, with the name you typed under \"Your name\" for that account; change it later under Accounts by leaving the password empty and pressing \"Save name\".",
             ]),
             GuidePart(slug: "gothrough", title: "Go through", symbol: "rectangle.stack", tint: Theme.list, lines: [
                 "Press \(k(.goThrough)) to go through the list one conversation at a time.",
@@ -71,12 +81,13 @@ enum GuideContent {
             GuidePart(slug: "statistics", title: "Statistics", symbol: "chart.bar", tint: Theme.search, lines: [
                 "Press \(k(.statistics)) to see numbers about your mail.",
                 "Waiting now, Mail per day, Top senders, Where it went, Time to answer and Busiest time.",
+                "Each card has one colour; the words and numbers say which part is which.",
                 "All of it is counted on this Mac only.",
             ]),
             GuidePart(slug: "looks", title: "Looks", symbol: "paintpalette", tint: Theme.folders, lines: [
                 "Settings under Look has three looks: Classic, Calm and Playful.",
                 "The meaning of each colour stays the same in every look.",
-                "Look and Safety change only when you press Save; Esc is Cancel.",
+                "Look, Safety, Filing and Answers change only when you press Save; Esc is Cancel.",
             ], spots: [(0.5, 0.13), (0.045, 0.355), (0.94, 0.955)]),
             GuidePart(slug: "safety", title: "Safety", symbol: "lock.shield", tint: Theme.conversation, lines: [
                 "Nothing is ever deleted for real; Trash only.",
@@ -172,6 +183,8 @@ private struct SignsSection: View {
             sign(AnyView(Circle().fill(.orange).frame(width: 6, height: 6)), "Small dot in the key list: you changed this key.")
             sign(AnyView(Rectangle().fill(Theme.search.opacity(0.3)).frame(width: 22, height: 10)), "Amber strip: this is invented demo mail, nothing is real.")
             sign(AnyView(Image(systemName: "hand.raised").foregroundStyle(Theme.conversation)), "Raised hand: Block sender, and the Blocked list of Settings.")
+            sign(AnyView(Image(systemName: "folder.badge.plus").foregroundStyle(Theme.folders)), "Folder with a plus: a filing rule (Always file this sender, and the Filing list of Settings).")
+            sign(AnyView((Text("Understood:").bold().foregroundStyle(Theme.search)).font(.caption)), "\"Understood:\" in amber under the search: what your typed sentence was turned into.")
             sign(AnyView(Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.list)), "Ring with a tick on a look tile: the look you chose.")
             sign(AnyView(Capsule().fill(Theme.list).frame(width: 30, height: 3)), "Thin blue bar in Go through: how far you are through the list.")
             sign(AnyView(Capsule().fill(Theme.conversation).frame(width: 30, height: 2)), "Thin red line on the Undo bar: the time left to take it back.")
