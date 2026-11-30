@@ -14,6 +14,8 @@ struct ComposeView: View {
     @State private var askDiscard = false
     @State private var dropping = false
     @State private var closer = WindowCloser()
+    @State private var selection: TextSelection?
+    @Environment(\.openSettings) private var openSettings
 
     private var mail: Binding<OutgoingMail> {
         Binding(get: { model.draft(id: draftID) ?? opened ?? OutgoingMail(accountID: "") },
@@ -47,9 +49,15 @@ struct ComposeView: View {
                     .accessibilityLabel("Subject").accessibilityIdentifier("compose-subject")
             }
             Divider()
-            TextEditor(text: mail.text).font(.body).scrollContentBackground(.hidden)
+            TextEditor(text: mail.text, selection: $selection).font(.body).scrollContentBackground(.hidden)
                 .frame(minHeight: 160, maxHeight: .infinity)
                 .accessibilityLabel("Text of the mail").accessibilityIdentifier("compose-text")
+            HStack(spacing: 10) {
+                answersMenu
+                Text("Help with English: select text, right-click, Writing Tools").font(.caption).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("compose-writing-tools-hint")
+                Spacer()
+            }
             attachments
             Divider()
             bottom
@@ -100,15 +108,50 @@ struct ComposeView: View {
             HStack(spacing: 5) {
                 Circle().fill(Color(hex: a.colourHex)).frame(width: 9, height: 9).accessibilityHidden(true)
                 Text(a.name).font(.body.weight(.semibold))
-                Text(a.address).font(.body).foregroundStyle(.secondary)
+                Text(ComposeRules.fromLine(a)).font(.body).foregroundStyle(.secondary).accessibilityIdentifier("compose-from-line")
             }
         } else { Text("No account").font(.body).foregroundStyle(.red) }
+    }
+
+    // MARK: Standard answers
+
+    private var answersMenu: some View {
+        Menu {
+            let answers = model.settings.standardAnswers
+            if answers.isEmpty {
+                Text("No standard answers yet — add them in Settings › Answers")
+            } else {
+                ForEach(answers) { a in
+                    Button(a.title.isEmpty ? "Untitled" : a.title) { insert(a) }.accessibilityIdentifier("compose-answer-\(a.id)")
+                }
+            }
+            Divider()
+            Button("Edit answers…") { openSettings() }.accessibilityIdentifier("compose-answers-edit")
+        } label: { Label("Answers", systemImage: "text.bubble") }
+        .menuStyle(.borderlessButton).fixedSize().font(.callout).foregroundStyle(Theme.keys)
+        .accessibilityIdentifier("compose-answers")
+    }
+
+    /// At the cursor when the text has one; else at the top of the new words, above the quoted mail.
+    private func insert(_ a: StandardAnswer) {
+        var offset: Int?
+        if let sel = selection, case .selection(let r) = sel.indices, r.upperBound <= current.text.endIndex {
+            offset = current.text.distance(from: current.text.startIndex, to: r.upperBound)
+        }
+        var m = current
+        m.text = ComposeRules.insertAnswer(a.text, into: m.text, atOffset: offset)
+        selection = nil
+        model.update(draft: m)
     }
 
     // MARK: Attachments
 
     private var attachments: some View {
         VStack(alignment: .leading, spacing: 3) {
+            ForEach(Array(model.forwardNotes(for: draftID).enumerated()), id: \.offset) { _, note in
+                Label(note, systemImage: "info.circle").font(.caption).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("compose-forward-note")
+            }
             ForEach(Array(current.attachmentPaths.enumerated()), id: \.offset) { i, path in
                 HStack(spacing: 6) {
                     Image(systemName: "paperclip").foregroundStyle(Theme.list).accessibilityHidden(true)

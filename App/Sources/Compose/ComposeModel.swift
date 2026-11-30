@@ -2,12 +2,13 @@ import SwiftUI
 import MailCompanionCore
 
 /// Things the compose lane must remember that `AppModel` has no room for (timers, the save timer).
-@MainActor
+@MainActor @Observable
 final class ComposeState {
     static let shared = ComposeState()
     var saveTask: Task<Void, Never>?
     var waiting: [String: Task<Void, Never>] = [:]     // draft id → the Undo-send countdown
     var stepToDraft: [UUID: String] = [:]               // undoStep id → draft id
+    var forwardNotes: [String: [String]] = [:]          // draft id → plain words about forwarded files that could not come along
     static var fileURL: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first ?? FileManager.default.temporaryDirectory
         return base.appendingPathComponent("AMS Mail Companion", isDirectory: true).appendingPathComponent("drafts.json")
@@ -39,6 +40,49 @@ extension AppModel {
         if action == .newMail, let folder = selectedFolder, accounts.contains(where: { $0.id == folder.accountID }) { draft.accountID = folder.accountID }
         drafts.append(draft)
         saveDraftsSoon()
+        if action == .forward, let m = newest, let b = body, !b.attachments.isEmpty { addForwardedFiles(of: m, attachments: b.attachments, to: draft.id) }
+    }
+
+    // MARK: Forward keeps the attachments
+
+    func forwardNotes(for draftID: String) -> [String] { ComposeState.shared.forwardNotes[draftID] ?? [] }
+
+    /// Fetches each file of the forwarded mail into a temporary folder and attaches it to the draft.
+    private func addForwardedFiles(of message: MailMessage, attachments: [MailAttachment], to draftID: String) {
+        guard let t = transport(for: message.accountID) else { return }
+        let demo = isDemo
+        Task { [weak self] in
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("AMS Mail Companion forward", isDirectory: true)
+                .appendingPathComponent(draftID, isDirectory: true)
+            var paths: [String] = [], notes: [String] = []
+            for a in attachments {
+                let name = Self.safeFileName(a.filename.isEmpty ? "attachment" : a.filename)
+                do {
+                    let data = try await t.attachmentData(a, of: message)
+                    guard !data.isEmpty else {
+                        notes.append(demo ? "\(name) is invented mail, so it has no file to forward" : "\(name) came back empty, so it was not added")
+                        continue
+                    }
+                    try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                    let url = folder.appendingPathComponent(name)
+                    try data.write(to: url, options: .atomic)
+                    paths.append(url.path)
+                } catch {
+                    notes.append("Could not fetch \(name) — add it by hand if it should go along")
+                }
+            }
+            guard let self else { return }
+            ComposeState.shared.forwardNotes[draftID] = notes
+            guard var d = self.draft(id: draftID) else { return }
+            for p in paths where !d.attachmentPaths.contains(p) { d.attachmentPaths.append(p) }
+            self.update(draft: d)
+        }
+    }
+
+    nonisolated static func safeFileName(_ name: String) -> String {
+        let cleaned = name.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
+            .trimmingCharacters(in: CharacterSet(charactersIn: ".").union(.whitespaces))
+        return cleaned.isEmpty ? "attachment" : cleaned
     }
 
     // MARK: Drafts

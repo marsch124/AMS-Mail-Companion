@@ -64,4 +64,19 @@ final class ComposeRulesTests: XCTestCase {
         XCTAssertEqual(ComposeRules.fromAccount(for: m, accounts: [Demo.gmail, Demo.icloud]), Demo.icloud.id)
         XCTAssertEqual(ComposeRules.fromAccount(for: nil, accounts: [Demo.gmail, Demo.icloud]), Demo.gmail.id)
     }
+
+    func testStandardAnswerGoesAboveTheQuoteAndFromLineShowsName() {
+        let (m, b) = original()
+        let r = ComposeRules.reply(to: m, body: b, all: false, myAddresses: mine)
+        let t = ComposeRules.insertAnswer("Thank you — received", into: r.text)
+        XCTAssertTrue(t.hasPrefix("Thank you — received\n\nOn "))
+        XCTAssertTrue(t.hasSuffix("> > Good."))
+        XCTAssertEqual(ComposeRules.insertAnswer("Hi", into: "Hello\n\nOn 1 Jan 2027 at 09:00, Anna wrote:\n> x"), "Hello\n\nHi\n\nOn 1 Jan 2027 at 09:00, Anna wrote:\n> x")
+        XCTAssertEqual(ComposeRules.insertAnswer("Hi", into: ""), "Hi")
+        XCTAssertEqual(ComposeRules.insertAnswer("X", into: "abcd", atOffset: 2), "abXcd")
+        var a = MailAccount.icloud(address: "anna@example.com")
+        XCTAssertEqual(ComposeRules.fromLine(a), "anna@example.com")
+        a.personName = "Anna Berg"
+        XCTAssertEqual(ComposeRules.fromLine(a), "Anna Berg <anna@example.com>")
+    }
 }

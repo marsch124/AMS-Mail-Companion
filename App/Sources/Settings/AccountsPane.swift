@@ -93,6 +93,7 @@ struct AccountSheet: View {
     @Environment(\.dismiss) private var dismiss
     @State private var address = ""
     @State private var password = ""
+    @State private var personName = ""
     @State private var busy = false
     @State private var problem: String?
 
@@ -109,6 +110,11 @@ struct AccountSheet: View {
             TextField("Address", text: $address, prompt: Text(kind == .icloud ? "you@icloud.com" : "you@gmail.com"))
                 .textFieldStyle(.roundedBorder).disabled(existing != nil).accessibilityIdentifier("sign-in-address")
             SecureField("App password", text: $password).textFieldStyle(.roundedBorder).accessibilityIdentifier("sign-in-password")
+            VStack(alignment: .leading, spacing: 2) {
+                TextField("Your name", text: $personName, prompt: Text("Anna Berg")).textFieldStyle(.roundedBorder)
+                    .accessibilityIdentifier("sign-in-person-name")
+                Text("Shown to people you write to").font(.caption).foregroundStyle(.secondary)
+            }
             VStack(alignment: .leading, spacing: 3) {
                 Text("How to get an app password").font(.callout.weight(.semibold))
                 ForEach(Array(steps.enumerated()), id: \.offset) { i, s in
@@ -131,7 +137,7 @@ struct AccountSheet: View {
             }
         }
         .padding(16).frame(width: 440)
-        .onAppear { if let e = existing { address = e.address } }
+        .onAppear { if let e = existing { address = e.address; personName = e.personName ?? "" } }
     }
 
     private func signIn() async {
@@ -141,7 +147,9 @@ struct AccountSheet: View {
             problem = "This address is already in the list."; return
         }
         busy = true; defer { busy = false }
-        let account = existing ?? (kind == .icloud ? MailAccount.icloud(address: addr) : MailAccount.gmail(address: addr))
+        var account = existing ?? (kind == .icloud ? MailAccount.icloud(address: addr) : MailAccount.gmail(address: addr))
+        let typedName = personName.trimmingCharacters(in: .whitespaces)
+        account.personName = typedName.isEmpty ? nil : typedName
         let earlier = Keychain.password(accountID: account.id)
         guard Keychain.save(password: password, accountID: account.id) else { problem = "The password could not be kept in the Keychain."; return }
         do {
