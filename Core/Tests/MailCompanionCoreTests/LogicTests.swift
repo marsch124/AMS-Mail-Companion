@@ -126,17 +126,6 @@ final class LogicTests: XCTestCase {
         XCTAssertEqual(ComposeChecks.problems(m), [])
     }
 
-    // 7
-    func testKeyMapClashesAndLookup() {
-        var s = AppSettings()
-        XCTAssertTrue(KeyMap.clashes(in: s).isEmpty)
-        s.keys[MailAction.star.rawValue] = KeyStroke("r")
-        XCTAssertEqual(Set(KeyMap.clashes(in: s)[KeyStroke("r")]!), [.reply, .star])
-        XCTAssertEqual(KeyMap.action(for: KeyStroke("m"), in: s), .move)
-        XCTAssertEqual(KeyMap.action(for: KeyStroke("r", shift: true), in: s), .replyAll)
-        XCTAssertNil(KeyMap.action(for: KeyStroke("s"), in: s))
-    }
-
     // 8
     func testDraftingReplyAndForward() {
         let boss = Person(name: "Jonas Lind", address: "JONAS@example.com")

@@ -87,3 +87,16 @@ final class KeyRulesTests: XCTestCase {
     }
 }
 
+
+final class KeyRulesNewActionsTests: XCTestCase {
+    func testNewActionsAreGroupedAndNoSetClashesWithThem() {
+        let new: [MailAction] = [.goThrough, .blockSender, .unsubscribe, .statistics]
+        let grouped = Set(KeyRules.groups.flatMap(\.actions))
+        for a in new { XCTAssertTrue(grouped.contains(a), "\(a)") }
+        for p in KeyPreset.allCases {
+            var s = AppSettings(); KeyRules.apply(p, in: &s)
+            XCTAssertTrue(KeyRules.clashes(in: s).isEmpty, "\(p)")
+            for a in new where KeyRules.key(for: a, in: s) == nil { XCTFail("\(p) took the key of \(a)") }
+        }
+    }
+}

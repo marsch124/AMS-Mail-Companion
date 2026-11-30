@@ -2,14 +2,30 @@ import SwiftUI
 import MailCompanionCore
 
 /// Colours and small shared pieces. Each part of the app has its own colour; never teal, no glow.
+/// The colours follow the chosen look (Settings > Look): `Theme.look` is set at launch and whenever settings change.
 enum Theme {
-    static let folders = Color(red: 0.42, green: 0.36, blue: 0.84)      // violet: the folder column
-    static let list = Color(red: 0.18, green: 0.44, blue: 0.87)         // blue: the mail list and the main button
-    static let conversation = Color(red: 0.85, green: 0.33, blue: 0.17) // warm red: the conversation
-    static let search = Color(red: 0.80, green: 0.55, blue: 0.10)       // amber: search
-    static let keys = Color(red: 0.25, green: 0.55, blue: 0.30)         // green: keys and the Command-K box
+    nonisolated(unsafe) static var look: AppLook = .classic
+    private static var palette: LookPalette { LookRules.palette(for: look) }
+
+    static var folders: Color { Self.color(palette.folders) }          // violet family: the folder column
+    static var list: Color { Self.color(palette.list) }                // blue: the mail list and the main button
+    static var conversation: Color { Self.color(palette.conversation) } // warm red / clay: the conversation
+    static var search: Color { Self.color(palette.search) }            // amber: search
+    static var keys: Color { Self.color(palette.keys) }                // green: keys and the Command-K box
+    /// Card corner radius of the look (for screens that take it up).
+    static var corner: CGFloat { CGFloat(LookRules.corner(for: look)) }
+    /// How strong a card's colour wash is, 0 to 1 (use as `.opacity(Theme.tintStrength)`).
+    static var tintStrength: Double { LookRules.tintStrength(for: look) }
     /// A colour per person in a conversation, steady for the same address.
-    static let people: [Color] = [conversation, Color(red: 0.48, green: 0.33, blue: 0.80), keys, search, Color(red: 0.78, green: 0.25, blue: 0.50)]
+    static var people: [Color] { [conversation, color(palette.personTwo), keys, search, color(palette.personFive)] }
+
+    /// A colour of a look: one value by day, one by night, switching with the Mac's appearance.
+    static func color(_ c: LookColor) -> Color {
+        Color(nsColor: NSColor(name: nil) { appearance in
+            let dark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+            return NSColor(Color(hex: c.hex(dark: dark)))
+        })
+    }
     static func person(_ p: Person, in c: Conversation) -> Color {
         let others = c.people.filter { $0.address.lowercased() != "" }
         let i = others.firstIndex { $0.address.lowercased() == p.address.lowercased() } ?? 0

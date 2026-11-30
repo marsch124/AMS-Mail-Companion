@@ -19,6 +19,7 @@ extension AppModel {
         let demo = demoFlag || loaded.accounts.isEmpty
         let model = AppModel(demo: demo)
         model.settings = loaded
+        Theme.look = loaded.look
         if !demo {
             model.accounts = loaded.accounts
             model.store = AppModel.openMailStore(model)
@@ -44,6 +45,7 @@ extension AppModel {
         store.onStatus = { [weak self] in self?.status = $0 }
         store.onExternalChange = { [weak self] s in self?.settings = s; self.map { m in if !m.isDemo { m.accounts = s.accounts } } }
         settingsChanged = { [weak self] s in
+            Theme.look = s.look
             store.settingsDidChange(s)
             if let self, !self.isDemo, self.accounts != s.accounts { self.accounts = s.accounts }
         }

@@ -47,19 +47,6 @@ public enum ComposeChecks {
     }
 }
 
-public enum KeyMap {
-    /// Keys that two or more actions use, after the user's changes.
-    public static func clashes(in settings: AppSettings) -> [KeyStroke: [MailAction]] {
-        var by: [KeyStroke: [MailAction]] = [:]
-        for a in MailAction.allCases { if let k = settings.key(for: a) { by[k, default: []].append(a) } }
-        return by.filter { $0.value.count > 1 }
-    }
-    /// The action a key press means (the first one in the list if two share the key).
-    public static func action(for stroke: KeyStroke, in settings: AppSettings) -> MailAction? {
-        MailAction.allCases.first { settings.key(for: $0) == stroke }
-    }
-}
-
 public enum Drafting {
     private static let replyPrefix = try! NSRegularExpression(pattern: #"^(re|sv|aw|vs)\s*(\[\d+\]|\(\d+\))?\s*:"#, options: .caseInsensitive)
     private static let forwardPrefix = try! NSRegularExpression(pattern: #"^(fwd|fw|wg|vb)\s*(\[\d+\]|\(\d+\))?\s*:"#, options: .caseInsensitive)
