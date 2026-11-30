@@ -10,6 +10,12 @@ extension AppModel {
         makeTransport = { account, _ in AppModel.realTransport(for: account) }
     }
 
+    /// True when the server said no to the password — the one first-load problem that waiting does not cure.
+    nonisolated static func isPasswordProblem(_ error: Error) -> Bool {
+        if let p = error as? MailProblem, case .wrongPassword = p { return true }
+        return false
+    }
+
     /// A connection to the real mail server of an account — also while the app still shows invented mail.
     /// The sign-in test uses this, so the very first account is checked against the real server.
     nonisolated static func realTransport(for account: MailAccount) -> MailTransport {

@@ -34,13 +34,20 @@ enum EngineMapping {
     }
 
     static func folders(on server: IMAPServer, accountID: String) async throws -> [MailFolder] {
+        // ONE listing. Its marks and the well-known names (iCloud, Gmail) nearly always say which folder is Sent, Trash … already.
         let all = try await server.listMailboxes()
-        // Some servers only mark special folders when asked for it; a failure here just means the names decide.
+        func build(_ extra: [Mailbox.Info]) -> [MailFolder] {
+            var marks: [String: Set<String>] = [:]
+            for m in all + extra { marks[m.name, default: []].formUnion(markNames(m.attributes)) }
+            let entries = all.filter { $0.isSelectable }.map { (path: $0.name, delimiter: $0.hierarchyDelimiter ?? "/", special: marks[$0.name] ?? []) }
+            return EngineFolders.folders(accountID: accountID, entries: entries)
+        }
+        let first = build([])
+        if EngineFolders.hasUsualRoles(first) { return first }
+        // A server with unusual names: ask for its special-use marks. That lists every folder twice more (slow with
+        // hundreds of folders), so it happens only when the first listing did not name Sent and Trash.
         let special = (try? await server.listSpecialUseMailboxes()) ?? []
-        var marks: [String: Set<String>] = [:]
-        for m in all + special { marks[m.name, default: []].formUnion(markNames(m.attributes)) }
-        let entries = all.filter { $0.isSelectable }.map { (path: $0.name, delimiter: $0.hierarchyDelimiter ?? "/", special: marks[$0.name] ?? []) }
-        return EngineFolders.folders(accountID: accountID, entries: entries)
+        return build(special)
     }
 
     static func markNames(_ a: Mailbox.Info.Attributes) -> Set<String> {

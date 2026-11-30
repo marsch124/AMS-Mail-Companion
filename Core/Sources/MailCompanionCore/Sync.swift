@@ -13,9 +13,21 @@ public enum Syncer {
 
     /// Folder list; then for each wanted folder (nil = Inbox only): what is new above the highest known uid, the flags of the
     /// newest `recentWindow` mails, and — when the transport can list uids — mails that left the folder on the server.
-    public static func sync(account: MailAccount, transport: MailTransport, store: MailStoring, folderIDs: [String]? = nil, firstLoad: Int = 200) async throws {
-        let folders = try await transport.folders()
-        if !folders.isEmpty { try store.save(folders: folders, account: account.id) }
+    /// `listFolders: false` = use the folder list remembered from last time (reading it from the server is the slow part of a
+    /// check when an account has hundreds of folders). With no remembered list the server is always asked.
+    public static func sync(account: MailAccount, transport: MailTransport, store: MailStoring, folderIDs: [String]? = nil, firstLoad: Int = 200,
+                            listFolders: Bool = true) async throws {
+        let known = try store.folders().filter { $0.accountID == account.id }
+        var folders = known
+        if listFolders || known.isEmpty {
+            do {
+                let listed = try await transport.folders()
+                if !listed.isEmpty { try store.save(folders: listed, account: account.id); folders = listed }
+            } catch {
+                // The folder list could not be read this time (a slow server): carry on with the folders known from last time.
+                if known.isEmpty { throw error }
+            }
+        }
         let wanted = folders.filter { f in folderIDs.map { $0.contains(f.id) } ?? (f.role == .inbox) }
         // Message-ID → threadID of this account. Built once, only when something new arrives.
         // (The store lane's SQLite could answer "which threadID has this Message-ID" with one indexed query instead.)

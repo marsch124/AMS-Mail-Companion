@@ -39,6 +39,16 @@ public final class IMAPTransport: MailTransport, MailUIDListing, @unchecked Send
         catch { open.clear(); throw MailProblem.from(error, service: service) }
     }
 
+    /// Opens the mailbox and says what is in it. Asked again within 3 seconds for the mailbox that is still open (one check asks
+    /// three times: validity, mails, uids), the answer just given is used — one SELECT instead of three.
+    private func select(_ path: String, on server: IMAPServer) async throws -> Mailbox.Selection {
+        if let s = open.recent(path, on: server, within: 3) { return s }
+        open.clear()
+        let s = try await server.selectMailbox(path)
+        open.set(path, on: server, selection: s)
+        return s
+    }
+
     /// Opens the mailbox unless this connection already has it open (a fresh connection always opens it).
     private func use(_ path: String, on server: IMAPServer) async throws {
         if open.isOpen(path, on: server) { return }
@@ -59,7 +69,7 @@ public final class IMAPTransport: MailTransport, MailUIDListing, @unchecked Send
     public func summaries(in folder: MailFolder, afterUID: UInt32?, limit: Int) async throws -> [MailMessage] {
         let accountID = account.id
         return try await run { server in
-            let selection = try await server.selectMailbox(folder.path); self.open.set(folder.path, on: server)
+            let selection = try await self.select(folder.path, on: server)
             let infos: [MessageInfo]
             if let after = afterUID {
                 guard selection.messageCount > 0, after < selection.uidNext.value - 1 else { return [] }
@@ -78,14 +88,14 @@ public final class IMAPTransport: MailTransport, MailUIDListing, @unchecked Send
 
     public func uidValidity(of folder: MailFolder) async throws -> UInt32? {
         try await run { server in
-            let v = try await server.selectMailbox(folder.path).uidValidity.value; self.open.set(folder.path, on: server)
+            let v = try await self.select(folder.path, on: server).uidValidity.value
             return v > 0 ? v : nil
         }
     }
 
     public func uids(in folder: MailFolder) async throws -> [UInt32] {
         try await run { server in
-            let selection = try await server.selectMailbox(folder.path); self.open.set(folder.path, on: server)
+            let selection = try await self.select(folder.path, on: server)
             guard selection.messageCount > 0 else { return [] }
             let found: UIDSet = try await server.search(criteria: [.all])
             return found.toArray().map(\.value).sorted()
@@ -222,7 +232,15 @@ final class OpenMailbox: @unchecked Sendable {
     private let lock = NSLock()
     private var path: String?
     private var connection: ObjectIdentifier?
+    private var selection: Mailbox.Selection?
+    private var selectedAt = Date.distantPast
     func isOpen(_ p: String, on server: IMAPServer) -> Bool { lock.withLock { path == p && connection == ObjectIdentifier(server) } }
-    func set(_ p: String, on server: IMAPServer) { lock.withLock { path = p; connection = ObjectIdentifier(server) } }
-    func clear() { lock.withLock { path = nil; connection = nil } }
+    func set(_ p: String, on server: IMAPServer, selection s: Mailbox.Selection? = nil) {
+        lock.withLock { path = p; connection = ObjectIdentifier(server); selection = s; selectedAt = s == nil ? .distantPast : Date() }
+    }
+    /// What the server said when this mailbox was opened, when that was at most `seconds` ago and it is still the open one.
+    func recent(_ p: String, on server: IMAPServer, within seconds: TimeInterval) -> Mailbox.Selection? {
+        lock.withLock { path == p && connection == ObjectIdentifier(server) && Date().timeIntervalSince(selectedAt) <= seconds ? selection : nil }
+    }
+    func clear() { lock.withLock { path = nil; connection = nil; selection = nil; selectedAt = .distantPast } }
 }

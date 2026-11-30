@@ -54,6 +54,7 @@ final class AppModel {
     var sentenceBusy = false                          // the Mac is reading the sentence
     var lastFolderCheck: [String: Date] = [:]         // account id → when its folder list was last read from the server
     var firstLoadRetry: Task<Void, Never>?
+    var firstLoadTries = 0                            // how often a first load was tried again by itself
 
     init(demo: Bool) {
         isDemo = demo
@@ -150,7 +151,7 @@ final class AppModel {
         case .back: if sheet != nil { sheet = nil } else if goingThrough { toggleGoThrough() } else if isSearching { searchText = ""; searchFilters = SearchQuery(); personFilter = nil; reload() }
         case .undo: undo()
         case .toggleFolders: settings.foldersHidden.toggle()
-        case .checkNow: Task { await sync() }
+        case .checkNow: firstLoadTries = 0; Task { await sync(listFolders: true) }
         case .loadPictures: if let id = selectedConversationID { picturesAllowed.insert(id) }
         case .everythingWithPerson: if let p = selectedConversation?.newest?.from { personFilter = p; reload() }
         case .settings: wantsSettings = true
@@ -253,20 +254,44 @@ final class AppModel {
 
     // MARK: Sync
 
-    func sync(folderIDs: [String]? = nil) async {
+    /// `listFolders: true` ("Check for mail now") reads the folder list from the server even when it was read a moment ago.
+    func sync(folderIDs: [String]? = nil, listFolders force: Bool = false) async {
         guard !isDemo, !isSyncing else { return }
         isSyncing = true; defer { isSyncing = false }
-        var problems: [String] = []
+        var problems: [String] = [], stillLoading: [String] = []
         for a in accounts {
             guard let t = transport(for: a.id) else { continue }
+            let first = !folders.contains { $0.accountID == a.id }
+            // The folder list is read at most every 10 minutes: with hundreds of folders it is the slow part of a check.
+            let list = first || force || (folderIDs == nil && Date().timeIntervalSince(lastFolderCheck[a.id] ?? .distantPast) > 600)
+            if first { status = "Loading \(a.name) for the first time…" }
             let wanted = folderIDs ?? [folder(.inbox, account: a.id)?.id, selectedFolderID].compactMap { $0 }
-            do { try await Syncer.sync(account: a, transport: t, store: store, folderIDs: wanted.isEmpty ? nil : wanted) }
-            catch { problems.append("\(a.name): \(error.localizedDescription)") }
+            do {
+                try await Syncer.sync(account: a, transport: t, store: store, folderIDs: wanted.isEmpty ? nil : wanted, listFolders: list)
+                if list { lastFolderCheck[a.id] = Date() }
+                if first { reloadFolders(); reload() }
+            } catch {
+                // A first load that did not finish is not an error to show: it is tried again by itself.
+                if first && !AppModel.isPasswordProblem(error) { stillLoading.append(a.name) }
+                else { problems.append("\(a.name): \(error.localizedDescription)") }
+            }
         }
         await applyBlocks()
         let filed = await applyFiling()
         reloadFolders(); reload()
-        status = problems.isEmpty ? "Up to date · checked \(Date().formatted(date: .omitted, time: .shortened))" + (filed.map { " · " + $0 } ?? "") : "Could not reach " + problems.joined(separator: "; ")
+        let line = SyncWords.status(problems: problems, stillLoading: stillLoading, tries: firstLoadTries + 1, filed: filed,
+                                    time: Date().formatted(date: .omitted, time: .shortened), checkKey: settings.key(for: .checkNow)?.label)
+        status = line
+        firstLoadRetry?.cancel(); firstLoadRetry = nil
+        if stillLoading.isEmpty { firstLoadTries = 0 }
+        else if firstLoadTries < SyncWords.firstLoadTries - 1 {
+            firstLoadTries += 1
+            firstLoadRetry = Task { [weak self] in
+                try? await Task.sleep(for: .seconds(60))
+                guard !Task.isCancelled else { return }
+                await self?.sync()
+            }
+        }
     }
 
     /// A link from a PARAGON task: show that mail.

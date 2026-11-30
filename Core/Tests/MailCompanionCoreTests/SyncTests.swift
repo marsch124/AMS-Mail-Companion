@@ -17,7 +17,12 @@ final class FakeServer: MailTransport, MailUIDListing, @unchecked Sendable {
             references: replyTo.map { [$0] } ?? [], subject: subject, from: Person(name: "Anna Berg", address: "anna@example.com"),
             date: Date().addingTimeInterval(-hoursAgo * 3600), isRead: read))
     }
-    func folders() async throws -> [MailFolder] { folderList }
+    var folderCalls = 0, folderListFails = false
+    func folders() async throws -> [MailFolder] {
+        folderCalls += 1
+        if folderListFails { throw CocoaError(.fileReadUnknown) }
+        return folderList
+    }
     func summaries(in folder: MailFolder, afterUID: UInt32?, limit: Int) async throws -> [MailMessage] {
         let all = (mails[folder.path] ?? []).sorted { $0.uid < $1.uid }
         guard let after = afterUID else { return Array(all.suffix(limit)) }
@@ -35,6 +40,38 @@ final class FakeServer: MailTransport, MailUIDListing, @unchecked Sendable {
 
 final class SyncTests: XCTestCase {
     let account = MailAccount.icloud(address: "me@example.com")
+
+    func testFolderListIsReadOnlyWhenAskedAndAFailedListingUsesTheRememberedFolders() async throws {
+        let server = FakeServer(account: account); let store = MemoryStore()
+        server.add("INBOX", uid: 1, id: "<a@example.com>")
+        try await Syncer.sync(account: account, transport: server, store: store, listFolders: false)   // nothing remembered: asks anyway
+        XCTAssertEqual(server.folderCalls, 1)
+        server.add("INBOX", uid: 2, id: "<b@example.com>")
+        try await Syncer.sync(account: account, transport: server, store: store, listFolders: false)   // remembered: does not ask
+        XCTAssertEqual(server.folderCalls, 1)
+        XCTAssertEqual(try store.messages(inFolder: account.id + "|INBOX").count, 2)
+        server.folderListFails = true
+        server.add("INBOX", uid: 3, id: "<c@example.com>")
+        try await Syncer.sync(account: account, transport: server, store: store, listFolders: true)    // the listing fails: mail still comes
+        XCTAssertEqual(try store.messages(inFolder: account.id + "|INBOX").count, 3)
+        XCTAssertEqual(try store.folders().count, 3)
+    }
+
+    func testFirstLoadFailsWhenNoFoldersAreKnown() async throws {
+        let server = FakeServer(account: account); server.folderListFails = true
+        do { try await Syncer.sync(account: account, transport: server, store: MemoryStore()); XCTFail("should throw") } catch {}
+    }
+
+    func testStatusWords() {
+        XCTAssertEqual(SyncWords.status(problems: [], stillLoading: [], tries: 1, filed: "3 filed to Receipts", time: "14:02", checkKey: "C"),
+                       "Up to date · checked 14:02 · 3 filed to Receipts")
+        XCTAssertEqual(SyncWords.status(problems: [], stillLoading: ["Gmail"], tries: 1, filed: nil, time: "14:02", checkKey: "C"),
+                       "Still loading Gmail for the first time — trying again in a minute")
+        XCTAssertEqual(SyncWords.status(problems: [], stillLoading: ["Gmail"], tries: 5, filed: nil, time: "14:02", checkKey: "C"),
+                       "Gmail could not be loaded yet. Press C to try again.")
+        XCTAssertTrue(EngineFolders.hasUsualRoles([MailFolder(accountID: "a", path: "Sent", role: .sent), MailFolder(accountID: "a", path: "Bin", role: .trash)]))
+        XCTAssertFalse(EngineFolders.hasUsualRoles([MailFolder(accountID: "a", path: "INBOX", role: .inbox)]))
+    }
 
     func testFirstSyncLoadsInboxAndSecondOnlyTheNewMail() async throws {
         let server = FakeServer(account: account); let store = MemoryStore()

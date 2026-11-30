@@ -120,6 +120,12 @@ public enum EngineFolders {
         }
     }
 
+    /// True when the list names a Sent and a Trash folder — then no second question to the server is needed.
+    public static func hasUsualRoles(_ folders: [MailFolder]) -> Bool {
+        let roles = Set(folders.map(\.role))
+        return roles.contains(.sent) && roles.contains(.trash)
+    }
+
     /// Roles for a whole list: each role goes to ONE folder (the first listed), so "Put away" and "Trash" are never ambiguous.
     public static func folders(accountID: String, entries: [(path: String, delimiter: String, special: Set<String>)]) -> [MailFolder] {
         var taken = Set<FolderRole>()
