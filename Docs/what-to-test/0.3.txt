@@ -1,0 +1,14 @@
+AMS Mail Companion 0.3 (7) - Mac only.
+Honest note: I never ran this version on your real mail. Please try it with Safe mode OFF only when you are ready, and tell me what you see.
+
+1. Open a mail from a shop or newsletter, press Shift-M, pick a folder. Does that sender's mail now land there by itself?
+2. Move a mail out of the Inbox with M. Does the bar at the bottom offer "Always file <name> here"?
+3. Settings > Filing: see your rules, press Remove on one, press Save.
+4. Check for mail (C). Does the bottom line say e.g. "3 filed to Receipts", and is the filed mail still marked not read?
+5. Search: type a sentence like "the invoice from Anna Berg last spring" and press Return. Read the "Understood:" line. Does "Back to my words" bring your sentence back?
+6. Check for mail on Gmail. Is it faster than before, with its many labels?
+7. First start of Gmail: you should see "Loading Gmail for the first time..." and no "took too long".
+8. Settings > Answers: change one, press Cancel - nothing should change. Then change and Save.
+9. Settings > Accounts: change "Your name", leave the password empty, press "Save name".
+10. Statistics (Shift-S): does each card look calm, with "Where it went" as four rows?
+Tell me anything slow, wrong or confusing.
