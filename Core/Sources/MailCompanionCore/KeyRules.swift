@@ -133,8 +133,8 @@ public enum KeyRules {
 
     /// The actions grouped as the menus are.
     public static let groups: [(title: String, actions: [MailAction])] = [
-        ("Mail", [.newMail, .reply, .replyAll, .forward, .move, .putAway, .trash, .paragonTask, .star, .markUnread, .undo]),
-        ("Go", [.search, .goToFolder, .nextConversation, .previousConversation, .openConversation, .back, .everythingWithPerson, .checkNow]),
+        ("Mail", [.newMail, .reply, .replyAll, .forward, .move, .putAway, .trash, .paragonTask, .star, .markUnread, .undo, .blockSender, .unsubscribe]),
+        ("Go", [.search, .goToFolder, .goThrough, .nextConversation, .previousConversation, .openConversation, .back, .everythingWithPerson, .checkNow, .statistics]),
         ("View", [.toggleFolders, .loadPictures]),
         ("Help", [.commandBox, .showKeys, .settings]),
     ]
