@@ -1,0 +1,163 @@
+import SwiftUI
+import MailCompanionCore
+
+/// "How it works": each part = a picture (added later as `guide-<part>-day` / `-night`) and a few one-sentence lines.
+struct GuidePart: Identifiable {
+    let slug: String, title: String, symbol: String, tint: Color, lines: [String]
+    var id: String { slug }
+}
+
+enum GuideContent {
+    /// `key` gives the key the user has now for an action ("R", "⇧R").
+    static func parts(key k: (MailAction) -> String) -> [GuidePart] {
+        [
+            GuidePart(slug: "window", title: "The window", symbol: "rectangle.split.3x1", tint: Theme.folders, lines: [
+                "Three columns: folders on the left, the mail list in the middle, the conversation on the right.",
+                "Press \(k(.toggleFolders)) to hide or show the folder column.",
+                "Press \(k(.checkNow)) to check for new mail now; it also checks by itself every 5 minutes.",
+                "The line at the bottom tells you when mail was last checked, or what went wrong.",
+            ]),
+            GuidePart(slug: "conversations", title: "Conversations", symbol: "bubble.left.and.bubble.right", tint: Theme.conversation, lines: [
+                "A conversation reads like a chat: oldest mail first, each mail once.",
+                "Every person has a colour, and your own mails stand on the right.",
+                "Repeated quotes are folded away; you read only what is new.",
+                "Pictures stay blocked until you press \(k(.loadPictures)) for that conversation.",
+            ]),
+            GuidePart(slug: "search", title: "Search", symbol: "magnifyingglass", tint: Theme.search, lines: [
+                "Press \(k(.search)) and type; results appear while you type.",
+                "Narrow it by sender, date, file or folder with the buttons under the search line.",
+                "Press \(k(.everythingWithPerson)) to see everything with the person of this conversation.",
+                "Press \(k(.back)) to leave the search.",
+            ]),
+            GuidePart(slug: "move", title: "Move and file", symbol: "folder", tint: Theme.folders, lines: [
+                "Press \(k(.move)), type a few letters of a folder, press \(k(.openConversation)).",
+                "Press \(k(.putAway)) to put a conversation away; \(k(.trash)) moves it to Trash.",
+                "Press \(k(.goToFolder)) to jump to a folder.",
+                "Press \(k(.undo)) to take a move back while the Undo bar is showing.",
+            ]),
+            GuidePart(slug: "paragon", title: "PARAGON task", symbol: "checkmark.square", tint: Theme.keys, lines: [
+                "Press \(k(.paragonTask)) to send this conversation to PARAGON as a task.",
+                "The task carries a link that brings you back to the mail.",
+            ]),
+            GuidePart(slug: "keys", title: "Keys", symbol: "keyboard", tint: Theme.keys, lines: [
+                "Every button shows its key in a small box beside it.",
+                "Press \(k(.commandBox)) to open Do anything, and type what you want.",
+                "Press \(k(.showKeys)) to see all keys.",
+                "Change a key in Settings under Keys.",
+            ]),
+            GuidePart(slug: "write", title: "Write and send", symbol: "square.and.pencil", tint: Theme.list, lines: [
+                "Press \(k(.newMail)) to write, \(k(.reply)) to reply, \(k(.replyAll)) to reply to all, \(k(.forward)) to forward.",
+                "A mail waits a few seconds before it leaves, so you can still take it back.",
+                "Mails go out from the account the conversation belongs to.",
+            ]),
+            GuidePart(slug: "safety", title: "Safety", symbol: "lock.shield", tint: Theme.conversation, lines: [
+                "Nothing is ever deleted for real; Trash only.",
+                "Safe mode in Settings makes the app read only.",
+                "Passwords stay in the Keychain of this Mac.",
+            ]),
+        ]
+    }
+}
+
+struct GuideView: View {
+    @Environment(AppModel.self) private var model
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14) {
+                ForEach(GuideContent.parts(key: { model.settings.key(for: $0)?.label ?? "—" })) { part in
+                    GuideSection(part: part)
+                }
+                SignsSection()
+            }
+            .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityIdentifier("settings-guide")
+    }
+}
+
+private struct GuideSection: View {
+    let part: GuidePart
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Label(part.title, systemImage: part.symbol).font(.headline).foregroundStyle(part.tint)
+            GuidePicture(slug: part.slug)
+            LinesView(lines: part.lines)
+        }
+        .accessibilityElement(children: .contain).accessibilityIdentifier("guide-\(part.slug)")
+    }
+}
+
+private struct LinesView: View {
+    let lines: [String]
+    var body: some View {
+        ForEach(Array(lines.enumerated()), id: \.offset) { i, l in
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Image(systemName: "\(i + 1).circle.fill").foregroundStyle(.secondary).imageScale(.small)
+                Text(l).font(.callout).fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+/// The picture of a part, found by name in the bundle. Missing → nothing. A click shows it bigger.
+struct GuidePicture: View {
+    let slug: String
+    @Environment(\.colorScheme) private var scheme
+    @State private var big = false
+    private var image: NSImage? {
+        NSImage(named: "guide-\(slug)-\(scheme == .dark ? "night" : "day")") ?? NSImage(named: "guide-\(slug)")
+    }
+    var body: some View {
+        if let image {
+            Button { big = true } label: {
+                Image(nsImage: image).resizable().scaledToFit().frame(maxHeight: 170)
+                    .clipShape(RoundedRectangle(cornerRadius: 6)).overlay(RoundedRectangle(cornerRadius: 6).stroke(.secondary.opacity(0.3)))
+            }
+            .buttonStyle(.plain).help("Click to see it bigger").accessibilityIdentifier("guide-picture-\(slug)")
+            .sheet(isPresented: $big) {
+                VStack(spacing: 8) {
+                    Image(nsImage: image).resizable().scaledToFit()
+                    HStack { Spacer(); Button("Done") { big = false }.buttonStyle(.borderedProminent).tint(Theme.list).keyboardShortcut(.cancelAction).accessibilityIdentifier("guide-picture-done") }
+                }
+                .padding(12).frame(minWidth: 640, minHeight: 420)
+            }
+        }
+    }
+}
+
+/// Every mark and colour in the app, with its meaning in a few plain words.
+private struct SignsSection: View {
+    @Environment(AppModel.self) private var model
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label("Signs in this app", systemImage: "info.circle").font(.headline).foregroundStyle(Theme.search)
+            GuidePicture(slug: "signs")
+            sign(AnyView(Circle().fill(Theme.list).frame(width: 9, height: 9)), "Filled dot: something in this conversation is not read yet.")
+            sign(AnyView(Circle().stroke(Theme.list, lineWidth: 1.5).frame(width: 9, height: 9)), "Hollow ring: everything in this conversation is read.")
+            sign(AnyView(HStack(spacing: 2) { ForEach(model.accounts.prefix(3)) { Circle().fill(Color(hex: $0.colourHex)).frame(width: 9, height: 9) } }), "Dot colour: the account the conversation belongs to.")
+            sign(AnyView(Image(systemName: "star.fill").foregroundStyle(Theme.search)), "Star: you starred it.")
+            sign(AnyView(Image(systemName: "paperclip")), "Paper clip: it has a file.")
+            sign(AnyView(Text("New").font(.caption.weight(.semibold)).foregroundStyle(Theme.conversation)), "\"New\": it arrived since you last looked.")
+            sign(AnyView(KeyBox("R")), "Boxed letter beside a button: the key for that button.")
+            sign(AnyView(Circle().fill(Theme.keys).frame(width: 6, height: 6)), "Small dot in the key list: you changed this key.")
+            sign(AnyView(Rectangle().fill(Theme.search.opacity(0.3)).frame(width: 22, height: 10)), "Amber strip: this is invented demo mail, nothing is real.")
+            sign(AnyView(HStack(spacing: 2) { ForEach(0..<3) { Circle().fill(Theme.people[$0]).frame(width: 9, height: 9) } }), "Card colour in a conversation: one colour per person; your own mails stand on the right.")
+        }
+        .accessibilityElement(children: .contain).accessibilityIdentifier("guide-signs")
+    }
+    private func sign(_ mark: AnyView, _ words: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            mark.frame(width: 44, alignment: .center)
+            Text(words).font(.callout).fixedSize(horizontal: false, vertical: true)
+        }
+    }
+}
+
+private struct KeyBox: View {
+    let text: String
+    init(_ t: String) { text = t }
+    var body: some View {
+        Text(text).font(.caption.monospaced()).foregroundStyle(.secondary)
+            .padding(.horizontal, 4).padding(.vertical, 1).overlay(RoundedRectangle(cornerRadius: 4).stroke(.secondary.opacity(0.5)))
+    }
+}
