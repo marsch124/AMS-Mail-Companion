@@ -169,3 +169,5 @@ Version 0.2 added data tests for the window rules, the look palettes, blocking, 
 **0.2.1 — arrows.** A plain up or down arrow (no held key) in the main window performs Previous / Next (`KeyRules.arrowAction`), which selects the conversation and shows it on the right; not while typing, not under a sheet, and not when the user has given that arrow to another action in Settings › Keys.
 
 **0.2.2 — night colours.** Classic now has its own night values (`LookRules`): folders #A79BFF, list #6AA6FF, conversation #FF8A66, search #F2B84B, keys #6CCB7E, person two #C29BFF, person five #FF86BC; day values unchanged. A mail card (`MailCard` in Theme.swift) is by day a 13 % wash of the person's colour, by night white at 7 % with a 4-pt bar in the person's colour at its left edge, in every look.
+
+**0.2.3 — sign-in.** The sign-in test in the account sheet uses `AppModel.realTransport(for:)` (an `IMAPTransport`), never `model.makeTransport`, which is the invented-mail transport while no account exists. Checked on 30 Nov 2026 with an invented address and a wrong password: imap.mail.me.com:993 and imap.gmail.com:993 connect over TLS and answer "did not accept the password".

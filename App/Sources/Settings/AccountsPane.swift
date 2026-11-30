@@ -153,7 +153,8 @@ struct AccountSheet: View {
         let earlier = Keychain.password(accountID: account.id)
         guard Keychain.save(password: password, accountID: account.id) else { problem = "The password could not be kept in the Keychain."; return }
         do {
-            let found = try await model.makeTransport(account, model.store).folders()
+            // Always the real server, never the invented mail (0.1–0.2.2 asked the invented store while no account existed yet).
+            let found = try await AppModel.realTransport(for: account).folders()
             guard !found.isEmpty else { throw SignInError.noFolders }
             password = ""
             model.addAccount(account)
@@ -165,7 +166,7 @@ struct AccountSheet: View {
     }
 
     enum SignInError: LocalizedError { case noFolders
-        var errorDescription: String? { "The server answered, but showed no folders" } }
+        var errorDescription: String? { "The server let you in, but showed no folders" } }
 
     static func plain(_ error: Error, kind: AccountKind) -> String {
         let who = kind == .icloud ? "iCloud Mail" : "Gmail"

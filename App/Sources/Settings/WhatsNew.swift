@@ -7,6 +7,14 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.2.3", date: "30 Nov 2026", groups: [
+            WhatsNewGroup(title: "Signing in", lines: [
+                "Fixed: adding your first mail account never worked. It always said \"The server answered, but showed no folders\".",
+                "The cause: while the app still showed invented mail, the sign-in test asked the invented mail instead of the real server. Your password was not sent anywhere.",
+                "Now the sign-in test always goes to the real iCloud or Gmail server over a secure line.",
+                "A wrong app password now says so: \"iCloud did not accept the password\".",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.2.2", date: "30 Nov 2026", groups: [
             WhatsNewGroup(title: "Night colours", lines: [
                 "Night colours are new: before, the app used the day colours unchanged at night, so names and links looked dim and the mail cards turned muddy.",

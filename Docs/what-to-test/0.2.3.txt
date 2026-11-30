@@ -1,0 +1,5 @@
+AMS Mail Companion 0.2.3 (5) - Mac only.
+
+Fixed: adding your first account always said "showed no folders". Please try Add iCloud Mail again with your address, the app password and your name.
+This is the first time the app meets your real mail: after signing in, switch on Settings > Safety > Safe mode > Save, and look around first.
+If signing in fails again, send me a picture of the red sentence.
