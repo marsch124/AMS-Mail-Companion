@@ -1,0 +1,7 @@
+AMS Mail Companion 0.1 — the first version, Mac only.
+
+It opens on invented mail so you can try everything safely: R reply, M move (type letters of a folder), A put away, T PARAGON task, / search, Command-K for anything, ? for all keys.
+
+To use your own mail: Settings > Accounts > Add iCloud Mail or Add Gmail. Both need an "app password" - the four steps are shown there. Tip: turn on Settings > Safety > Safe mode first; then nothing is moved, sent or changed while you look around.
+
+Not tried on real iCloud or Gmail yet - you are the first. Keep Spark alongside.

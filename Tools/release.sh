@@ -1,7 +1,7 @@
 #!/bin/bash
 # Archives and uploads AMS Mail Companion to TestFlight from this Mac.   Tools/release.sh <build number> [ios|mac|both]
 # Uses Martin's ADMIN App Store Connect key; the issuer ID is read from his memory note by asc.py.
-# App Store Connect app id: (set after the app record exists)
+# App Store Connect app id: 6841056475.
 set -e
 cd "$(dirname "$0")/.."
 BUILD="${1:?build number, e.g. 1}"

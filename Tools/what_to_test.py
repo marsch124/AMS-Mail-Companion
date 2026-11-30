@@ -4,7 +4,7 @@ Apple makes an EMPTY en-US note for each new build by itself, so the text is wri
 on that note (a POST is refused with 409). Usage: what_to_test.py <build> <text file>"""
 import json, subprocess, sys, time, os
 ASC = os.environ.get("ASC_PY", "/Users/martinschabbauer/Documents/01 Leisure/30 App Development/AMS Packing App/private/release-tools/asc.py")
-APP = "SET-AFTER-APP-RECORD"
+APP = "6841056475"
 def asc(*a):
     out = subprocess.run(["python3", ASC, *a], capture_output=True, text=True).stdout
     i = out.find("{"); return (out.splitlines()[0] if out else "", json.loads(out[i:]) if i >= 0 else {})
