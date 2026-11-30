@@ -44,25 +44,29 @@ struct ListColumn: View {
                     TextField("Search all mail", text: $model.searchText).textFieldStyle(.plain).focused($searchFocus)
                         .accessibilityIdentifier("search-field")
                         .onSubmit { model.understandSearch() }
-                    if model.sentenceTyped == nil && SentenceRules.looksLikeSentence(model.searchText) {
-                        Button { model.understandSearch() } label: {
-                            HStack(spacing: 4) {
-                                Image(systemName: "text.magnifyingglass"); Text("Understand")
-                                Text("↩").font(.caption.monospaced()).foregroundStyle(.secondary)
-                                    .padding(.horizontal, 4).padding(.vertical, 1)
-                                    .overlay(RoundedRectangle(cornerRadius: 4).stroke(.secondary.opacity(0.5)))
-                            }
-                        }
-                        .buttonStyle(.bordered).controlSize(.small).tint(Theme.search)
-                        .help("Reads your sentence and turns it into filters — on this Mac only")
-                        .accessibilityIdentifier("sentence-understand")
-                    }
                     if !model.searchText.isEmpty {
                         Button { model.searchText = "" } label: { Image(systemName: "xmark.circle.fill") }
                             .buttonStyle(.plain).foregroundStyle(.secondary).help("Clear the search")
                     }
                 }
                 .padding(6).background(RoundedRectangle(cornerRadius: 6).fill(Theme.search.opacity(0.14)))
+                // A whole sentence typed: its own line under the field, so the sentence itself stays readable.
+                if model.canUnderstandSearch {
+                    HStack(spacing: 6) {
+                        Button { model.understandSearch() } label: {
+                            HStack(spacing: 4) {
+                                Image(systemName: "text.magnifyingglass"); Text("Understand")
+                                Text("↩").font(.caption.monospaced())
+                                    .padding(.horizontal, 4).padding(.vertical, 1)
+                                    .overlay(RoundedRectangle(cornerRadius: 4).stroke(.white.opacity(0.6)))
+                            }
+                        }
+                        .buttonStyle(.borderedProminent).controlSize(.small).tint(Theme.search)
+                        .help("Reads your sentence and turns it into filters — on this Mac only")
+                        .accessibilityIdentifier("sentence-understand")
+                        Text("turns your sentence into filters, on this Mac only").font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                    }
+                }
                 if model.isSearching && model.personFilter == nil { filters }
                 if let line = model.sentenceLine { sentenceRow(line) }
                 if let p = model.personFilter {

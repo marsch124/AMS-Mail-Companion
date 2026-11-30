@@ -97,13 +97,14 @@ struct FilingPane: View {
                     Text("subject has “\(s)”").font(.caption).foregroundStyle(.secondary)
                 }
             }
-            Spacer()
+            // The folder stands right beside its sender: the two belong together.
             if let folder {
-                Text("→ \(folder.name)").font(.body)
+                Text("→ \(folder.name)").font(.body.weight(.semibold)).foregroundStyle(Theme.folders)
                 if !account.isEmpty { Text(account).font(.caption).foregroundStyle(.secondary) }
             } else {
-                Text("folder is gone").font(.caption).foregroundStyle(.secondary)
+                Text("→ folder is gone").font(.caption).foregroundStyle(.secondary)
             }
+            Spacer()
             Button("Remove") { draft = FilingRules.removing(rule, from: draft) }
                 .controlSize(.small).accessibilityIdentifier("filing-remove-\(rule.id)")
         }

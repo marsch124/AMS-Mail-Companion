@@ -44,9 +44,7 @@ extension AppModel {
         for group in groupedByAccount(mails) {
             guard let (target, isTrash) = junkTarget(account: group[0].accountID), !isTrash else { continue }   // quietly: Junk only
             group.forEach { BlockMemory.tried.insert($0.id) }
-            let before = undoStep
-            move(group, to: target)
-            undoStep = before
+            move(group, to: target, quiet: true)
         }
     }
 

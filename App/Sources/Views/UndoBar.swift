@@ -18,7 +18,7 @@ struct UndoBar: View {
                     let offer = model.ruleOffer?.step == step.id ? model.ruleOffer : nil
                     // Both buttons share one width and one height, side by side.
                     Button { model.perform(.undo) } label: {
-                        HStack(spacing: 4) { Text("Undo"); KeyHint(action: .undo) }.frame(maxWidth: .infinity, minHeight: 16)
+                        HStack(spacing: 4) { Text("Undo"); KeyHint(action: .undo) }.frame(maxWidth: offer == nil ? nil : .infinity, minHeight: 16)
                     }
                     .buttonStyle(.borderedProminent).tint(Theme.conversation).controlSize(.small)
                     .frame(width: offer == nil ? nil : 190)

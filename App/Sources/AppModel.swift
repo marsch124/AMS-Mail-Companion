@@ -195,21 +195,25 @@ final class AppModel {
     }
 
     /// Moves mails (Move box, drag and drop, Put away, Trash). Nothing is ever deleted for real. Undo for some seconds.
-    func move(_ messages: [MailMessage], to target: MailFolder, words: String? = nil) {
+    /// `quiet` = a move the app makes by itself (blocking, filing): no Undo bar, no offer, the open mail stays the open mail.
+    func move(_ messages: [MailMessage], to target: MailFolder, words: String? = nil, quiet: Bool = false) {
         guard !settings.safeMode, let first = messages.first, first.accountID == target.accountID, first.folderID != target.id,
               let from = folders.first(where: { $0.id == first.folderID }), let t = transport(for: first.accountID) else { return }
         let next = conversations.firstIndex(where: { $0.id == selectedConversationID }).flatMap { i in conversations.indices.contains(i + 1) ? conversations[i + 1].id : (i > 0 ? conversations[i - 1].id : nil) }
-        settings.noteUse(of: target.id)
-        undoStep = UndoableStep(kind: .moved(from: from, to: target), messages: messages, words: words ?? "Moved to \(target.name)",
-                                until: Date().addingTimeInterval(TimeInterval(settings.undoSeconds)))
-        noteMoveForRuleOffer(messages, from: from, to: target)
+        if !quiet {
+            settings.noteUse(of: target.id)
+            undoStep = UndoableStep(kind: .moved(from: from, to: target), messages: messages, words: words ?? "Moved to \(target.name)",
+                                    until: Date().addingTimeInterval(TimeInterval(settings.undoSeconds)))
+            noteMoveForRuleOffer(messages, from: from, to: target)
+        }
         // The device copy changes at once, so the list never waits for the server.
         let known = messages
         Task { [weak self] in
             guard let self else { return }
             do {
                 try await DemoTransport(store: self.store, account: self.account(first.accountID)!).move(known, to: target)
-                self.selectedConversationID = next; self.reload()
+                if !quiet { self.selectedConversationID = next }
+                self.reload()
                 if !self.isDemo { try await t.move(known, to: target); await self.sync(folderIDs: [from.id, target.id]) }
             } catch { self.status = "Could not move the mail: \(error.localizedDescription)"; await self.sync(folderIDs: [from.id, target.id]) }
         }

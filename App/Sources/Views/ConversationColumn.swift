@@ -146,6 +146,6 @@ struct ConversationColumn: View {
 /// The buttons under a conversation (also used by Go through). Unsubscribe shows only on mail that offers it.
 @MainActor enum ConversationActions {
     static func all(_ model: AppModel) -> [MailAction] {
-        [.reply, .replyAll, .move, .putAway, .paragonTask, .star, .trash, .blockSender] + (model.canUnsubscribe ? [.unsubscribe] : [])
+        [.reply, .replyAll, .move, .putAway, .paragonTask, .star, .trash, .fileSenderAlways, .blockSender] + (model.canUnsubscribe ? [.unsubscribe] : [])
     }
 }

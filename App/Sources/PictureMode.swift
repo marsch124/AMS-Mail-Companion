@@ -52,6 +52,26 @@ enum PictureMode {
                                                 StandardAnswer(title: "Kind no", text: "Thank you for thinking of me. This time I have to say no.")]
             await shot("settings-answers-\(tag)", AnswersPane(), answers, 680, 420, night, dir)
             await shot("statistics-\(tag)", StatisticsView(), fresh(), 620, 900, night, dir)
+            // New in 0.3
+            let filing = fresh()
+            filing.settings.filingRules = [FilingRule(sender: "harbour-news@example.com", folderID: Demo.icloud.id + "|Receipts"),
+                                           FilingRule(sender: "@example.org", subjectContains: "invoice", folderID: Demo.gmail.id + "|House/Contracts")]
+            await shot("settings-filing-\(tag)", FilingPane(), filing, 760, 420, night, dir)
+            await shot("file-always-\(tag)", MoveBox(purpose: .rule, startTyped: "re"), fresh(), 460, 460, night, dir)
+            let sentence = fresh()
+            sentence.sentenceTyped = "the boat trip mail from Anna"
+            var understood = SearchQuery(); understood.from = "Anna"
+            sentence.searchFilters = understood; sentence.searchText = "boat trip"
+            sentence.sentenceLine = "Understood: from Anna · words: boat trip"
+            await shot("sentence-\(tag)", RootView(), sentence, 1200, 760, night, dir)
+            let offered = fresh()
+            if let c = offered.conversations.first(where: { $0.subject == "Invoice 114" }), let target = offered.folders.first(where: { $0.path == "Receipts" }) {
+                offered.selectedConversationID = c.id; offered.move(offered.actionMessages, to: target)
+            }
+            try? await Task.sleep(for: .milliseconds(400))
+            await shot("rule-offer-\(tag)", RootView(), offered, 1200, 760, night, dir)
+            let typing = fresh(); typing.searchText = "the boat trip mail from Anna"
+            await shot("sentence-typing-\(tag)", RootView(), typing, 1200, 760, night, dir)
             let going = fresh(); going.perform(.goThrough)
             await shot("gothrough-\(tag)", RootView(), going, 1200, 760, night, dir)
             let news = fresh()

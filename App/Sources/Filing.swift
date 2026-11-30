@@ -80,9 +80,7 @@ extension AppModel {
         for entry in plan {
             entry.mails.forEach { FilingMemory.tried.insert($0.id) }
             for group in Dictionary(grouping: entry.mails, by: \.folderID).values {
-                let before = undoStep, offer = ruleOffer
-                move(group, to: entry.folder)
-                undoStep = before; ruleOffer = offer
+                move(group, to: entry.folder, quiet: true)
             }
         }
         return FilingRules.line(for: plan)

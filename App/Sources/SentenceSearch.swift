@@ -15,7 +15,9 @@ extension AppModel {
     /// Return in the search field: reads the typed sentence and turns it into the search's own filters. Free, on this Mac only.
     func understandSearch() {
         let sentence = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard sentenceTyped == nil, SentenceRules.looksLikeSentence(sentence) else { return }
+        guard canUnderstandSearch else { return }
+        // A new sentence typed over an understood one: the new one is read.
+        sentenceTyped = nil; sentenceLine = nil; sentenceBusy = false
         let now = Date()
         let rules = SentenceRules.read(sentence, now: now)
         var shown = rules
@@ -33,6 +35,12 @@ extension AppModel {
         }
     }
 
+    /// True when the search field holds a sentence that has not been read yet (the key words left by a reading do not count).
+    var canUnderstandSearch: Bool {
+        let typed = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return SentenceRules.looksLikeSentence(typed) && !(sentenceTyped != nil && typed == SentenceReader.appliedWords)
+    }
+
     /// Back to the words as typed, filters gone.
     func forgetSentence() {
         guard let typed = sentenceTyped else { return }
@@ -48,6 +56,7 @@ extension AppModel {
         var f = searchFilters                                                    // keeps folderID as it was
         f.from = plan.from; f.after = plan.after; f.before = plan.before; f.hasAttachment = plan.hasAttachment
         searchFilters = f
+        SentenceReader.appliedWords = plan.words.trimmingCharacters(in: .whitespacesAndNewlines)
         searchText = plan.words
         sentenceLine = SentenceRules.line(for: plan)
     }
@@ -61,6 +70,8 @@ enum SentenceReader {
         and a few key words. Never invent anything: leave a field empty when the sentence does not say it.
         """
     private static var warm: LanguageModelSession?
+    /// The key words the last reading left in the search field.
+    static var appliedWords: String?
 
     static var isAvailable: Bool { SystemLanguageModel.default.isAvailable }
 
