@@ -4,6 +4,9 @@ import MailCompanionCore
 /// "How it works": each part = a picture (added later as `guide-<part>-day` / `-night`) and a few one-sentence lines.
 struct GuidePart: Identifiable {
     let slug: String, title: String, symbol: String, tint: Color, lines: [String]
+    /// Where the numbered circles sit on the picture: spot 1 belongs to line 1, and so on. Each is (x, y) as parts of
+    /// the picture's width and height, 0…1 from the top left. Fewer spots than lines is fine (a line without a place).
+    var spots: [(Double, Double)] = []
     var id: String { slug }
 }
 
@@ -80,7 +83,7 @@ private struct GuideSection: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             Label(part.title, systemImage: part.symbol).font(.headline).foregroundStyle(part.tint)
-            GuidePicture(slug: part.slug)
+            GuidePicture(slug: part.slug, spots: part.spots)
             LinesView(lines: part.lines)
         }
         .accessibilityElement(children: .contain).accessibilityIdentifier("guide-\(part.slug)")
@@ -102,6 +105,7 @@ private struct LinesView: View {
 /// The picture of a part, found by name in the bundle. Missing → nothing. A click shows it bigger.
 struct GuidePicture: View {
     let slug: String
+    var spots: [(Double, Double)] = []
     @Environment(\.colorScheme) private var scheme
     @State private var big = false
     private var image: NSImage? {
@@ -110,13 +114,13 @@ struct GuidePicture: View {
     var body: some View {
         if let image {
             Button { big = true } label: {
-                Image(nsImage: image).resizable().scaledToFit().frame(maxHeight: 170)
+                Image(nsImage: image).resizable().scaledToFit().overlay { GuideSpots(spots: spots, size: 15) }.frame(maxHeight: 170)
                     .clipShape(RoundedRectangle(cornerRadius: 6)).overlay(RoundedRectangle(cornerRadius: 6).stroke(.secondary.opacity(0.3)))
             }
             .buttonStyle(.plain).help("Click to see it bigger").accessibilityIdentifier("guide-picture-\(slug)")
             .sheet(isPresented: $big) {
                 VStack(spacing: 8) {
-                    Image(nsImage: image).resizable().scaledToFit()
+                    Image(nsImage: image).resizable().scaledToFit().overlay { GuideSpots(spots: spots, size: 24) }
                     HStack { Spacer(); Button("Done") { big = false }.buttonStyle(.borderedProminent).tint(Theme.list).keyboardShortcut(.cancelAction).accessibilityIdentifier("guide-picture-done") }
                 }
                 .padding(12).frame(minWidth: 640, minHeight: 420)
@@ -159,5 +163,22 @@ private struct GuideKeyBox: View {
     var body: some View {
         Text(text).font(.caption.monospaced()).foregroundStyle(.secondary)
             .padding(.horizontal, 4).padding(.vertical, 1).overlay(RoundedRectangle(cornerRadius: 4).stroke(.secondary.opacity(0.5)))
+    }
+}
+
+/// The numbered circles on a guide picture; the numbers match the lines under it.
+private struct GuideSpots: View {
+    let spots: [(Double, Double)]
+    let size: CGFloat
+    var body: some View {
+        GeometryReader { g in
+            ForEach(Array(spots.enumerated()), id: \.offset) { i, s in
+                Text("\(i + 1)").font(.system(size: size * 0.62, weight: .bold)).foregroundStyle(.white)
+                    .frame(width: size, height: size).background(Circle().fill(Color.black.opacity(0.78)))
+                    .overlay(Circle().stroke(.white, lineWidth: 1))
+                    .position(x: g.size.width * s.0, y: g.size.height * s.1)
+            }
+        }
+        .allowsHitTesting(false)
     }
 }
