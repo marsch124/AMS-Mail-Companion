@@ -1,0 +1,72 @@
+import Foundation
+
+/// Invented mail for pictures, tests and the first look. 🚨 Never real people or real mail in this repository.
+public enum Demo {
+    public static let icloud = MailAccount(id: "demo-icloud", name: "iCloud", address: "me@example.com", kind: .icloud, colourHex: "#2F6FDE", imapHost: "demo", smtpHost: "demo")
+    public static let gmail = MailAccount(id: "demo-gmail", name: "Gmail", address: "me@example.org", kind: .gmail, colourHex: "#D9542B", imapHost: "demo", smtpHost: "demo")
+    public static let me = Person(name: "Me", address: "me@example.com")
+    public static let anna = Person(name: "Anna Berg", address: "anna@example.com")
+    public static let jonas = Person(name: "Jonas Lind", address: "jonas@example.com")
+
+    public static func folders(_ account: MailAccount) -> [MailFolder] {
+        let paths: [(String, FolderRole)] = account.kind == .icloud
+            ? [("INBOX", .inbox), ("Sent Messages", .sent), ("Drafts", .drafts), ("Deleted Messages", .trash), ("Archive", .archive),
+               ("House", .other), ("Leisure/Travel 2027", .other), ("Leisure/Book club", .other), ("Sport/Training plans", .other), ("Receipts", .other)]
+            : [("INBOX", .inbox), ("[Gmail]/Sent Mail", .sent), ("[Gmail]/Drafts", .drafts), ("[Gmail]/Trash", .trash), ("[Gmail]/All Mail", .archive),
+               ("House/Contracts", .other), ("Money/Tax transcripts", .other), ("Garden", .other)]
+        return paths.map { MailFolder(accountID: account.id, path: $0.0, role: $0.1) }
+    }
+
+    public static func messages(now: Date = Date()) -> [(MailMessage, MailBody)] {
+        func m(_ acc: MailAccount, _ uid: UInt32, _ id: String, _ subject: String, _ from: Person, _ hoursAgo: Double, _ text: String,
+               reply: String? = nil, read: Bool = true, file: Bool = false) -> (MailMessage, MailBody) {
+            (MailMessage(accountID: acc.id, folderPath: "INBOX", uid: uid, messageID: id, inReplyTo: reply, references: reply.map { [$0] } ?? [],
+                         subject: subject, from: from, to: [me], date: now.addingTimeInterval(-hoursAgo * 3600), isRead: read,
+                         hasAttachment: file, preview: QuoteFolder.split(text).fresh.replacingOccurrences(of: "\n", with: " ")),
+             MailBody(text: text, attachments: file ? [MailAttachment(id: "2", filename: "Invoice 114.pdf", mimeType: "application/pdf", size: 48_000)] : []))
+        }
+        let list = [
+            m(icloud, 1, "<b1@example.com>", "Boat trip in June", anna, 30, "Hi both,\nshall we take the ferry at 9?\nAnna"),
+            m(icloud, 2, "<b2@example.com>", "Re: Boat trip in June", jonas, 28, "9 works, I bring lunch.\n\n> Hi both,\n> shall we take the ferry at 9?\n> Anna", reply: "<b1@example.com>"),
+            m(icloud, 3, "<b3@example.com>", "Re: Boat trip in June", me, 27, "Good. I book the tickets.\n\n> 9 works, I bring lunch.", reply: "<b2@example.com>"),
+            m(icloud, 4, "<b4@example.com>", "Re: Boat trip in June", anna, 3, "Lovely. Can you also book the return at 17?\n\n> Good. I book the tickets.", reply: "<b3@example.com>", read: false),
+            m(gmail, 1, "<r1@example.org>", "Your ticket", Person(name: "Nordic Rail", address: "tickets@nordicrail.example"), 5, "Thank you for travelling with us. Your ticket is attached.", read: false, file: true),
+            m(icloud, 5, "<h1@example.com>", "Invoice 114", Person(name: "Harbour office", address: "office@harbour.example"), 20, "Please find the invoice for the berth attached.", file: true),
+            m(icloud, 6, "<c1@example.com>", "Next meeting", Person(name: "Book club", address: "club@books.example"), 44, "We meet on the 14th at Anna's. Bring the book."),
+            m(gmail, 2, "<g1@example.org>", "Order sent", Person(name: "Garden shop", address: "shop@garden.example"), 50, "Your seeds are on the way."),
+        ]
+        let threaded = Threading.assign(list.map(\.0))
+        return list.map { pair in (threaded.first { $0.id == pair.0.id }!, pair.1) }
+    }
+
+    /// A store filled with the invented mail.
+    public static func store(now: Date = Date()) -> MemoryStore {
+        let s = MemoryStore()
+        try? s.save(folders: folders(icloud), account: icloud.id); try? s.save(folders: folders(gmail), account: gmail.id)
+        for (m, b) in messages(now: now) { try? s.save(messages: [m]); try? s.save(body: b, for: m.id) }
+        return s
+    }
+}
+
+/// A transport that works on a store only — moves and flags happen at once, nothing leaves the device.
+public final class DemoTransport: MailTransport, @unchecked Sendable {
+    let store: MailStoring; let account: MailAccount
+    public init(store: MailStoring, account: MailAccount) { self.store = store; self.account = account }
+    public func folders() async throws -> [MailFolder] { try store.folders().filter { $0.accountID == account.id } }
+    public func summaries(in folder: MailFolder, afterUID: UInt32?, limit: Int) async throws -> [MailMessage] { [] }
+    public func body(of message: MailMessage) async throws -> MailBody { try store.body(for: message.id) ?? MailBody(text: "") }
+    public func move(_ messages: [MailMessage], to folder: MailFolder) async throws {
+        let top = (try store.highestUID(inFolder: folder.id)) ?? 0
+        for (i, m) in messages.enumerated() {
+            var moved = m; moved.folderPath = folder.path; moved.uid = top + UInt32(i) + 1
+            let body = try store.body(for: m.id)
+            try store.remove(messageIDs: [m.id]); try store.save(messages: [moved])
+            if let body { try store.save(body: body, for: moved.id) }
+        }
+    }
+    public func setRead(_ read: Bool, _ messages: [MailMessage]) async throws { try store.save(messages: messages.map { var m = $0; m.isRead = read; return m }) }
+    public func setStarred(_ starred: Bool, _ messages: [MailMessage]) async throws { try store.save(messages: messages.map { var m = $0; m.isStarred = starred; return m }) }
+    public func send(_ mail: OutgoingMail, from account: MailAccount) async throws {}
+    public func saveDraft(_ mail: OutgoingMail, from account: MailAccount) async throws {}
+    public func attachmentData(_ attachment: MailAttachment, of message: MailMessage) async throws -> Data { Data() }
+}

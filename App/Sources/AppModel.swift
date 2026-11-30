@@ -1,0 +1,241 @@
+import SwiftUI
+import MailCompanionCore
+
+/// The one place where things happen. Screens show what is here and call `perform`; they keep no mail of their own.
+/// Lanes add behaviour in their OWN files with `extension AppModel`; new stored values are added here, on main only.
+@MainActor @Observable
+final class AppModel {
+    enum Sheet: Identifiable, Hashable {
+        case move, goToFolder, commandBox, keys
+        var id: Self { self }
+    }
+
+    // What the user tailored (settings lane: SettingsStore loads and saves it).
+    var settings = AppSettings() { didSet { if settings != oldValue { settingsChanged?(settings) } } }
+    var settingsChanged: ((AppSettings) -> Void)?
+
+    // Where the mail comes from.
+    var store: MailStoring
+    var isDemo: Bool
+    /// The engine lane replaces this with one that makes an IMAPTransport.
+    var makeTransport: (MailAccount, MailStoring) -> MailTransport = { DemoTransport(store: $1, account: $0) }
+    private var transports: [String: MailTransport] = [:]
+
+    // What is on screen.
+    var accounts: [MailAccount] = []
+    var folders: [MailFolder] = []
+    var selectedFolderID: String?
+    var conversations: [Conversation] = []            // of the selected folder (or the search), newest first
+    var selectedConversationID: String?
+    var bodies: [String: MailBody] = [:]              // message id → text, filled as conversations open
+    var sheet: Sheet?
+    var drafts: [OutgoingMail] = []                   // open Write windows (compose lane)
+    var searchText = "" { didSet { if searchText != oldValue { reload() } } }
+    var searchFilters = SearchQuery()                 // from / date / attachment / folder buttons
+    var searchFocused = false
+    var personFilter: Person?                         // "Everything with this person"
+    var undoStep: UndoableStep?
+    var picturesAllowed: Set<String> = []             // conversation ids whose remote pictures may load
+    var status = ""                                   // "Up to date · checked 14:02", or what went wrong, in plain words
+    var isSyncing = false
+    var wantsSettings = false
+    var pendingSends: [OutgoingMail] = []             // waiting out the Undo-send seconds (compose lane)
+
+    init(demo: Bool) {
+        isDemo = demo
+        store = demo ? Demo.store() : MemoryStore()
+        if demo { accounts = [Demo.icloud, Demo.gmail] }
+        reloadFolders()
+        selectedFolderID = folders.first { $0.role == .inbox }?.id
+        reload()
+    }
+
+    // MARK: Reading
+
+    var selectedFolder: MailFolder? { folders.first { $0.id == selectedFolderID } }
+    var selectedConversation: Conversation? { conversations.first { $0.id == selectedConversationID } }
+    func account(_ id: String) -> MailAccount? { accounts.first { $0.id == id } }
+    func folder(_ role: FolderRole, account: String) -> MailFolder? { folders.first { $0.accountID == account && $0.role == role } }
+    func transport(for accountID: String) -> MailTransport? {
+        if let t = transports[accountID] { return t }
+        guard let a = account(accountID) else { return nil }
+        let t = makeTransport(a, store); transports[accountID] = t; return t
+    }
+    var isSearching: Bool { !searchText.trimmingCharacters(in: .whitespaces).isEmpty || !searchFilters.isEmpty || personFilter != nil }
+
+    func reloadFolders() { folders = (try? store.folders()) ?? [] }
+
+    /// Rebuilds the list from the device copy: the folder's conversations, or the search's.
+    func reload() {
+        let messages: [MailMessage]
+        if let p = personFilter { messages = (try? store.messages(fromAddress: p.address)) ?? [] }
+        else if isSearching {
+            var q = SearchQuery.parse(searchText)
+            q.from = q.from ?? searchFilters.from; q.after = q.after ?? searchFilters.after; q.before = q.before ?? searchFilters.before
+            q.hasAttachment = q.hasAttachment || searchFilters.hasAttachment; q.folderID = q.folderID ?? searchFilters.folderID
+            messages = (try? store.search(q, limit: 500)) ?? []
+        } else { messages = selectedFolderID.flatMap { try? store.messages(inFolder: $0) } ?? [] }
+        var seen = Set<String>(); var list: [Conversation] = []
+        for m in messages where seen.insert(m.threadID).inserted {
+            // In a folder the row counts the whole conversation, wherever its mails are filed.
+            list.append((try? store.conversation(threadID: m.threadID)) ?? Conversation(id: m.threadID, messages: [m]))
+        }
+        conversations = list
+        if selectedConversationID == nil || !list.contains(where: { $0.id == selectedConversationID }) { selectedConversationID = list.first?.id }
+        loadBodies()
+    }
+
+    func select(folderID: String) { personFilter = nil; searchText = ""; selectedFolderID = folderID; settings.noteUse(of: folderID); reload(); Task { await sync() } }
+    func select(conversationID: String) { selectedConversationID = conversationID; loadBodies(); markSelectedRead() }
+
+    func loadBodies() {
+        guard let c = selectedConversation else { return }
+        for m in c.messages where bodies[m.id] == nil {
+            if let b = try? store.body(for: m.id) { bodies[m.id] = b; continue }
+            Task { [weak self] in
+                guard let self, let t = self.transport(for: m.accountID), let b = try? await t.body(of: m) else { return }
+                try? self.store.save(body: b, for: m.id); self.bodies[m.id] = b
+            }
+        }
+    }
+
+    /// The mails of the open conversation that sit in the folder being looked at (those are what Move and Put away act on).
+    var actionMessages: [MailMessage] {
+        guard let c = selectedConversation else { return [] }
+        let here = c.messages.filter { $0.folderID == selectedFolderID }
+        return here.isEmpty ? Array(c.messages.suffix(1)) : here
+    }
+
+    // MARK: Doing
+
+    func perform(_ action: MailAction) {
+        switch action {
+        case .move: if !actionMessages.isEmpty { sheet = .move }
+        case .goToFolder: sheet = .goToFolder
+        case .commandBox: sheet = .commandBox
+        case .showKeys: sheet = .keys
+        case .putAway: fileAway(to: .archive, words: "Put away")
+        case .trash: fileAway(to: .trash, words: "Moved to Trash")
+        case .paragonTask: if let m = selectedConversation?.newest { openURL(ParagonLink.captureLink(for: m)); status = "Task sent to PARAGON's Inbox" }
+        case .star: setStar()
+        case .markUnread: setRead(false)
+        case .search: searchFocused = true
+        case .nextConversation: step(1)
+        case .previousConversation: step(-1)
+        case .openConversation: if let id = selectedConversationID { select(conversationID: id) }
+        case .back: if sheet != nil { sheet = nil } else if isSearching { searchText = ""; searchFilters = SearchQuery(); personFilter = nil; reload() }
+        case .undo: undo()
+        case .toggleFolders: settings.foldersHidden.toggle()
+        case .checkNow: Task { await sync() }
+        case .loadPictures: if let id = selectedConversationID { picturesAllowed.insert(id) }
+        case .everythingWithPerson: if let p = selectedConversation?.newest?.from { personFilter = p; reload() }
+        case .settings: wantsSettings = true
+        case .reply, .replyAll, .forward, .newMail: startWriting(action)
+        }
+    }
+
+    /// True when the action makes sense right now — buttons and the Command-K box grey out the rest.
+    func canPerform(_ action: MailAction) -> Bool {
+        switch action {
+        case .move, .putAway, .trash, .paragonTask, .star, .markUnread, .reply, .replyAll, .forward, .loadPictures, .everythingWithPerson:
+            if settings.safeMode, [.move, .putAway, .trash, .star, .markUnread, .reply, .replyAll, .forward].contains(action) { return false }
+            return selectedConversation != nil
+        case .newMail: return !settings.safeMode && !accounts.isEmpty
+        case .undo: return undoStep != nil
+        default: return true
+        }
+    }
+
+    var openURL: (URL) -> Void = { NSWorkspace.shared.open($0) }
+
+    private func step(_ by: Int) {
+        guard let i = conversations.firstIndex(where: { $0.id == selectedConversationID }) else { selectedConversationID = conversations.first?.id; return }
+        let j = min(max(i + by, 0), conversations.count - 1)
+        select(conversationID: conversations[j].id)
+    }
+
+    private func fileAway(to role: FolderRole, words: String) {
+        guard let first = actionMessages.first, let target = folder(role, account: first.accountID) else { return }
+        move(actionMessages, to: target, words: words)
+    }
+
+    /// Moves mails (Move box, drag and drop, Put away, Trash). Nothing is ever deleted for real. Undo for some seconds.
+    func move(_ messages: [MailMessage], to target: MailFolder, words: String? = nil) {
+        guard !settings.safeMode, let first = messages.first, first.accountID == target.accountID, first.folderID != target.id,
+              let from = folders.first(where: { $0.id == first.folderID }), let t = transport(for: first.accountID) else { return }
+        let next = conversations.firstIndex(where: { $0.id == selectedConversationID }).flatMap { i in conversations.indices.contains(i + 1) ? conversations[i + 1].id : (i > 0 ? conversations[i - 1].id : nil) }
+        settings.noteUse(of: target.id)
+        undoStep = UndoableStep(kind: .moved(from: from, to: target), messages: messages, words: words ?? "Moved to \(target.name)",
+                                until: Date().addingTimeInterval(TimeInterval(settings.undoSeconds)))
+        // The device copy changes at once, so the list never waits for the server.
+        let known = messages
+        Task { [weak self] in
+            guard let self else { return }
+            do {
+                try await DemoTransport(store: self.store, account: self.account(first.accountID)!).move(known, to: target)
+                self.selectedConversationID = next; self.reload()
+                if !self.isDemo { try await t.move(known, to: target); await self.sync(folderIDs: [from.id, target.id]) }
+            } catch { self.status = "Could not move the mail: \(error.localizedDescription)"; await self.sync(folderIDs: [from.id, target.id]) }
+        }
+    }
+
+    func undo() {
+        guard let step = undoStep else { return }
+        undoStep = nil
+        if case let .moved(from, to) = step.kind {
+            let moved = ((try? store.messages(inFolder: to.id)) ?? []).filter { m in step.messages.contains { $0.messageID == m.messageID } }
+            guard let first = moved.first, let t = transport(for: first.accountID) else { return }
+            Task { [weak self] in
+                guard let self else { return }
+                try? await DemoTransport(store: self.store, account: self.account(first.accountID)!).move(moved, to: from)
+                self.reload()
+                if !self.isDemo { try? await t.move(moved, to: from); await self.sync(folderIDs: [from.id, to.id]) }
+            }
+        }
+    }
+
+    private func setStar() {
+        guard !settings.safeMode, let m = selectedConversation?.newest, let t = transport(for: m.accountID) else { return }
+        let on = !m.isStarred
+        try? store.save(messages: [{ var x = m; x.isStarred = on; return x }()]); reload()
+        Task { try? await t.setStarred(on, [m]) }
+    }
+    private func setRead(_ read: Bool) {
+        guard !settings.safeMode, let c = selectedConversation else { return }
+        let ms = read ? c.messages.filter { !$0.isRead } : Array(c.messages.suffix(1))
+        guard let first = ms.first, let t = transport(for: first.accountID) else { return }
+        try? store.save(messages: ms.map { var x = $0; x.isRead = read; return x }); reload()
+        Task { try? await t.setRead(read, ms) }
+    }
+    func markSelectedRead() { if selectedConversation?.hasUnread == true { setRead(true) } }
+
+    /// The compose lane replaces this body (reply text, quoting, the right From account).
+    func startWriting(_ action: MailAction) {
+        guard let accountID = selectedConversation?.newest?.accountID ?? accounts.first?.id else { return }
+        drafts.append(OutgoingMail(accountID: accountID))
+    }
+
+    // MARK: Sync
+
+    func sync(folderIDs: [String]? = nil) async {
+        guard !isDemo, !isSyncing else { return }
+        isSyncing = true; defer { isSyncing = false }
+        var problems: [String] = []
+        for a in accounts {
+            guard let t = transport(for: a.id) else { continue }
+            let wanted = folderIDs ?? [folder(.inbox, account: a.id)?.id, selectedFolderID].compactMap { $0 }
+            do { try await Syncer.sync(account: a, transport: t, store: store, folderIDs: wanted.isEmpty ? nil : wanted) }
+            catch { problems.append("\(a.name): \(error.localizedDescription)") }
+        }
+        reloadFolders(); reload()
+        status = problems.isEmpty ? "Up to date · checked \(Date().formatted(date: .omitted, time: .shortened))" : "Could not reach " + problems.joined(separator: "; ")
+    }
+
+    /// A link from a PARAGON task: show that mail.
+    func open(url: URL) {
+        guard let id = ParagonLink.messageID(from: url) else { return }
+        for f in folders { if let m = (try? store.messages(inFolder: f.id))?.first(where: { $0.messageID == id }) {
+            personFilter = nil; searchText = ""; selectedFolderID = f.id; reload(); selectedConversationID = m.threadID; loadBodies(); return } }
+        status = "That mail is not on this Mac yet — try Search"
+    }
+}

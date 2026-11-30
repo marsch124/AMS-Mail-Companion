@@ -1,0 +1,150 @@
+import Foundation
+
+// The shared words of the app. Every lane builds on these types — change them only on main.
+
+public enum AccountKind: String, Codable, Sendable, CaseIterable { case icloud, gmail, other }
+
+/// One mail account. The password is NOT here: it lives in the Keychain under `id`.
+public struct MailAccount: Codable, Hashable, Sendable, Identifiable {
+    public var id: String
+    public var name: String            // "iCloud", "Gmail"
+    public var address: String         // invented in tests: "martin@example.com"
+    public var kind: AccountKind
+    public var colourHex: String       // each account has its own colour
+    public var imapHost: String, imapPort: Int
+    public var smtpHost: String, smtpPort: Int
+    public var username: String
+    public init(id: String = UUID().uuidString, name: String, address: String, kind: AccountKind, colourHex: String,
+                imapHost: String, imapPort: Int = 993, smtpHost: String, smtpPort: Int = 587, username: String? = nil) {
+        self.id = id; self.name = name; self.address = address; self.kind = kind; self.colourHex = colourHex
+        self.imapHost = imapHost; self.imapPort = imapPort; self.smtpHost = smtpHost; self.smtpPort = smtpPort
+        self.username = username ?? address
+    }
+    public static func icloud(address: String) -> MailAccount {
+        .init(name: "iCloud", address: address, kind: .icloud, colourHex: "#2F6FDE", imapHost: "imap.mail.me.com", smtpHost: "smtp.mail.me.com")
+    }
+    public static func gmail(address: String) -> MailAccount {
+        .init(name: "Gmail", address: address, kind: .gmail, colourHex: "#D9542B", imapHost: "imap.gmail.com", smtpHost: "smtp.gmail.com")
+    }
+}
+
+public enum FolderRole: String, Codable, Sendable { case inbox, sent, drafts, trash, archive, junk, other }
+
+public struct MailFolder: Codable, Hashable, Sendable, Identifiable {
+    public var accountID: String
+    public var path: String            // the server's full path, e.g. "Leisure/Travel 2027"
+    public var role: FolderRole
+    public var delimiter: String
+    public var id: String { accountID + "|" + path }
+    public var name: String { path.components(separatedBy: delimiter).last ?? path }
+    /// The folders above this one, e.g. ["Leisure"].
+    public var parents: [String] { Array(path.components(separatedBy: delimiter).dropLast()) }
+    public init(accountID: String, path: String, role: FolderRole = .other, delimiter: String = "/") {
+        self.accountID = accountID; self.path = path; self.role = role; self.delimiter = delimiter
+    }
+}
+
+public struct Person: Codable, Hashable, Sendable {
+    public var name: String
+    public var address: String
+    public init(name: String = "", address: String) { self.name = name; self.address = address }
+    /// What the screen shows: the name, or the part before @.
+    public var display: String { name.isEmpty ? (address.components(separatedBy: "@").first ?? address) : name }
+}
+
+/// One mail as the list and the conversation need it. The text itself is a `MailBody`, fetched when opened.
+public struct MailMessage: Codable, Hashable, Sendable, Identifiable {
+    public var accountID: String
+    public var folderPath: String
+    public var uid: UInt32
+    public var messageID: String       // the Message-ID header; the same mail keeps it when it moves
+    public var inReplyTo: String?
+    public var references: [String]
+    public var threadID: String        // filled by `Threading`; mails of one conversation share it
+    public var subject: String
+    public var from: Person
+    public var to: [Person]
+    public var cc: [Person]
+    public var date: Date
+    public var isRead: Bool
+    public var isStarred: Bool
+    public var isAnswered: Bool
+    public var hasAttachment: Bool
+    public var preview: String         // the first new words, quotes cut away
+    public var id: String { "\(accountID)|\(folderPath)|\(uid)" }
+    public var folderID: String { accountID + "|" + folderPath }
+    public init(accountID: String, folderPath: String, uid: UInt32, messageID: String, inReplyTo: String? = nil,
+                references: [String] = [], threadID: String = "", subject: String, from: Person, to: [Person] = [],
+                cc: [Person] = [], date: Date, isRead: Bool = false, isStarred: Bool = false, isAnswered: Bool = false,
+                hasAttachment: Bool = false, preview: String = "") {
+        self.accountID = accountID; self.folderPath = folderPath; self.uid = uid; self.messageID = messageID
+        self.inReplyTo = inReplyTo; self.references = references; self.threadID = threadID; self.subject = subject
+        self.from = from; self.to = to; self.cc = cc; self.date = date; self.isRead = isRead; self.isStarred = isStarred
+        self.isAnswered = isAnswered; self.hasAttachment = hasAttachment; self.preview = preview
+    }
+}
+
+public struct MailAttachment: Codable, Hashable, Sendable, Identifiable {
+    public var id: String              // the part number on the server
+    public var filename: String
+    public var mimeType: String
+    public var size: Int
+    public init(id: String, filename: String, mimeType: String, size: Int) {
+        self.id = id; self.filename = filename; self.mimeType = mimeType; self.size = size
+    }
+}
+
+public struct MailBody: Codable, Hashable, Sendable {
+    public var text: String            // plain text (made from the HTML when the mail has none)
+    public var html: String?
+    public var attachments: [MailAttachment]
+    public init(text: String, html: String? = nil, attachments: [MailAttachment] = []) {
+        self.text = text; self.html = html; self.attachments = attachments
+    }
+}
+
+/// A conversation: the mails that belong together, oldest first, each mail once.
+public struct Conversation: Hashable, Sendable, Identifiable {
+    public var id: String              // the threadID
+    public var messages: [MailMessage] // oldest first
+    public init(id: String, messages: [MailMessage]) { self.id = id; self.messages = messages.sorted { $0.date < $1.date } }
+    public var subject: String { messages.first?.subject ?? "" }
+    public var newest: MailMessage? { messages.last }
+    public var people: [Person] { var seen = Set<String>(); return messages.map(\.from).filter { seen.insert($0.address.lowercased()).inserted } }
+    public var hasUnread: Bool { messages.contains { !$0.isRead } }
+    /// "6 messages, 3 people" — the header in words.
+    public var summary: String {
+        let m = messages.count, p = people.count
+        return "\(m) message\(m == 1 ? "" : "s"), \(p) \(p == 1 ? "person" : "people")"
+    }
+}
+
+/// A mail on its way out.
+public struct OutgoingMail: Codable, Hashable, Sendable, Identifiable {
+    public var id: String
+    public var accountID: String
+    public var to: [Person], cc: [Person], bcc: [Person]
+    public var subject: String
+    public var text: String
+    public var inReplyTo: String?
+    public var references: [String]
+    public var attachmentPaths: [String]
+    public init(id: String = UUID().uuidString, accountID: String, to: [Person] = [], cc: [Person] = [], bcc: [Person] = [],
+                subject: String = "", text: String = "", inReplyTo: String? = nil, references: [String] = [], attachmentPaths: [String] = []) {
+        self.id = id; self.accountID = accountID; self.to = to; self.cc = cc; self.bcc = bcc; self.subject = subject
+        self.text = text; self.inReplyTo = inReplyTo; self.references = references; self.attachmentPaths = attachmentPaths
+    }
+}
+
+/// What a search asks for. `SearchQuery.parse` (logic lane) makes one from typed words.
+public struct SearchQuery: Hashable, Sendable {
+    public var words: String = ""
+    public var from: String?
+    public var after: Date?
+    public var before: Date?
+    public var hasAttachment: Bool = false
+    public var folderID: String?
+    public var accountID: String?
+    public init(words: String = "") { self.words = words }
+    public var isEmpty: Bool { words.trimmingCharacters(in: .whitespaces).isEmpty && from == nil && after == nil && before == nil && !hasAttachment && folderID == nil }
+}

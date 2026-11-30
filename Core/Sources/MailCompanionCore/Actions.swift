@@ -1,0 +1,66 @@
+import Foundation
+
+/// Everything the user can do. Buttons, menu lines, the Command-K box and the keys all go through this list,
+/// so a key and its button can never disagree. A new action = a new case here + a title + a default key.
+public enum MailAction: String, Codable, CaseIterable, Sendable, Identifiable {
+    case reply, replyAll, forward, newMail
+    case move, putAway, trash, paragonTask
+    case star, markUnread
+    case search, goToFolder, commandBox, showKeys
+    case nextConversation, previousConversation, openConversation, back
+    case undo, toggleFolders, checkNow, loadPictures, everythingWithPerson, settings
+    public var id: String { rawValue }
+
+    /// The word on the button — plain words, no mail jargon.
+    public var title: String {
+        switch self {
+        case .reply: "Reply"; case .replyAll: "Reply to all"; case .forward: "Forward"; case .newMail: "Write"
+        case .move: "Move"; case .putAway: "Put away"; case .trash: "Trash"; case .paragonTask: "PARAGON task"
+        case .star: "Star"; case .markUnread: "Mark as not read"
+        case .search: "Search"; case .goToFolder: "Go to folder"; case .commandBox: "Do anything"; case .showKeys: "Show all keys"
+        case .nextConversation: "Next"; case .previousConversation: "Previous"; case .openConversation: "Open"; case .back: "Back"
+        case .undo: "Undo"; case .toggleFolders: "Hide or show folders"; case .checkNow: "Check for mail now"
+        case .loadPictures: "Load pictures"; case .everythingWithPerson: "Everything with this person"; case .settings: "Settings"
+        }
+    }
+
+    /// The SF Symbol beside the word.
+    public var symbol: String {
+        switch self {
+        case .reply: "arrowshape.turn.up.left"; case .replyAll: "arrowshape.turn.up.left.2"; case .forward: "arrowshape.turn.up.right"
+        case .newMail: "square.and.pencil"; case .move: "folder"; case .putAway: "archivebox"; case .trash: "trash"
+        case .paragonTask: "checkmark.square"; case .star: "star"; case .markUnread: "circle.fill"
+        case .search: "magnifyingglass"; case .goToFolder: "folder.badge.gearshape"; case .commandBox: "command"; case .showKeys: "keyboard"
+        case .nextConversation: "chevron.down"; case .previousConversation: "chevron.up"; case .openConversation: "return"; case .back: "chevron.left"
+        case .undo: "arrow.uturn.backward"; case .toggleFolders: "sidebar.left"; case .checkNow: "arrow.clockwise"
+        case .loadPictures: "photo"; case .everythingWithPerson: "person.crop.rectangle.stack"; case .settings: "gearshape"
+        }
+    }
+}
+
+/// One key press: a key plus held keys. "r", "shift+r", "cmd+k", "/", "return", "escape", "delete".
+public struct KeyStroke: Codable, Hashable, Sendable {
+    public var key: String             // lower case: "r", "/", "?", "return", "escape", "delete", "down", "up"
+    public var shift = false, command = false, option = false, control = false
+    public init(_ key: String, shift: Bool = false, command: Bool = false, option: Bool = false, control: Bool = false) {
+        self.key = key.lowercased(); self.shift = shift; self.command = command; self.option = option; self.control = control
+    }
+    /// What is printed beside a button: "R", "⇧R", "⌘K".
+    public var label: String {
+        let names = ["return": "↩", "escape": "esc", "delete": "⌫", "down": "↓", "up": "↑", "space": "space"]
+        return (control ? "⌃" : "") + (option ? "⌥" : "") + (shift ? "⇧" : "") + (command ? "⌘" : "") + (names[key] ?? key.uppercased())
+    }
+}
+
+public extension MailAction {
+    /// The starting keys: the first letter of the word; Shift = "the bigger version".
+    static let defaultKeys: [MailAction: KeyStroke] = [
+        .reply: .init("r"), .replyAll: .init("r", shift: true), .forward: .init("f"), .newMail: .init("n"),
+        .move: .init("m"), .putAway: .init("a"), .trash: .init("delete"), .paragonTask: .init("t"),
+        .star: .init("s"), .markUnread: .init("u"),
+        .search: .init("/"), .goToFolder: .init("g"), .commandBox: .init("k", command: true), .showKeys: .init("?", shift: true),
+        .nextConversation: .init("j"), .previousConversation: .init("k"), .openConversation: .init("return"), .back: .init("escape"),
+        .undo: .init("z"), .toggleFolders: .init("h"), .checkNow: .init("c"), .loadPictures: .init("p"),
+        .everythingWithPerson: .init("e"), .settings: .init(",", command: true),
+    ]
+}
