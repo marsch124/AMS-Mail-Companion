@@ -10,7 +10,8 @@ public struct MailProblems: Hashable, Sendable {
 
 /// The rules of writing: replying, forwarding, checking before sending, reading typed addresses.
 public enum ComposeRules {
-    static let attachmentWords = ["attach", "enclosed", "bifogar", "bifogad", "bilaga", "anbei", "anhang"]
+    static let attachmentWords = ["attach", "enclosed", "enclosing", "enclosure", "bifogar", "bifogad", "bifogat", "bifogas", "bilaga",
+                                  "anbei", "anhang", "anhänge", "angehängt", "beigefügt", "beiliegend"]
     static let forwardMarker = "---------- Forwarded message ----------"
 
     /// "3 Jun 2027 at 09:00" — the same words in every language of the Mac.
@@ -132,5 +133,45 @@ public enum ComposeRules {
     public static func fromAccount(for original: MailMessage?, accounts: [MailAccount]) -> String? {
         if let o = original, accounts.contains(where: { $0.id == o.accountID }) { return o.accountID }
         return accounts.first?.id
+    }
+
+    // MARK: Standard answers and the From line
+
+    /// Where the quoted mail starts: the "On … wrote:" line before a "> " line, or the "Forwarded message" mark.
+    static func quoteStart(in text: String) -> String.Index? {
+        var lineStart = text.startIndex
+        var previous: (start: String.Index, line: String)?
+        while lineStart < text.endIndex {
+            let lineEnd = text[lineStart...].firstIndex(of: "\n") ?? text.endIndex
+            let line = String(text[lineStart..<lineEnd])
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed == forwardMarker { return lineStart }
+            if trimmed.hasPrefix(">") { return (previous.map { $0.line.hasPrefix("On ") && $0.line.hasSuffix("wrote:") } ?? false) ? previous!.start : lineStart }
+            previous = (lineStart, trimmed)
+            lineStart = lineEnd < text.endIndex ? text.index(after: lineEnd) : text.endIndex
+        }
+        if let p = previous, p.line.hasPrefix("On "), p.line.hasSuffix("wrote:") { return p.start }
+        return nil
+    }
+
+    /// Puts a standard answer into the text: at the cursor (`offset` characters from the start) when there is one,
+    /// else at the top of the new words, above any quoted mail.
+    public static func insertAnswer(_ answer: String, into text: String, atOffset offset: Int? = nil) -> String {
+        if let offset, offset >= 0, offset <= text.count {
+            let i = text.index(text.startIndex, offsetBy: offset)
+            return String(text[..<i]) + answer + String(text[i...])
+        }
+        let cut = quoteStart(in: text) ?? text.endIndex
+        let own = String(text[..<cut]).trimmingCharacters(in: .whitespacesAndNewlines)
+        let rest = String(text[cut...])
+        var out = own.isEmpty ? answer : own + "\n\n" + answer
+        if !rest.isEmpty { out += "\n\n" + rest }
+        return out
+    }
+
+    /// The From line: "Anna Berg <anna@example.com>" when a name is set, else just the address.
+    public static func fromLine(_ account: MailAccount) -> String {
+        let name = (account.personName ?? "").trimmingCharacters(in: .whitespaces)
+        return name.isEmpty ? account.address : "\(name) <\(account.address)>"
     }
 }

@@ -19,6 +19,3 @@ struct BlockedPane: View { var body: some View { Text("Blocked senders").padding
 
 // statistics lane
 struct StatisticsView: View { var body: some View { Text("Statistics").padding() } }
-
-// compose lane
-struct AnswersPane: View { var body: some View { Text("Standard answers").padding() } }
