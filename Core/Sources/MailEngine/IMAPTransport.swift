@@ -54,15 +54,22 @@ public final class IMAPTransport: MailTransport, MailUIDListing, @unchecked Send
             if let after = afterUID {
                 guard selection.messageCount > 0, after < selection.uidNext.value - 1 else { return [] }
                 // One UID FETCH n:* (the stream version would try to cut an open range into chunks).
-                infos = try await server.fetchMessageInfos(uidRange: UID(after + 1)..., options: EngineMapping.listOptions, headerFields: ["References"])
+                infos = try await server.fetchMessageInfos(uidRange: UID(after + 1)..., options: EngineMapping.listOptions, headerFields: EngineMapping.listHeaderFields)
             } else {
                 guard selection.messageCount > 0, let set = selection.latest(max(limit, 1)) else { return [] }
                 infos = try await Self.collect(server.fetchMessageInfos(using: set, options: EngineMapping.listOptions,
-                                                                         headerFields: ["References"], chunkSize: 50))
+                                                                         headerFields: EngineMapping.listHeaderFields, chunkSize: 50))
             }
             return infos.compactMap { EngineMapping.message(from: $0, accountID: accountID, folderPath: folder.path) }
                 .filter { afterUID == nil || $0.uid > afterUID! }
                 .sorted { $0.uid < $1.uid }
+        }
+    }
+
+    public func uidValidity(of folder: MailFolder) async throws -> UInt32? {
+        try await run { server in
+            let v = try await server.selectMailbox(folder.path).uidValidity.value
+            return v > 0 ? v : nil
         }
     }
 
@@ -154,7 +161,7 @@ public final class IMAPTransport: MailTransport, MailUIDListing, @unchecked Send
         let service = account.name
         do {
             let smtp = SMTPServer(host: account.smtpHost, port: account.smtpPort,
-                                  transportSecurity: options.smtpSecurity ?? (account.smtpPort == 465 ? .implicitTLS : .startTLS),
+                                  transportSecurity: Self.security(options.smtpSecurity, port: account.smtpPort, implicitTLSPort: 465, host: account.smtpHost),
                                   certificateVerificationPolicy: options.trustAnyCertificate ? .noVerification : .fullVerification)
             try await smtp.connect()
             do {
@@ -180,6 +187,17 @@ public final class IMAPTransport: MailTransport, MailUIDListing, @unchecked Send
             guard let drafts = all.first(where: { $0.role == .drafts }) else { throw MailProblem.noFolder("Drafts") }
             try await server.append(email: email, to: drafts.path, flags: [.draft, .seen])
         }
+    }
+
+    /// 465/993 = TLS from the first byte; every other port = STARTTLS REQUIRED (SwiftMail then closes the line before LOGIN when the
+    /// server cannot upgrade). "plainText" is honoured only for a server on this Mac; for any real host it becomes STARTTLS required.
+    static func security(_ override: MailTransportSecurity?, port: Int, implicitTLSPort: Int, host: String) -> MailTransportSecurity {
+        if let o = override {
+            if o == .plainText && !ConnectionSecurity.isLoopback(host: host) { return .startTLS }
+            if o == .automatic { return ConnectionSecurity.forPort(port, implicitTLSPort: implicitTLSPort) == .tlsFromStart ? .implicitTLS : .startTLS }
+            return o
+        }
+        return ConnectionSecurity.forPort(port, implicitTLSPort: implicitTLSPort) == .tlsFromStart ? .implicitTLS : .startTLS
     }
 
     private static func collect(_ stream: AsyncThrowingStream<MessageInfo, Error>) async throws -> [MessageInfo] {

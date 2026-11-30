@@ -6,6 +6,7 @@ public final class MemoryStore: MailStoring, @unchecked Sendable {
     private var allFolders: [MailFolder] = []
     private var all: [String: MailMessage] = [:]
     private var bodies: [String: MailBody] = [:]
+    private var validity: [String: UInt32] = [:]
     public init() {}
     private func locked<T>(_ work: () -> T) -> T { lock.lock(); defer { lock.unlock() }; return work() }
 
@@ -46,5 +47,7 @@ public final class MemoryStore: MailStoring, @unchecked Sendable {
             }.sorted { $0.date > $1.date }.prefix(limit))
         }
     }
+    public func uidValidity(forFolder folderID: String) throws -> UInt32? { locked { validity[folderID] } }
+    public func setUIDValidity(_ value: UInt32, forFolder folderID: String) throws { locked { validity[folderID] = value } }
     public func oldestDate() throws -> Date? { locked { all.values.map(\.date).min() } }
 }

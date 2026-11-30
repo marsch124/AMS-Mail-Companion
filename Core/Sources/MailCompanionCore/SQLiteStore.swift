@@ -73,6 +73,14 @@ public final class SQLiteStore: MailStoring, @unchecked Sendable {
                 for c in ["subject", "fromName", "fromAddress", "recipients", "preview", "body"] { t.column(c) }
             }
         }
+        // 0.2: List-Unsubscribe of each mail, and the UIDVALIDITY remembered per folder. ALTERs the table a 0.1 file already has.
+        m.registerMigration("v2-unsubscribe-uidvalidity") { db in
+            try db.execute(sql: """
+                ALTER TABLE messages ADD COLUMN unsubscribe TEXT;
+                ALTER TABLE messages ADD COLUMN unsubscribeOneClick INTEGER;
+                CREATE TABLE folder_state (folderID TEXT PRIMARY KEY NOT NULL, uidValidity INTEGER NOT NULL);
+                """)
+        }
         return m
     }
 
@@ -80,7 +88,7 @@ public final class SQLiteStore: MailStoring, @unchecked Sendable {
 
     private static let columns = """
         m.accountID, m.folderPath, m.uid, m.messageID, m.inReplyTo, m.referencesJSON, m.threadID, m.subject, m.fromName, m.fromAddress,
-        m.toJSON, m.ccJSON, m.date, m.isRead, m.isStarred, m.isAnswered, m.hasAttachment, m.preview
+        m.toJSON, m.ccJSON, m.date, m.isRead, m.isStarred, m.isAnswered, m.hasAttachment, m.preview, m.unsubscribe, m.unsubscribeOneClick
         """
 
     private static func json<T: Encodable>(_ v: T) -> String {
@@ -95,7 +103,8 @@ public final class SQLiteStore: MailStoring, @unchecked Sendable {
                     from: Person(name: r["fromName"], address: r["fromAddress"]),
                     to: unjson(r["toJSON"], [Person].self) ?? [], cc: unjson(r["ccJSON"], [Person].self) ?? [],
                     date: Date(timeIntervalSince1970: r["date"]), isRead: r["isRead"], isStarred: r["isStarred"],
-                    isAnswered: r["isAnswered"], hasAttachment: r["hasAttachment"], preview: r["preview"])
+                    isAnswered: r["isAnswered"], hasAttachment: r["hasAttachment"], preview: r["preview"],
+                    unsubscribe: r["unsubscribe"], unsubscribeOneClick: r["unsubscribeOneClick"])
     }
 
     /// Puts the search row of one mail in step with its mail and its body (insert, update, late body).
@@ -152,8 +161,8 @@ public final class SQLiteStore: MailStoring, @unchecked Sendable {
             let st = try db.cachedStatement(sql: """
                 INSERT INTO messages(id, accountID, folderPath, folderID, uid, messageID, inReplyTo, referencesJSON, threadID, subject,
                     fromName, fromAddress, fromNameLower, fromAddressLower, toJSON, ccJSON, recipientsText, recipientsLower, date,
-                    isRead, isStarred, isAnswered, hasAttachment, preview)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    isRead, isStarred, isAnswered, hasAttachment, preview, unsubscribe, unsubscribeOneClick)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                 ON CONFLICT(id) DO UPDATE SET
                     accountID=excluded.accountID, folderPath=excluded.folderPath, folderID=excluded.folderID, uid=excluded.uid,
                     messageID=excluded.messageID, inReplyTo=excluded.inReplyTo, referencesJSON=excluded.referencesJSON,
@@ -161,7 +170,8 @@ public final class SQLiteStore: MailStoring, @unchecked Sendable {
                     fromNameLower=excluded.fromNameLower, fromAddressLower=excluded.fromAddressLower, toJSON=excluded.toJSON,
                     ccJSON=excluded.ccJSON, recipientsText=excluded.recipientsText, recipientsLower=excluded.recipientsLower,
                     date=excluded.date, isRead=excluded.isRead, isStarred=excluded.isStarred, isAnswered=excluded.isAnswered,
-                    hasAttachment=excluded.hasAttachment, preview=excluded.preview
+                    hasAttachment=excluded.hasAttachment, preview=excluded.preview,
+                    unsubscribe=excluded.unsubscribe, unsubscribeOneClick=excluded.unsubscribeOneClick
                 """)
             for m in messages {
                 let recipients = (m.to + m.cc)
@@ -172,7 +182,7 @@ public final class SQLiteStore: MailStoring, @unchecked Sendable {
                                            Self.json(m.references), m.threadID, m.subject, m.from.name, m.from.address,
                                            m.from.name.lowercased(), m.from.address.lowercased(), Self.json(m.to), Self.json(m.cc),
                                            text, lower, m.date.timeIntervalSince1970, m.isRead, m.isStarred, m.isAnswered,
-                                           m.hasAttachment, m.preview])
+                                           m.hasAttachment, m.preview, m.unsubscribe, m.unsubscribeOneClick])
                 try Self.reindex(db, id: m.id)
             }
         }
@@ -260,6 +270,17 @@ public final class SQLiteStore: MailStoring, @unchecked Sendable {
         let finalSQL = sql, finalArgs = args
         return try db.read { db in
             try Row.fetchAll(db, sql: finalSQL, arguments: StatementArguments(finalArgs)).map(Self.message)
+        }
+    }
+
+    public func uidValidity(forFolder folderID: String) throws -> UInt32? {
+        try db.read { db in try Int64.fetchOne(db, sql: "SELECT uidValidity FROM folder_state WHERE folderID = ?", arguments: [folderID]).map { UInt32(truncatingIfNeeded: $0) } }
+    }
+
+    public func setUIDValidity(_ value: UInt32, forFolder folderID: String) throws {
+        try db.write { db in
+            try db.execute(sql: "INSERT INTO folder_state(folderID, uidValidity) VALUES (?,?) ON CONFLICT(folderID) DO UPDATE SET uidValidity=excluded.uidValidity",
+                           arguments: [folderID, Int64(value)])
         }
     }
 

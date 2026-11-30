@@ -136,3 +136,64 @@ public enum EngineFolders {
         return entries.indices.map { MailFolder(accountID: accountID, path: entries[$0].path, role: roles[$0], delimiter: entries[$0].delimiter) }
     }
 }
+
+/// Pure helpers for the headers a mail carries and the line it goes out with.
+public enum EngineHeaders {
+    /// A header value as one line: folded lines (CRLF/LF + spaces or tabs) joined by a single space, ends trimmed.
+    public static func unfold(_ value: String) -> String {
+        value.replacingOccurrences(of: #"\r?\n[ \t]+"#, with: " ", options: .regularExpression)
+            .replacingOccurrences(of: "\r", with: "").replacingOccurrences(of: "\n", with: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// The List-Unsubscribe value (raw, unfolded; nil when absent or empty) and whether List-Unsubscribe-Post asks for one-click
+    /// (true only with "List-Unsubscribe=One-Click"; nil otherwise). `headers` may use any capitalisation of the names.
+    public static func unsubscribe(from headers: [String: String]) -> (value: String?, oneClick: Bool?) {
+        var lower: [String: String] = [:]
+        for (k, v) in headers { lower[k.lowercased()] = v }
+        let value = lower["list-unsubscribe"].map(unfold).flatMap { $0.isEmpty ? nil : $0 }
+        let post = lower["list-unsubscribe-post"].map(unfold)?.lowercased() ?? ""
+        let oneClick: Bool? = post.contains("list-unsubscribe=one-click") ? true : nil
+        return (value, oneClick)
+    }
+
+    /// The display name for the From line: the person's name, trimmed and on one line; nil when empty.
+    public static func senderName(personName: String?) -> String? {
+        guard let p = personName else { return nil }
+        let one = p.replacingOccurrences(of: "\r", with: " ").replacingOccurrences(of: "\n", with: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return one.isEmpty ? nil : one
+    }
+
+    /// The From line as it goes out: `Anna Berg <anna@example.com>`, or the bare address when there is no name.
+    /// A name with special characters is quoted.
+    public static func fromLine(personName: String?, address: String) -> String {
+        guard let name = senderName(personName: personName) else { return address }
+        let special = CharacterSet(charactersIn: "()<>[]:;@\\,.\"")
+        if name.rangeOfCharacter(from: special) != nil {
+            let escaped = name.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
+            return "\"\(escaped)\" <\(address)>"
+        }
+        return "\(name) <\(address)>"
+    }
+}
+
+/// How a connection must be secured — decided from the port, never from what the server offers.
+public enum ConnectionSecurity: Equatable, Sendable {
+    /// TLS from the first byte.
+    case tlsFromStart
+    /// Plain greeting, then STARTTLS; if the server cannot upgrade, the connection is dropped BEFORE any password is sent.
+    case upgradeRequired
+    /// No encryption: only for a throwaway test server on this Mac.
+    case plainLocalTestOnly
+
+    /// IMAP: port 993 = TLS from the start; every other port must upgrade. SMTP: 465 = TLS from the start; every other (587) must upgrade.
+    public static func forPort(_ port: Int, implicitTLSPort: Int) -> ConnectionSecurity {
+        port == implicitTLSPort ? .tlsFromStart : .upgradeRequired
+    }
+
+    /// An override for tests is honoured for "no encryption" only on this Mac (localhost, 127.0.0.1, ::1); a real host is never sent a password in plain.
+    public static func isLoopback(host: String) -> Bool {
+        ["localhost", "127.0.0.1", "::1", "[::1]"].contains(host.lowercased())
+    }
+}
