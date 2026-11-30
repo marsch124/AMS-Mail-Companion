@@ -19,11 +19,3 @@ extension AppModel {
 }
 struct FilingPane: View { var body: some View { Text("Filing").accessibilityIdentifier("settings-filing") } }
 struct FileAlwaysBox: View { var body: some View { Text("Always file") } }
-
-// ---- sentence lane (App/Sources/SentenceSearch.swift) ----
-extension AppModel {
-    /// Return in the search field: reads the typed sentence and turns it into the search's own filters.
-    func understandSearch() {}
-    /// Back to the words as typed, filters gone.
-    func forgetSentence() {}
-}
