@@ -36,6 +36,15 @@ final class SentenceRulesTests: XCTestCase {
         XCTAssertNil(TimePhrases.range(for: "harbour office", now: now, calendar: cal))
     }
 
+    func testLastMeansTheOneBeforeTheOneWeAreIn() {
+        // Today is 1 Dec 2026: this winter has begun, so "last winter" is the one before; "winter" alone is this one.
+        let last = TimePhrases.range(for: "last winter", now: now, calendar: cal)
+        XCTAssertEqual(last?.after, d(2025, 12, 1)); XCTAssertEqual(last?.before, d(2026, 3, 1))
+        XCTAssertEqual(TimePhrases.range(for: "winter", now: now, calendar: cal)?.after, d(2026, 12, 1))
+        XCTAssertEqual(TimePhrases.range(for: "last december", now: now, calendar: cal)?.after, d(2025, 12, 1))
+        XCTAssertEqual(TimePhrases.range(for: "last spring", now: now, calendar: cal)?.after, d(2026, 3, 1))
+    }
+
     func testLooksLikeSentence() {
         XCTAssertTrue(SentenceRules.looksLikeSentence("the invoice from the harbour office"))
         XCTAssertFalse(SentenceRules.looksLikeSentence("from:anna ferry trip"))

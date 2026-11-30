@@ -15,14 +15,18 @@ public enum Syncer {
     /// newest `recentWindow` mails, and — when the transport can list uids — mails that left the folder on the server.
     /// `listFolders: false` = use the folder list remembered from last time (reading it from the server is the slow part of a
     /// check when an account has hundreds of folders). With no remembered list the server is always asked.
+    /// Returns true when the folder list was read from the server in this run.
+    @discardableResult
     public static func sync(account: MailAccount, transport: MailTransport, store: MailStoring, folderIDs: [String]? = nil, firstLoad: Int = 200,
-                            listFolders: Bool = true) async throws {
+                            listFolders: Bool = true) async throws -> Bool {
         let known = try store.folders().filter { $0.accountID == account.id }
         var folders = known
+        var didList = false
         if listFolders || known.isEmpty {
             do {
                 let listed = try await transport.folders()
                 if !listed.isEmpty { try store.save(folders: listed, account: account.id); folders = listed }
+                didList = true
             } catch {
                 // The folder list could not be read this time (a slow server): carry on with the folders known from last time.
                 if known.isEmpty { throw error }
@@ -80,6 +84,7 @@ public enum Syncer {
             // Asked AFTER the summaries, so a mail that arrives in between is never taken for a removed one.
             if let lister = transport as? MailUIDListing { try reconcile(folder: folder, serverUIDs: try await lister.uids(in: folder), store: store) }
         }
+        return didList
     }
 
     /// A mail that arrives LATE can be the parent of mails already on the device (the reply was synced first): those

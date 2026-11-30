@@ -98,6 +98,7 @@ public final class IMAPTransport: MailTransport, MailUIDListing, @unchecked Send
             let selection = try await self.select(folder.path, on: server)
             guard selection.messageCount > 0 else { return [] }
             let found: UIDSet = try await server.search(criteria: [.all])
+            self.open.forgetAnswer()          // the next check asks the server afresh
             return found.toArray().map(\.value).sorted()
         }
     }
@@ -157,6 +158,7 @@ public final class IMAPTransport: MailTransport, MailUIDListing, @unchecked Send
                 } else {
                     throw MailProblem.cannotMoveSafely(service: service)
                 }
+                self.open.forgetAnswer()          // the folder now holds fewer mails than the remembered answer says
             }
         }
     }
@@ -242,5 +244,7 @@ final class OpenMailbox: @unchecked Sendable {
     func recent(_ p: String, on server: IMAPServer, within seconds: TimeInterval) -> Mailbox.Selection? {
         lock.withLock { path == p && connection == ObjectIdentifier(server) && Date().timeIntervalSince(selectedAt) <= seconds ? selection : nil }
     }
+    /// The mailbox stays open, but what the server said about it is no longer trusted.
+    func forgetAnswer() { lock.withLock { selection = nil; selectedAt = .distantPast } }
     func clear() { lock.withLock { path = nil; connection = nil; selection = nil; selectedAt = .distantPast } }
 }

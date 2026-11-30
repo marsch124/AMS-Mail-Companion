@@ -28,6 +28,8 @@ extension AppModel {
             let answer = await SentenceReader.ask(sentence)
             guard let self, self.sentenceTyped == sentence else { return }     // the user moved on: drop the late answer
             self.sentenceBusy = false
+            // Words or filters edited while the Mac was reading: the user's own edits win.
+            guard self.searchText.trimmingCharacters(in: .whitespacesAndNewlines) == SentenceReader.appliedWords, self.searchFilters == SentenceReader.appliedFilters else { return }
             if let answer {
                 let merged = SentenceRules.merge(answer, with: rules, sentence: sentence, now: now)
                 if merged != shown { shown = merged; self.applySentence(merged, sentence: sentence) }
@@ -56,6 +58,7 @@ extension AppModel {
         var f = searchFilters                                                    // keeps folderID as it was
         f.from = plan.from; f.after = plan.after; f.before = plan.before; f.hasAttachment = plan.hasAttachment
         searchFilters = f
+        SentenceReader.appliedFilters = f
         SentenceReader.appliedWords = plan.words.trimmingCharacters(in: .whitespacesAndNewlines)
         searchText = plan.words
         sentenceLine = SentenceRules.line(for: plan)
@@ -72,6 +75,7 @@ enum SentenceReader {
     private static var warm: LanguageModelSession?
     /// The key words the last reading left in the search field.
     static var appliedWords: String?
+    static var appliedFilters: SearchQuery?
 
     static var isAvailable: Bool { SystemLanguageModel.default.isAvailable }
 

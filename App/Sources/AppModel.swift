@@ -103,7 +103,7 @@ final class AppModel {
         if !isDemo { BodyLoader.shared.want(list.prefix(15).flatMap(\.messages), first: false, model: self) }
     }
 
-    func select(folderID: String) { personFilter = nil; searchText = ""; selectedFolderID = folderID; settings.noteUse(of: folderID); reload(); Task { await sync() } }
+    func select(folderID: String) { personFilter = nil; searchFilters = SearchQuery(); sentenceTyped = nil; sentenceLine = nil; sentenceBusy = false; searchText = ""; selectedFolderID = folderID; settings.noteUse(of: folderID); reload(); Task { await sync() } }
     func select(conversationID: String) {
         selectedConversationID = conversationID; loadBodies()
         // Marked as read once it has been on screen for a moment — walking past with the arrows leaves a mail waiting.
@@ -208,6 +208,7 @@ final class AppModel {
         }
         // The device copy changes at once, so the list never waits for the server.
         let known = messages
+        let topBefore = (try? store.highestUID(inFolder: target.id)) ?? 0
         Task { [weak self] in
             guard let self else { return }
             do {
@@ -215,7 +216,16 @@ final class AppModel {
                 if !quiet { self.selectedConversationID = next }
                 self.reload()
                 if !self.isDemo { try await t.move(known, to: target); await self.sync(folderIDs: [from.id, target.id]) }
-            } catch { self.status = "Could not move the mail: \(error.localizedDescription)"; await self.sync(folderIDs: [from.id, target.id]) }
+            } catch {
+                // The server said no: the copy on this Mac goes back to exactly how it was (the same mails under their own
+                // numbers), so a mail that is still in its folder on the server never disappears from the list here.
+                let ids = Set(known.map(\.messageID))
+                let strays = ((try? self.store.messages(inFolder: target.id)) ?? []).filter { ids.contains($0.messageID) && $0.uid > topBefore }
+                try? self.store.remove(messageIDs: strays.map(\.id)); try? self.store.save(messages: known)
+                if !quiet { self.undoStep = nil; self.ruleOffer = nil }
+                self.reload()
+                self.status = "Could not move the mail: \(error.localizedDescription)"; await self.sync(folderIDs: [from.id, target.id])
+            }
         }
     }
 
@@ -272,8 +282,8 @@ final class AppModel {
             if first { status = "Loading \(a.name) for the first time…" }
             let wanted = folderIDs ?? [folder(.inbox, account: a.id)?.id, selectedFolderID].compactMap { $0 }
             do {
-                try await Syncer.sync(account: a, transport: t, store: store, folderIDs: wanted.isEmpty ? nil : wanted, listFolders: list)
-                if list { lastFolderCheck[a.id] = Date() }
+                let listed = try await Syncer.sync(account: a, transport: t, store: store, folderIDs: wanted.isEmpty ? nil : wanted, listFolders: list)
+                if listed { lastFolderCheck[a.id] = Date() }
                 if first { reloadFolders(); reload() }
             } catch {
                 // A first load that did not finish is not an error to show: it is tried again by itself.

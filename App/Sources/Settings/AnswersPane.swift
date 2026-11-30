@@ -8,6 +8,7 @@ struct AnswersPane: View {
     @State private var isNew = false
 
     @State private var draft: [StandardAnswer] = []     // the page works on a copy; Save writes it
+    @State private var seeded = false
 
     private var answers: [StandardAnswer] { draft }
     private var changed: Bool { draft != model.settings.standardAnswers }
@@ -46,7 +47,7 @@ struct AnswersPane: View {
         }
         .padding(12)
         .accessibilityElement(children: .contain).accessibilityIdentifier("settings-answers")
-        .onAppear { draft = model.settings.standardAnswers }
+        .onAppear { if !seeded { draft = model.settings.standardAnswers; seeded = true } }   // coming back from another tab keeps unsaved changes
         .onChange(of: model.settings.standardAnswers) { old, new in if draft == old { draft = new } }
         .sheet(item: $editing) { a in
             AnswerSheet(answer: a) { saved in

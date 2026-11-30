@@ -44,10 +44,11 @@ extension AppModel {
     func acceptRuleOffer() {
         guard let o = ruleOffer, !settings.safeMode, let f = folders.first(where: { $0.id == o.folderID }) else { ruleOffer = nil; return }
         ruleOffer = nil
-        makeRule(sender: o.sender, label: o.senderName, folder: f)
+        makeRule(sender: o.sender, label: o.senderName, folder: f, keepStep: true)
     }
 
-    private func makeRule(sender: String, label: String, folder: MailFolder) {
+    /// `keepStep` (the offer on the Undo bar): the user's own move stays the thing Undo takes back — together with the rule.
+    private func makeRule(sender: String, label: String, folder: MailFolder, keepStep: Bool = false) {
         guard !settings.safeMode, FilingRules.refusal(of: sender, own: ownAddresses) == nil, FilingRules.isFilable(folder) else { return }
         let rule = FilingRule(sender: sender, folderID: folder.id)
         settings.filingRules = FilingRules.adding(rule, to: settings.filingRules)
@@ -58,7 +59,7 @@ extension AppModel {
         for entry in plan {
             for group in Dictionary(grouping: entry.mails, by: \.folderID).values.sorted(by: { $0[0].folderID < $1[0].folderID }) {
                 let was = undoStep
-                move(group, to: entry.folder)
+                move(group, to: entry.folder, quiet: keepStep)
                 if filed > 0 { undoStep = was }               // only the first group comes back with Undo
                 filed += group.count
             }
@@ -67,7 +68,11 @@ extension AppModel {
             step.words = line + " · \(filed) filed · Undo removes the rule and moves them back"
             undoStep = step; FilingMemory.undo = (step.id, rule.id)
         }
-        status = line
+        if keepStep, var step = undoStep, step.id == before?.id {
+            step.words = line + " · Undo moves your mail back and removes the rule"
+            undoStep = step; FilingMemory.undo = (step.id, rule.id)
+        }
+        status = filed > 0 && keepStep ? line + " · \(filed) more filed" : line
     }
 
     /// After every check for mail, right after blocking: mail that fits a rule leaves the Inbox for its folder, quietly.

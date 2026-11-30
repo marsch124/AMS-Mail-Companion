@@ -62,6 +62,7 @@ public enum TimePhrases {
         }
         // a month name, a season, a bare year — with an optional "last"/"this" and an optional year
         var rest = w
+        let saidLast = rest.first == "last"
         if let f = rest.first, ["last", "this"].contains(f) { rest.removeFirst() }
         guard let head = rest.first else { return nil }
         let year: Int? = rest.count == 2 ? yearNumber(rest[1]) : nil
@@ -71,12 +72,16 @@ public enum TimePhrases {
             if head == "may", year == nil, w.count == 1 { return nil }   // "may" alone is a verb
             var y = year ?? nowYear
             if year == nil, let s = dayStart(y, m), s > now { y -= 1 }
+            // "last March" said in March means the March before this one.
+            if year == nil, saidLast, let s = dayStart(y, m), let e = cal.date(byAdding: .month, value: 1, to: s), s <= now, now < e { y -= 1 }
             guard let s = dayStart(y, m), let e = cal.date(byAdding: .month, value: 1, to: s) else { return nil }
             return (s, e)
         }
         if let startMonth = seasons[head] {
             var y = year ?? nowYear
             if year == nil, let s = dayStart(y, startMonth), s > now { y -= 1 }
+            // "last winter" said in winter means the winter before this one.
+            if year == nil, saidLast, let s = dayStart(y, startMonth), let e = cal.date(byAdding: .month, value: 3, to: s), s <= now, now < e { y -= 1 }
             guard let s = dayStart(y, startMonth), let e = cal.date(byAdding: .month, value: 3, to: s) else { return nil }
             return (s, e)
         }
