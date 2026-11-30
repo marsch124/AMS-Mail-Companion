@@ -22,17 +22,17 @@ enum PictureMode {
                 m.settings.favouriteFolderIDs = ["House", "Leisure/Travel 2027", "Receipts"].map { Demo.icloud.id + "|" + $0 }
                 return m
             }
-            await shot("window-\(tag)", RootView(), fresh(), 1280, 760, night, dir)
+            await shot("window-\(tag)", RootView(), fresh(), 1200, 760, night, dir)
             let searching = fresh(); searching.searchText = "ferry"
-            await shot("search-\(tag)", RootView(), searching, 1280, 760, night, dir)
+            await shot("search-\(tag)", RootView(), searching, 1200, 760, night, dir)
             let person = fresh(); person.perform(.everythingWithPerson)
-            await shot("person-\(tag)", RootView(), person, 1280, 760, night, dir)
+            await shot("person-\(tag)", RootView(), person, 1200, 760, night, dir)
             let hidden = fresh(); hidden.settings.foldersHidden = true
-            await shot("folders-hidden-\(tag)", RootView(), hidden, 1280, 760, night, dir)
+            await shot("folders-hidden-\(tag)", RootView(), hidden, 1200, 760, night, dir)
             let moved = fresh()
             if let target = moved.folders.first(where: { $0.path == "Leisure/Travel 2027" }) { moved.move(moved.actionMessages, to: target) }
             try? await Task.sleep(for: .milliseconds(400))
-            await shot("undo-\(tag)", RootView(), moved, 1280, 760, night, dir)
+            await shot("undo-\(tag)", RootView(), moved, 1200, 760, night, dir)
             await shot("move-\(tag)", MoveBox(purpose: .move, startTyped: "tra"), fresh(), 460, 420, night, dir)
             await shot("goto-\(tag)", MoveBox(purpose: .goTo), fresh(), 460, 480, night, dir)
             await shot("command-\(tag)", CommandBox(), fresh(), 480, 520, night, dir)
@@ -42,8 +42,27 @@ enum PictureMode {
             await shot("settings-accounts-\(tag)", AccountsPane(), fresh(), 600, 520, night, dir)
             await shot("settings-add-account-\(tag)", AccountSheet(kind: .icloud, existing: nil), fresh(), 480, 460, night, dir)
             await shot("settings-keys-\(tag)", KeysPane(), fresh(), 600, 900, night, dir)
-            await shot("settings-look-\(tag)", LookPane(), fresh(), 600, 320, night, dir)
-            await shot("settings-safety-\(tag)", SafetyPane(), fresh(), 600, 320, night, dir)
+            await shot("settings-look-\(tag)", LookPane(), fresh(), 680, 420, night, dir)
+            await shot("settings-safety-\(tag)", SafetyPane(), fresh(), 680, 360, night, dir)
+            let blocked = fresh(); blocked.settings.blockedSenders = ["harbour-news@example.com", "@offers.example.com"]
+            await shot("settings-blocked-\(tag)", BlockedPane(), blocked, 680, 420, night, dir)
+            let answers = fresh()
+            answers.settings.standardAnswers = [StandardAnswer(title: "Thank you — received", text: "Thank you, I have received it and will read it this week."),
+                                                StandardAnswer(title: "I will come back to you", text: "Thank you for your mail. I will come back to you by Friday."),
+                                                StandardAnswer(title: "Kind no", text: "Thank you for thinking of me. This time I have to say no.")]
+            await shot("settings-answers-\(tag)", AnswersPane(), answers, 680, 420, night, dir)
+            await shot("statistics-\(tag)", StatisticsView(), fresh(), 620, 900, night, dir)
+            let going = fresh(); going.perform(.goThrough)
+            await shot("gothrough-\(tag)", RootView(), going, 1200, 760, night, dir)
+            let news = fresh()
+            if let c = news.conversations.first(where: { $0.messages.contains { $0.unsubscribe != nil } }) { news.select(conversationID: c.id) }
+            await shot("newsletter-\(tag)", RootView(), news, 1200, 760, night, dir)
+            await shot("window-narrow-\(tag)", RootView(), fresh(), 900, 520, night, dir)
+            for look in [AppLook.calm, .playful] {
+                let m = fresh(); m.settings.look = look; Theme.look = look
+                await shot("look-\(look.rawValue)-\(tag)", RootView(), m, 1200, 760, night, dir)
+            }
+            Theme.look = .classic
             await shot("settings-guide-\(tag)", GuideView(), fresh(), 600, 1500, night, dir)
             await shot("settings-whatsnew-\(tag)", WhatsNewView(), fresh(), 600, 1100, night, dir)
         }
