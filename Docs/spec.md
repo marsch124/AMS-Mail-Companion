@@ -165,3 +165,5 @@ Core rules: `swift test --package-path Core`. Settings: `SettingsTests` (empty, 
 Version 0.2 added data tests for the window rules, the look palettes, blocking, unsubscribing, go-through, statistics and the UIDVALIDITY reload (see `Core/Tests`); the exact list is not repeated here.
 
 **Fixes at the 0.2 fault check.** Unsubscribe by mail accepts exactly one plain address (no comma, semicolon, brackets, quotes or control characters) and strips control characters from subject and body (limits 200 / 2000 characters). Forwarded files are saved each in its own numbered folder, so two files with the same name both go along. The smallest window (900 wide) shows the conversation's buttons three to a row.
+
+**0.2.1 — arrows.** A plain up or down arrow (no held key) in the main window performs Previous / Next (`KeyRules.arrowAction`), which selects the conversation and shows it on the right; not while typing, not under a sheet, and not when the user has given that arrow to another action in Settings › Keys.

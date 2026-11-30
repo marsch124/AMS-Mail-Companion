@@ -50,6 +50,12 @@ extension NSEvent {
     private func handle(_ event: NSEvent) -> NSEvent? {
         guard let model, !KeyCatcher.isCapturing, let window = mainWindow(of: event) else { return event }
         let stroke = event.mailStroke
+        // The up and down arrows always walk the mail list and show that mail on the right, whatever has the focus
+        // (not while typing, not under a sheet, and not if the user gave the arrow to another action).
+        if KeyRules.action(for: stroke, in: model.settings) == nil, let walk = KeyRules.arrowAction(for: stroke),
+           model.sheet == nil, !isTyping((event.window ?? window).firstResponder), model.canPerform(walk) {
+            model.perform(walk); return nil
+        }
         guard let action = KeyRules.action(for: stroke, in: model.settings) else { return event }
         let isEscape = stroke == KeyStroke("escape")
         if model.sheet != nil, !isEscape, !stroke.command { return event }          // a sheet handles its own keys

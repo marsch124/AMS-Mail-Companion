@@ -1,0 +1,4 @@
+AMS Mail Companion 0.2.1 (3) - Mac only.
+
+Press the down and up arrows in the main window: the next or previous mail should be marked in the list AND shown on the right at once. J and K do the same.
+Everything else is as in 0.2 (still never run on real mail before you: Safe mode first, keep Spark).

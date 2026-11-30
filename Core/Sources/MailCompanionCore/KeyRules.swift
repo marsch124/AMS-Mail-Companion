@@ -151,3 +151,11 @@ public enum KeyRules {
         return first + second
     }
 }
+
+public extension KeyRules {
+    /// A plain up or down arrow walks the mail list: previous / next conversation. Nil for anything else.
+    static func arrowAction(for stroke: KeyStroke) -> MailAction? {
+        guard !stroke.shift, !stroke.command, !stroke.option, !stroke.control else { return nil }
+        switch stroke.key { case "down": return .nextConversation; case "up": return .previousConversation; default: return nil }
+    }
+}

@@ -100,3 +100,12 @@ final class KeyRulesNewActionsTests: XCTestCase {
         }
     }
 }
+
+final class ArrowKeyTests: XCTestCase {
+    func testPlainArrowsWalkTheList() {
+        XCTAssertEqual(KeyRules.arrowAction(for: KeyStroke("down")), .nextConversation)
+        XCTAssertEqual(KeyRules.arrowAction(for: KeyStroke("up")), .previousConversation)
+        XCTAssertNil(KeyRules.arrowAction(for: KeyStroke("down", shift: true)))
+        XCTAssertNil(KeyRules.arrowAction(for: KeyStroke("j")))
+    }
+}

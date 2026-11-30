@@ -20,6 +20,7 @@ enum GuideContent {
                 "The window opens at a size that fits your screen, and the Mac remembers the size you drag it to.",
                 "Press \(k(.toggleFolders)) to hide or show the folder column.",
                 "Press \(k(.checkNow)) to check for new mail now; it also checks by itself every 5 minutes, and the bottom line tells when.",
+                "The down and up arrows (or \(k(.nextConversation)) and \(k(.previousConversation))) walk the mail list; each mail shows on the right at once.",
             ], spots: [(0.32, 0.045), (0.175, 0.5)]),
             GuidePart(slug: "conversations", title: "Conversations", symbol: "bubble.left.and.bubble.right", tint: Theme.conversation, lines: [
                 "A conversation reads like a chat: oldest mail first, each mail once.",
