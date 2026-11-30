@@ -1,19 +1,83 @@
 import Foundation
 
-/// Brings the device copy up to date with one account's server. First simple form; the engine lane owns this file.
+/// A transport that can also say which uids are on the server in a folder — cheap (one SEARCH, no mail text).
+/// `IMAPTransport` fits. The Protocols.swift file is not changed; the Syncer asks `transport as? MailUIDListing`.
+public protocol MailUIDListing: MailTransport {
+    func uids(in folder: MailFolder) async throws -> [UInt32]
+}
+
+/// Brings the device copy up to date with one account's server.
 public enum Syncer {
-    /// Folder list, then the new mails of the given folders (nil = Inbox only).
+    /// How many of the newest mails get their flags (read, starred) looked at again on every sync.
+    public static let recentWindow = 200
+
+    /// Folder list; then for each wanted folder (nil = Inbox only): what is new above the highest known uid, the flags of the
+    /// newest `recentWindow` mails, and — when the transport can list uids — mails that left the folder on the server.
     public static func sync(account: MailAccount, transport: MailTransport, store: MailStoring, folderIDs: [String]? = nil, firstLoad: Int = 200) async throws {
         let folders = try await transport.folders()
         if !folders.isEmpty { try store.save(folders: folders, account: account.id) }
         let wanted = folders.filter { f in folderIDs.map { $0.contains(f.id) } ?? (f.role == .inbox) }
+        // Message-ID → threadID of this account. Built once, only when something new arrives.
+        // (The store lane's SQLite could answer "which threadID has this Message-ID" with one indexed query instead.)
+        var stored: [MailMessage]?
+        func storedMessages() throws -> [MailMessage] {
+            if let s = stored { return s }
+            var all: [MailMessage] = []
+            for f in try store.folders() where f.accountID == account.id { all += try store.messages(inFolder: f.id) }
+            stored = all; return all
+        }
         for folder in wanted {
             let top = try store.highestUID(inFolder: folder.id)
-            let fresh = try await transport.summaries(in: folder, afterUID: top, limit: firstLoad)
-            guard !fresh.isEmpty else { continue }
-            var known: [String: String] = [:]
-            for f in try store.folders() { for m in try store.messages(inFolder: f.id) { known[m.messageID] = m.threadID } }
-            try store.save(messages: Threading.assign(fresh, known: known))
+            // The newest window: it carries the new mails (when fewer than a window are new) and the current flags.
+            let recent = try await transport.summaries(in: folder, afterUID: nil, limit: max(firstLoad, recentWindow))
+            var incoming = recent
+            if let top, let lowest = recent.map(\.uid).min(), lowest > top + 1, recent.count >= max(firstLoad, recentWindow) {
+                // More than a window of new mails since last time: fetch the whole gap as well.
+                incoming += try await transport.summaries(in: folder, afterUID: top, limit: firstLoad).filter { $0.uid > top }
+            }
+            var byUID: [UInt32: MailMessage] = [:]
+            for m in incoming { byUID[m.uid] = m }
+            let stored = Dictionary(uniqueKeysWithValues: try store.messages(inFolder: folder.id).map { ($0.uid, $0) })
+            let fresh = byUID.values.filter { stored[$0.uid] == nil && (top == nil || $0.uid > top!) }
+            var toSave: [MailMessage] = []
+            if !fresh.isEmpty {
+                var known: [String: String] = [:]
+                for m in try storedMessages() { known[m.messageID] = m.threadID }
+                let assigned = Threading.assign(Array(fresh), known: known)
+                toSave += assigned
+                toSave += try joinOlderConversations(assigned, stored: try storedMessages())
+            }
+            for m in byUID.values {
+                guard let old = stored[m.uid], old.isRead != m.isRead || old.isStarred != m.isStarred || old.isAnswered != m.isAnswered else { continue }
+                var u = old; u.isRead = m.isRead; u.isStarred = m.isStarred; u.isAnswered = m.isAnswered; toSave.append(u)
+            }
+            if !toSave.isEmpty { try store.save(messages: toSave) }
+            // Asked AFTER the summaries, so a mail that arrives in between is never taken for a removed one.
+            if let lister = transport as? MailUIDListing { try reconcile(folder: folder, serverUIDs: try await lister.uids(in: folder), store: store) }
         }
+    }
+
+    /// A mail that arrives LATE can be the parent of mails already on the device (the reply was synced first): those
+    /// conversations take the parent's threadID, so the whole conversation reads as one.
+    static func joinOlderConversations(_ arrived: [MailMessage], stored: [MailMessage]) -> [MailMessage] {
+        let thread = Dictionary(arrived.map { ($0.messageID, $0.threadID) }, uniquingKeysWith: { a, _ in a })
+        var rename: [String: String] = [:]   // old threadID → new threadID
+        for s in stored {
+            for ref in ([s.inReplyTo].compactMap { $0 } + s.references) {
+                if let t = thread[ref], t != s.threadID, rename[s.threadID] == nil, !arrived.contains(where: { $0.threadID == s.threadID }) { rename[s.threadID] = t }
+            }
+        }
+        guard !rename.isEmpty else { return [] }
+        return stored.compactMap { s in rename[s.threadID].map { var m = s; m.threadID = $0; return m } }
+    }
+
+    /// Takes away from the device copy the mails of `folder` whose uid is no longer on the server (moved or deleted elsewhere).
+    /// Returns the ids removed.
+    @discardableResult
+    public static func reconcile(folder: MailFolder, serverUIDs: [UInt32], store: MailStoring) throws -> [String] {
+        let onServer = Set(serverUIDs)
+        let gone = try store.messages(inFolder: folder.id).filter { !onServer.contains($0.uid) }.map(\.id)
+        if !gone.isEmpty { try store.remove(messageIDs: gone) }
+        return gone
     }
 }
