@@ -1,0 +1,190 @@
+import Foundation
+import MailCompanionCore
+import SwiftMail
+
+/// Talks to one mail account over IMAP (reading, moving, flags) and SMTP (sending).
+/// Connects when first needed, with TLS; logs in with the user name and the app password; reconnects once when the line dropped;
+/// runs one command at a time. The password is asked for at each connect and never kept in a log or in an error.
+public final class IMAPTransport: MailTransport, MailUIDListing, @unchecked Sendable {
+
+    /// Ways to deviate from the real servers — for tests against a local throwaway server only.
+    public struct Options: Sendable {
+        public var imapSecurity: MailTransportSecurity?
+        public var smtpSecurity: MailTransportSecurity?
+        public var trustAnyCertificate = false
+        /// The name shown in "From" (the account itself only has an address).
+        public var senderName: String?
+        public init(imapSecurity: MailTransportSecurity? = nil, smtpSecurity: MailTransportSecurity? = nil,
+                    trustAnyCertificate: Bool = false, senderName: String? = nil) {
+            self.imapSecurity = imapSecurity; self.smtpSecurity = smtpSecurity
+            self.trustAnyCertificate = trustAnyCertificate; self.senderName = senderName
+        }
+    }
+
+    let account: MailAccount
+    let password: @Sendable () -> String?
+    let options: Options
+    let session: IMAPSession
+
+    public init(account: MailAccount, password: @escaping @Sendable () -> String?, options: Options = Options()) {
+        self.account = account; self.password = password; self.options = options
+        self.session = IMAPSession(account: account, password: password, options: options)
+    }
+
+    private var service: String { account.name }
+    private func run<T: Sendable>(idempotent: Bool = true, _ work: @escaping @Sendable (IMAPServer) async throws -> T) async throws -> T {
+        do { return try await session.perform(idempotent: idempotent, work) }
+        catch { throw MailProblem.from(error, service: service) }
+    }
+
+    // MARK: Folders
+
+    public func folders() async throws -> [MailFolder] {
+        let accountID = account.id
+        return try await run { server in try await EngineMapping.folders(on: server, accountID: accountID) }
+    }
+
+    // MARK: Reading
+
+    public func summaries(in folder: MailFolder, afterUID: UInt32?, limit: Int) async throws -> [MailMessage] {
+        let accountID = account.id
+        return try await run { server in
+            let selection = try await server.selectMailbox(folder.path)
+            let infos: [MessageInfo]
+            if let after = afterUID {
+                guard selection.messageCount > 0, after < selection.uidNext.value - 1 else { return [] }
+                // One UID FETCH n:* (the stream version would try to cut an open range into chunks).
+                infos = try await server.fetchMessageInfos(uidRange: UID(after + 1)..., options: EngineMapping.listOptions, headerFields: ["References"])
+            } else {
+                guard selection.messageCount > 0, let set = selection.latest(max(limit, 1)) else { return [] }
+                infos = try await Self.collect(server.fetchMessageInfos(using: set, options: EngineMapping.listOptions,
+                                                                         headerFields: ["References"], chunkSize: 50))
+            }
+            return infos.compactMap { EngineMapping.message(from: $0, accountID: accountID, folderPath: folder.path) }
+                .filter { afterUID == nil || $0.uid > afterUID! }
+                .sorted { $0.uid < $1.uid }
+        }
+    }
+
+    public func uids(in folder: MailFolder) async throws -> [UInt32] {
+        try await run { server in
+            let selection = try await server.selectMailbox(folder.path)
+            guard selection.messageCount > 0 else { return [] }
+            let found: UIDSet = try await server.search(criteria: [.all])
+            return found.toArray().map(\.value).sorted()
+        }
+    }
+
+    public func body(of message: MailMessage) async throws -> MailBody {
+        try await run { server in
+            _ = try await server.selectMailbox(message.folderPath)
+            let uid = UID(message.uid)
+            let parts = try await server.fetchStructure(uid)
+            var text: String?; var html: String?; var attachments: [MailAttachment] = []
+            for part in parts {
+                if EngineText.isAttachment(contentType: part.contentType, disposition: part.disposition, filename: part.filename, contentID: part.contentId) {
+                    attachments.append(MailAttachment(id: part.section.description, filename: part.suggestedFilename,
+                                                      mimeType: EngineMapping.baseType(part.contentType), size: part.size ?? 0))
+                    continue
+                }
+                let type = EngineMapping.baseType(part.contentType)
+                guard type == "text/plain" || type == "text/html" else { continue }
+                if type == "text/plain", text != nil { continue }
+                if type == "text/html", html != nil { continue }
+                var full = part; full.data = try await server.fetchPart(section: part.section, of: uid)
+                guard let content = full.textContent else { continue }
+                if type == "text/plain" { text = content } else { html = content }
+            }
+            let plain = text ?? html.map { EngineText.plainText(fromHTML: $0) } ?? ""
+            return MailBody(text: plain, html: html, attachments: attachments)
+        }
+    }
+
+    public func attachmentData(_ attachment: MailAttachment, of message: MailMessage) async throws -> Data {
+        try await run { server in
+            _ = try await server.selectMailbox(message.folderPath)
+            let uid = UID(message.uid)
+            let parts = try await server.fetchStructure(uid)
+            guard var part = parts.first(where: { $0.section.description == attachment.id }) else { throw MailProblem.noFolder("attachment") }
+            let raw = try await server.fetchPart(section: part.section, of: uid)
+            part.data = raw
+            return part.decodedData() ?? raw
+        }
+    }
+
+    // MARK: Changing
+
+    public func move(_ messages: [MailMessage], to folder: MailFolder) async throws {
+        let service = self.service
+        for (path, group) in Dictionary(grouping: messages, by: \.folderPath) where path != folder.path {
+            let uids = UIDSet(group.map { UID($0.uid) })
+            try await run(idempotent: false) { server in
+                _ = try await server.selectMailbox(path)
+                if await server.supportsMove {
+                    try await server.move(messages: uids, to: folder.path, fallback: .disabled)
+                } else if await server.supportsUIDPlus {
+                    // COPY, mark \Deleted, then UID EXPUNGE of exactly these uids — never a plain EXPUNGE that would take other deleted mail.
+                    try await server.copy(messages: uids, to: folder.path)
+                    try await server.store(flags: [.deleted], on: uids, operation: .add)
+                    try await server.expunge(messages: uids)
+                } else {
+                    throw MailProblem.cannotMoveSafely(service: service)
+                }
+            }
+        }
+    }
+
+    public func setRead(_ read: Bool, _ messages: [MailMessage]) async throws { try await setFlag(.seen, on: read, messages) }
+    public func setStarred(_ starred: Bool, _ messages: [MailMessage]) async throws { try await setFlag(.flagged, on: starred, messages) }
+
+    private func setFlag(_ flag: Flag, on: Bool, _ messages: [MailMessage]) async throws {
+        for (path, group) in Dictionary(grouping: messages, by: \.folderPath) {
+            let uids = UIDSet(group.map { UID($0.uid) })
+            try await run { server in
+                _ = try await server.selectMailbox(path)
+                try await server.store(flags: [flag], on: uids, operation: on ? .add : .remove)
+            }
+        }
+    }
+
+    // MARK: Writing
+
+    public func send(_ mail: OutgoingMail, from account: MailAccount) async throws {
+        let email = try EngineMapping.email(from: mail, account: account, senderName: options.senderName)
+        let service = account.name
+        do {
+            let smtp = SMTPServer(host: account.smtpHost, port: account.smtpPort,
+                                  transportSecurity: options.smtpSecurity ?? (account.smtpPort == 465 ? .implicitTLS : .startTLS),
+                                  certificateVerificationPolicy: options.trustAnyCertificate ? .noVerification : .fullVerification)
+            try await smtp.connect()
+            do {
+                guard let pw = password(), !pw.isEmpty else { throw MailProblem.wrongPassword(service: service) }
+                try await smtp.login(username: account.username, password: pw)
+                try await smtp.sendEmail(email)
+            } catch { try? await smtp.disconnect(); throw error }
+            try? await smtp.disconnect()
+        } catch { throw MailProblem.from(error, service: service) }
+        // Gmail files the sent copy itself; the others get one here. The mail is gone already, so a failure here is not a failed send.
+        guard account.kind != .gmail else { return }
+        _ = try? await run(idempotent: false) { server in
+            let all = try await EngineMapping.folders(on: server, accountID: account.id)
+            guard let sent = all.first(where: { $0.role == .sent }) else { return }
+            try await server.append(email: email, to: sent.path, flags: [.seen])
+        }
+    }
+
+    public func saveDraft(_ mail: OutgoingMail, from account: MailAccount) async throws {
+        let email = try EngineMapping.email(from: mail, account: account, senderName: options.senderName)
+        try await run(idempotent: false) { server in
+            let all = try await EngineMapping.folders(on: server, accountID: account.id)
+            guard let drafts = all.first(where: { $0.role == .drafts }) else { throw MailProblem.noFolder("Drafts") }
+            try await server.append(email: email, to: drafts.path, flags: [.draft, .seen])
+        }
+    }
+
+    private static func collect(_ stream: AsyncThrowingStream<MessageInfo, Error>) async throws -> [MessageInfo] {
+        var out: [MessageInfo] = []
+        for try await i in stream { out.append(i) }
+        return out
+    }
+}

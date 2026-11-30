@@ -1,0 +1,109 @@
+import XCTest
+@testable import MailCompanionCore
+
+/// A fake server: mails per folder path, newest uid highest. Invented data only.
+final class FakeServer: MailTransport, MailUIDListing, @unchecked Sendable {
+    let account: MailAccount
+    var mails: [String: [MailMessage]] = [:]
+    var folderList: [MailFolder]
+    init(account: MailAccount) {
+        self.account = account
+        folderList = [MailFolder(accountID: account.id, path: "INBOX", role: .inbox),
+                      MailFolder(accountID: account.id, path: "Sent Messages", role: .sent),
+                      MailFolder(accountID: account.id, path: "Archive", role: .archive)]
+    }
+    func add(_ folder: String, uid: UInt32, id: String, subject: String = "Hello", replyTo: String? = nil, read: Bool = false, hoursAgo: Double = 1) {
+        mails[folder, default: []].append(MailMessage(accountID: account.id, folderPath: folder, uid: uid, messageID: id, inReplyTo: replyTo,
+            references: replyTo.map { [$0] } ?? [], subject: subject, from: Person(name: "Anna Berg", address: "anna@example.com"),
+            date: Date().addingTimeInterval(-hoursAgo * 3600), isRead: read))
+    }
+    func folders() async throws -> [MailFolder] { folderList }
+    func summaries(in folder: MailFolder, afterUID: UInt32?, limit: Int) async throws -> [MailMessage] {
+        let all = (mails[folder.path] ?? []).sorted { $0.uid < $1.uid }
+        guard let after = afterUID else { return Array(all.suffix(limit)) }
+        return all.filter { $0.uid > after }
+    }
+    func uids(in folder: MailFolder) async throws -> [UInt32] { (mails[folder.path] ?? []).map(\.uid) }
+    func body(of message: MailMessage) async throws -> MailBody { MailBody(text: "") }
+    func move(_ messages: [MailMessage], to folder: MailFolder) async throws {}
+    func setRead(_ read: Bool, _ messages: [MailMessage]) async throws {}
+    func setStarred(_ starred: Bool, _ messages: [MailMessage]) async throws {}
+    func send(_ mail: OutgoingMail, from account: MailAccount) async throws {}
+    func saveDraft(_ mail: OutgoingMail, from account: MailAccount) async throws {}
+    func attachmentData(_ attachment: MailAttachment, of message: MailMessage) async throws -> Data { Data() }
+}
+
+final class SyncTests: XCTestCase {
+    let account = MailAccount.icloud(address: "me@example.com")
+
+    func testFirstSyncLoadsInboxAndSecondOnlyTheNewMail() async throws {
+        let server = FakeServer(account: account); let store = MemoryStore()
+        server.add("INBOX", uid: 1, id: "<a@example.com>"); server.add("INBOX", uid: 2, id: "<b@example.com>")
+        try await Syncer.sync(account: account, transport: server, store: store)
+        let inboxID = account.id + "|INBOX"
+        XCTAssertEqual(try store.messages(inFolder: inboxID).count, 2)
+        XCTAssertEqual(try store.folders().count, 3)
+        server.add("INBOX", uid: 3, id: "<c@example.com>")
+        try await Syncer.sync(account: account, transport: server, store: store)
+        XCTAssertEqual(try store.messages(inFolder: inboxID).map(\.uid).sorted(), [1, 2, 3])
+    }
+
+    func testReplyJoinsTheConversationOfAMailInAnotherFolder() async throws {
+        let server = FakeServer(account: account); let store = MemoryStore()
+        server.add("Sent Messages", uid: 1, id: "<q@example.com>", subject: "Boat", hoursAgo: 5)
+        server.add("INBOX", uid: 1, id: "<r@example.com>", subject: "Re: Boat", replyTo: "<q@example.com>", hoursAgo: 1)
+        try await Syncer.sync(account: account, transport: server, store: store, folderIDs: [account.id + "|Sent Messages"])
+        try await Syncer.sync(account: account, transport: server, store: store)
+        let inbox = try XCTUnwrap(store.messages(inFolder: account.id + "|INBOX").first)
+        let conversation = try XCTUnwrap(store.conversation(threadID: inbox.threadID))
+        XCTAssertEqual(conversation.messages.count, 2)
+    }
+
+    func testFlagChangesOnTheServerReachTheDeviceCopy() async throws {
+        let server = FakeServer(account: account); let store = MemoryStore()
+        server.add("INBOX", uid: 1, id: "<a@example.com>", read: false)
+        try await Syncer.sync(account: account, transport: server, store: store)
+        server.mails["INBOX"]![0].isRead = true; server.mails["INBOX"]![0].isStarred = true
+        try await Syncer.sync(account: account, transport: server, store: store)
+        let m = try XCTUnwrap(store.messages(inFolder: account.id + "|INBOX").first)
+        XCTAssertTrue(m.isRead); XCTAssertTrue(m.isStarred)
+        XCTAssertFalse(m.threadID.isEmpty)
+    }
+
+    func testMailMovedAwayOnTheServerLeavesTheFolder() async throws {
+        let server = FakeServer(account: account); let store = MemoryStore()
+        server.add("INBOX", uid: 1, id: "<a@example.com>"); server.add("INBOX", uid: 2, id: "<b@example.com>")
+        try await Syncer.sync(account: account, transport: server, store: store)
+        server.mails["INBOX"]!.removeAll { $0.uid == 1 }          // moved elsewhere by another device
+        try await Syncer.sync(account: account, transport: server, store: store)
+        XCTAssertEqual(try store.messages(inFolder: account.id + "|INBOX").map(\.uid), [2])
+    }
+
+    func testReconcileRemovesOnlyWhatIsGone() throws {
+        let store = MemoryStore(); let folder = MailFolder(accountID: account.id, path: "INBOX", role: .inbox)
+        let m = { (uid: UInt32) in MailMessage(accountID: self.account.id, folderPath: "INBOX", uid: uid, messageID: "<\(uid)@example.com>", subject: "S", from: Person(address: "anna@example.com"), date: Date()) }
+        try store.save(messages: [m(1), m(2), m(3)])
+        let removed = try Syncer.reconcile(folder: folder, serverUIDs: [2, 3, 9], store: store)
+        XCTAssertEqual(removed, [account.id + "|INBOX|1"])
+        XCTAssertEqual(try store.messages(inFolder: folder.id).count, 2)
+    }
+
+    func testMoreThanAWindowOfNewMailIsFetchedWhole() async throws {
+        let server = FakeServer(account: account); let store = MemoryStore()
+        server.add("INBOX", uid: 1, id: "<a@example.com>")
+        try await Syncer.sync(account: account, transport: server, store: store)
+        for u in 2...260 { server.add("INBOX", uid: UInt32(u), id: "<m\(u)@example.com>") }
+        try await Syncer.sync(account: account, transport: server, store: store)
+        XCTAssertEqual(try store.messages(inFolder: account.id + "|INBOX").count, 260)
+    }
+
+    func testParentThatArrivesLateJoinsTheReplyAlreadyOnTheDevice() async throws {
+        let server = FakeServer(account: account); let store = MemoryStore()
+        server.add("Archive", uid: 1, id: "<q@example.com>", subject: "Boat", hoursAgo: 5)
+        server.add("INBOX", uid: 1, id: "<r@example.com>", subject: "Re: Boat", replyTo: "<q@example.com>", hoursAgo: 1)
+        try await Syncer.sync(account: account, transport: server, store: store)                                        // inbox first
+        try await Syncer.sync(account: account, transport: server, store: store, folderIDs: [account.id + "|Archive"]) // parent later
+        let reply = try XCTUnwrap(store.messages(inFolder: account.id + "|INBOX").first)
+        XCTAssertEqual(try XCTUnwrap(store.conversation(threadID: reply.threadID)).messages.count, 2)
+    }
+}

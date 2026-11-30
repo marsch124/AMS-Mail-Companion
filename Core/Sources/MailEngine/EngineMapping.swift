@@ -1,0 +1,69 @@
+import Foundation
+import MailCompanionCore
+import SwiftMail
+
+/// SwiftMail's types ⇄ the app's types.
+enum EngineMapping {
+    /// What the mail list needs: envelope, flags, structure (for the paper-clip) — no full headers (References come separately).
+    static let listOptions: FetchMessageInfoOptions = [.envelope, .internalDate, .flags, .bodyStructure]
+
+    static func baseType(_ contentType: String) -> String {
+        contentType.lowercased().components(separatedBy: ";").first?.trimmingCharacters(in: .whitespaces) ?? ""
+    }
+
+    static func person(_ a: EmailAddress) -> Person { Person(name: a.name ?? "", address: a.address) }
+
+    static func message(from info: MessageInfo, accountID: String, folderPath: String) -> MailMessage? {
+        guard let uid = info.uid?.value else { return nil }
+        let id = info.messageId?.description ?? "<no-id-\(uid)@\(abs(folderPath.hashValue))\(accountID.prefix(8)).invalid>"
+        let from = info.fromAddresses.mailboxes.first.map(person) ?? Person(address: "unknown@invalid")
+        let attachment = info.parts.contains { EngineText.isAttachment(contentType: $0.contentType, disposition: $0.disposition, filename: $0.filename, contentID: $0.contentId) }
+        return MailMessage(accountID: accountID, folderPath: folderPath, uid: uid, messageID: id,
+                           inReplyTo: info.inReplyTo?.description, references: (info.references ?? []).map(\.description),
+                           subject: info.subject ?? "", from: from,
+                           to: info.toAddresses.mailboxes.map(person), cc: info.ccAddresses.mailboxes.map(person),
+                           date: info.date ?? info.internalDate ?? Date(),
+                           isRead: info.flags.contains(.seen), isStarred: info.flags.contains(.flagged), isAnswered: info.flags.contains(.answered),
+                           hasAttachment: attachment, preview: "")
+    }
+
+    static func folders(on server: IMAPServer, accountID: String) async throws -> [MailFolder] {
+        let all = try await server.listMailboxes()
+        // Some servers only mark special folders when asked for it; a failure here just means the names decide.
+        let special = (try? await server.listSpecialUseMailboxes()) ?? []
+        var marks: [String: Set<String>] = [:]
+        for m in all + special { marks[m.name, default: []].formUnion(markNames(m.attributes)) }
+        let entries = all.filter { $0.isSelectable }.map { (path: $0.name, delimiter: $0.hierarchyDelimiter ?? "/", special: marks[$0.name] ?? []) }
+        return EngineFolders.folders(accountID: accountID, entries: entries)
+    }
+
+    static func markNames(_ a: Mailbox.Info.Attributes) -> Set<String> {
+        var s = Set<String>()
+        if a.contains(.inbox) { s.insert("inbox") }
+        if a.contains(.sent) { s.insert("sent") }
+        if a.contains(.drafts) { s.insert("drafts") }
+        if a.contains(.trash) { s.insert("trash") }
+        if a.contains(.junk) { s.insert("junk") }
+        if a.contains(.archive) { s.insert("archive") }
+        if a.contains(.all) { s.insert("all") }
+        return s
+    }
+
+    static func senderDomain(_ address: String) -> String { address.components(separatedBy: "@").last.flatMap { $0.isEmpty ? nil : $0 } ?? "localhost" }
+
+    static func email(from mail: OutgoingMail, account: MailAccount, senderName: String?) throws -> Email {
+        func addr(_ p: Person) -> EmailAddress { EmailAddress(name: p.name, address: p.address) }
+        let attachments = try mail.attachmentPaths.map { try Attachment(fileURL: URL(fileURLWithPath: $0)) }
+        var email = Email(sender: EmailAddress(name: senderName, address: account.address),
+                          recipients: mail.to.map(addr), ccRecipients: mail.cc.map(addr), bccRecipients: mail.bcc.map(addr),
+                          subject: mail.subject, textBody: mail.text, attachments: attachments.isEmpty ? nil : attachments)
+        // One Message-ID for the SMTP send AND the Sent copy, so the two are the same mail.
+        email.messageID = MessageID(localPart: UUID().uuidString.lowercased(), domain: senderDomain(account.address))
+        var headers: [String: String] = [:]
+        if let r = mail.inReplyTo, !r.isEmpty { headers["In-Reply-To"] = r }
+        let refs = mail.references + (mail.inReplyTo.map { r in mail.references.contains(r) ? [] : [r] } ?? [])
+        if !refs.isEmpty { headers["References"] = refs.joined(separator: " ") }
+        email.additionalHeaders = headers.isEmpty ? nil : headers
+        return email
+    }
+}
