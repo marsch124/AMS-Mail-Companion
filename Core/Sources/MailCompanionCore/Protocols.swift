@@ -14,6 +14,12 @@ public protocol MailTransport: Sendable {
     func send(_ mail: OutgoingMail, from account: MailAccount) async throws
     func saveDraft(_ mail: OutgoingMail, from account: MailAccount) async throws
     func attachmentData(_ attachment: MailAttachment, of message: MailMessage) async throws -> Data
+    /// The server's UIDVALIDITY of a folder (nil = this transport cannot say). When it changes, the uids remembered mean nothing.
+    func uidValidity(of folder: MailFolder) async throws -> UInt32?
+}
+
+public extension MailTransport {
+    func uidValidity(of folder: MailFolder) async throws -> UInt32? { nil }
 }
 
 /// The copy of the mail on this device, and the search over it. `MemoryStore` and `SQLiteStore` both fit.
@@ -31,4 +37,12 @@ public protocol MailStoring: AnyObject, Sendable {
     func search(_ query: SearchQuery, limit: Int) throws -> [MailMessage] // newest first, never ranked
     /// The date of the oldest mail on this device — "searched back to March 2019".
     func oldestDate() throws -> Date?
+    /// The UIDVALIDITY remembered for a folder (nil = none yet).
+    func uidValidity(forFolder folderID: String) throws -> UInt32?
+    func setUIDValidity(_ value: UInt32, forFolder folderID: String) throws
+}
+
+public extension MailStoring {
+    func uidValidity(forFolder folderID: String) throws -> UInt32? { nil }
+    func setUIDValidity(_ value: UInt32, forFolder folderID: String) throws {}
 }

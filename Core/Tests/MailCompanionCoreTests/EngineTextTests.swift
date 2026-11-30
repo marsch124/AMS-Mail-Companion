@@ -35,4 +35,31 @@ final class EngineTextTests: XCTestCase {
             (path: "Sent", delimiter: "/", special: []), (path: "Sent Items", delimiter: "/", special: ["sent"]), (path: "Trash", delimiter: "/", special: [])])
         XCTAssertEqual(f.map(\.role), [.other, .sent, .trash])
     }
+
+    func testUnsubscribeHeadersAreUnfoldedAndOptional() {
+        let h = ["list-unsubscribe": "<https://news.example.com/u?id=1>,\r\n <mailto:off@news.example.com>", "List-Unsubscribe-Post": "List-Unsubscribe=One-Click"]
+        let r = EngineHeaders.unsubscribe(from: h)
+        XCTAssertEqual(r.value, "<https://news.example.com/u?id=1>, <mailto:off@news.example.com>")
+        XCTAssertEqual(r.oneClick, true)
+        let none = EngineHeaders.unsubscribe(from: ["subject": "x"])
+        XCTAssertNil(none.value); XCTAssertNil(none.oneClick)
+        XCTAssertNil(EngineHeaders.unsubscribe(from: ["list-unsubscribe": "  "]).value)
+        XCTAssertNil(EngineHeaders.unsubscribe(from: ["list-unsubscribe": "<mailto:a@b.example>", "list-unsubscribe-post": "something else"]).oneClick)
+    }
+
+    func testFromLine() {
+        XCTAssertEqual(EngineHeaders.fromLine(personName: "Anna Berg", address: "anna@example.com"), "Anna Berg <anna@example.com>")
+        XCTAssertEqual(EngineHeaders.fromLine(personName: "  ", address: "anna@example.com"), "anna@example.com")
+        XCTAssertEqual(EngineHeaders.fromLine(personName: nil, address: "anna@example.com"), "anna@example.com")
+        XCTAssertEqual(EngineHeaders.fromLine(personName: "Berg, Anna", address: "anna@example.com"), "\"Berg, Anna\" <anna@example.com>")
+        XCTAssertEqual(EngineHeaders.senderName(personName: "Anna\r\nBcc: x@example.com"), "Anna  Bcc: x@example.com") // never a second header line
+    }
+
+    func testConnectionSecurityFromThePort() {
+        XCTAssertEqual(ConnectionSecurity.forPort(993, implicitTLSPort: 993), .tlsFromStart)
+        XCTAssertEqual(ConnectionSecurity.forPort(143, implicitTLSPort: 993), .upgradeRequired)
+        XCTAssertEqual(ConnectionSecurity.forPort(587, implicitTLSPort: 465), .upgradeRequired)
+        XCTAssertEqual(ConnectionSecurity.forPort(465, implicitTLSPort: 465), .tlsFromStart)
+        XCTAssertTrue(ConnectionSecurity.isLoopback(host: "127.0.0.1")); XCTAssertFalse(ConnectionSecurity.isLoopback(host: "imap.mail.me.com"))
+    }
 }

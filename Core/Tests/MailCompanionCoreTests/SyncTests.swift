@@ -106,4 +106,54 @@ final class SyncTests: XCTestCase {
         let reply = try XCTUnwrap(store.messages(inFolder: account.id + "|INBOX").first)
         XCTAssertEqual(try XCTUnwrap(store.conversation(threadID: reply.threadID)).messages.count, 2)
     }
+
+    func testUIDValidityChangeDropsThatFoldersMailAndLoadsItAfresh() async throws {
+        let server = ValidityServer(account: account)
+        server.add("INBOX", uid: 1, id: "<a@example.com>"); server.add("INBOX", uid: 2, id: "<b@example.com>")
+        server.add("Archive", uid: 1, id: "<c@example.com>")
+        server.validity = ["INBOX": 100, "Archive": 5]
+        let store = MemoryStore()
+        let both = [account.id + "|INBOX", account.id + "|Archive"]
+        try await Syncer.sync(account: account, transport: server, store: store, folderIDs: both)
+        XCTAssertEqual(try store.messages(inFolder: account.id + "|INBOX").count, 2)
+        XCTAssertEqual(try store.uidValidity(forFolder: account.id + "|INBOX"), 100)
+        // The server rebuilt INBOX: other validity, other mails with the same low uids. Archive is unchanged.
+        server.mails["INBOX"] = []; server.add("INBOX", uid: 1, id: "<new@example.com>", subject: "After the rebuild")
+        server.validity["INBOX"] = 101
+        try await Syncer.sync(account: account, transport: server, store: store, folderIDs: both)
+        XCTAssertEqual(try store.messages(inFolder: account.id + "|INBOX").map(\.subject), ["After the rebuild"])
+        XCTAssertEqual(try store.messages(inFolder: account.id + "|Archive").count, 1)
+        XCTAssertEqual(try store.uidValidity(forFolder: account.id + "|INBOX"), 101)
+        XCTAssertEqual(server.moved, 0)   // nothing was changed on the server
+    }
+
+    func testSameUIDValidityKeepsEverything() async throws {
+        let server = ValidityServer(account: account); server.validity = ["INBOX": 100]
+        server.add("INBOX", uid: 1, id: "<a@example.com>")
+        let store = MemoryStore()
+        try await Syncer.sync(account: account, transport: server, store: store)
+        try await Syncer.sync(account: account, transport: server, store: store)
+        XCTAssertEqual(try store.messages(inFolder: account.id + "|INBOX").count, 1)
+    }
+}
+
+/// A fake server that also tells each folder's UIDVALIDITY.
+final class ValidityServer: MailTransport, MailUIDListing, @unchecked Sendable {
+    let inner: FakeServer
+    var validity: [String: UInt32] = [:]
+    var moved = 0
+    var mails: [String: [MailMessage]] { get { inner.mails } set { inner.mails = newValue } }
+    init(account: MailAccount) { inner = FakeServer(account: account) }
+    func add(_ folder: String, uid: UInt32, id: String, subject: String = "Hello") { inner.add(folder, uid: uid, id: id, subject: subject) }
+    func uidValidity(of folder: MailFolder) async throws -> UInt32? { validity[folder.path] }
+    func folders() async throws -> [MailFolder] { try await inner.folders() }
+    func summaries(in folder: MailFolder, afterUID: UInt32?, limit: Int) async throws -> [MailMessage] { try await inner.summaries(in: folder, afterUID: afterUID, limit: limit) }
+    func uids(in folder: MailFolder) async throws -> [UInt32] { try await inner.uids(in: folder) }
+    func body(of message: MailMessage) async throws -> MailBody { MailBody(text: "") }
+    func move(_ messages: [MailMessage], to folder: MailFolder) async throws { moved += 1 }
+    func setRead(_ read: Bool, _ messages: [MailMessage]) async throws { moved += 1 }
+    func setStarred(_ starred: Bool, _ messages: [MailMessage]) async throws { moved += 1 }
+    func send(_ mail: OutgoingMail, from account: MailAccount) async throws { moved += 1 }
+    func saveDraft(_ mail: OutgoingMail, from account: MailAccount) async throws { moved += 1 }
+    func attachmentData(_ attachment: MailAttachment, of message: MailMessage) async throws -> Data { Data() }
 }

@@ -27,6 +27,15 @@ public enum Syncer {
             stored = all; return all
         }
         for folder in wanted {
+            // UIDVALIDITY changed on the server: the uids we remember mean nothing. Drop this folder's mails from the device copy
+            // (the server is never touched) and load the folder afresh. First time we see a value, we only remember it.
+            if let now = try await transport.uidValidity(of: folder) {
+                if let before = try store.uidValidity(forFolder: folder.id), before != now {
+                    try store.remove(messageIDs: try store.messages(inFolder: folder.id).map(\.id))
+                    stored = nil
+                }
+                try store.setUIDValidity(now, forFolder: folder.id)
+            }
             let top = try store.highestUID(inFolder: folder.id)
             // The newest window: it carries the new mails (when fewer than a window are new) and the current flags.
             let recent = try await transport.summaries(in: folder, afterUID: nil, limit: max(firstLoad, recentWindow))
@@ -48,8 +57,12 @@ public enum Syncer {
                 toSave += try joinOlderConversations(assigned, stored: try storedMessages())
             }
             for m in byUID.values {
-                guard let old = stored[m.uid], old.isRead != m.isRead || old.isStarred != m.isStarred || old.isAnswered != m.isAnswered else { continue }
-                var u = old; u.isRead = m.isRead; u.isStarred = m.isStarred; u.isAnswered = m.isAnswered; toSave.append(u)
+                // Also fills in the unsubscribe headers of mails kept by 0.1 (it did not read them).
+                guard let old = stored[m.uid], old.isRead != m.isRead || old.isStarred != m.isStarred || old.isAnswered != m.isAnswered
+                        || (old.unsubscribe == nil && m.unsubscribe != nil) else { continue }
+                var u = old; u.isRead = m.isRead; u.isStarred = m.isStarred; u.isAnswered = m.isAnswered
+                if old.unsubscribe == nil { u.unsubscribe = m.unsubscribe; u.unsubscribeOneClick = m.unsubscribeOneClick }
+                toSave.append(u)
             }
             if !toSave.isEmpty { try store.save(messages: toSave) }
             // Asked AFTER the summaries, so a mail that arrives in between is never taken for a removed one.

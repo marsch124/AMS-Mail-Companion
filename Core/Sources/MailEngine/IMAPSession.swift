@@ -47,7 +47,7 @@ actor IMAPSession {
         if let s = server, await s.isConnected { return s }
         await drop()
         guard let pw = password(), !pw.isEmpty else { throw MailProblem.wrongPassword(service: account.name) }
-        let security = options.imapSecurity ?? (account.imapPort == 993 ? .implicitTLS : .startTLS)
+        let security = IMAPTransport.security(options.imapSecurity, port: account.imapPort, implicitTLSPort: 993, host: account.imapHost)
         let s = IMAPServer(host: account.imapHost, port: account.imapPort, transportSecurity: security,
                            certificateVerificationPolicy: options.trustAnyCertificate ? .noVerification : .fullVerification,
                            responseBufferLimit: 8 * 1024 * 1024)

@@ -206,4 +206,44 @@ final class StoreTests: XCTestCase {
         }
         XCTAssertEqual(try s.stats().messages, 400)
     }
+
+    func testUnsubscribeFieldsAndUIDValidityKept() throws {
+        for s in [try SQLiteStore.inMemory() as MailStoring, MemoryStore()] {
+            var m = mail(1, subject: "News", daysAgo: 1)
+            m.unsubscribe = "<https://news.example.com/u>"; m.unsubscribeOneClick = true
+            try s.save(messages: [m, mail(2, subject: "Plain", daysAgo: 2)])
+            let got = try s.messages(inFolder: acc + "|INBOX")
+            XCTAssertEqual(got.first { $0.uid == 1 }?.unsubscribe, "<https://news.example.com/u>")
+            XCTAssertEqual(got.first { $0.uid == 1 }?.unsubscribeOneClick, true)
+            XCTAssertNil(got.first { $0.uid == 2 }?.unsubscribe); XCTAssertNil(got.first { $0.uid == 2 }?.unsubscribeOneClick)
+            XCTAssertNil(try s.uidValidity(forFolder: "f"))
+            try s.setUIDValidity(7, forFolder: "f"); try s.setUIDValidity(9, forFolder: "f")
+            XCTAssertEqual(try s.uidValidity(forFolder: "f"), 9)
+        }
+    }
+
+    /// A file made by 0.1 (only the first migration, with a mail in it) opens, keeps its mail, and gets the new columns.
+    func testDatabaseFromVersion01OpensAndKeepsItsMail() throws {
+        let path = NSTemporaryDirectory() + "mc-v01-\(UUID().uuidString).sqlite"
+        defer { try? FileManager.default.removeItem(atPath: path) }
+        do {
+            let s = try SQLiteStore(path: path); try s.save(messages: [mail(1, subject: "Old mail", daysAgo: 3)])
+        }
+        // Make the file look like 0.1: remove the 0.2 columns' bookkeeping by rebuilding the table without them.
+        let q = try DatabaseQueue(path: path)
+        try q.write { db in
+            try db.execute(sql: "DROP TABLE folder_state")
+            try db.execute(sql: "ALTER TABLE messages DROP COLUMN unsubscribe")
+            try db.execute(sql: "ALTER TABLE messages DROP COLUMN unsubscribeOneClick")
+            try db.execute(sql: "DELETE FROM grdb_migrations WHERE identifier = 'v2-unsubscribe-uidvalidity'")
+        }
+        try q.close()
+        let s = try SQLiteStore(path: path)               // runs the new step on the old file
+        XCTAssertEqual(try s.messages(inFolder: acc + "|INBOX").map(\.subject), ["Old mail"])
+        XCTAssertNil(try s.messages(inFolder: acc + "|INBOX").first?.unsubscribe)
+        var m = mail(2, subject: "New", daysAgo: 1); m.unsubscribe = "<mailto:x@example.com>"
+        try s.save(messages: [m])
+        XCTAssertEqual(try s.stats().messages, 2)
+        _ = try SQLiteStore(path: path)                   // a second open runs nothing again
+    }
 }

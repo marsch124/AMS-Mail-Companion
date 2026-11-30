@@ -7,6 +7,9 @@ enum EngineMapping {
     /// What the mail list needs: envelope, flags, structure (for the paper-clip) — no full headers (References come separately).
     static let listOptions: FetchMessageInfoOptions = [.envelope, .internalDate, .flags, .bodyStructure]
 
+    /// The extra header fields asked for with each summary: References for threading, the two unsubscribe headers.
+    static let listHeaderFields = ["References", "List-Unsubscribe", "List-Unsubscribe-Post"]
+
     static func baseType(_ contentType: String) -> String {
         contentType.lowercased().components(separatedBy: ";").first?.trimmingCharacters(in: .whitespaces) ?? ""
     }
@@ -17,6 +20,8 @@ enum EngineMapping {
         guard let uid = info.uid?.value else { return nil }
         let id = info.messageId?.description ?? "<no-id-\(uid)@\(abs(folderPath.hashValue))\(accountID.prefix(8)).invalid>"
         let from = info.fromAddresses.mailboxes.first.map(person) ?? Person(address: "unknown@invalid")
+        // SwiftMail hands over the extra header fields it was asked for (lower-case names).
+        let unsub = EngineHeaders.unsubscribe(from: info.additionalFields ?? [:])
         let attachment = info.parts.contains { EngineText.isAttachment(contentType: $0.contentType, disposition: $0.disposition, filename: $0.filename, contentID: $0.contentId) }
         return MailMessage(accountID: accountID, folderPath: folderPath, uid: uid, messageID: id,
                            inReplyTo: info.inReplyTo?.description, references: (info.references ?? []).map(\.description),
@@ -24,7 +29,8 @@ enum EngineMapping {
                            to: info.toAddresses.mailboxes.map(person), cc: info.ccAddresses.mailboxes.map(person),
                            date: info.date ?? info.internalDate ?? Date(),
                            isRead: info.flags.contains(.seen), isStarred: info.flags.contains(.flagged), isAnswered: info.flags.contains(.answered),
-                           hasAttachment: attachment, preview: "")
+                           hasAttachment: attachment, preview: "",
+                           unsubscribe: unsub.value, unsubscribeOneClick: unsub.oneClick)
     }
 
     static func folders(on server: IMAPServer, accountID: String) async throws -> [MailFolder] {
@@ -54,7 +60,7 @@ enum EngineMapping {
     static func email(from mail: OutgoingMail, account: MailAccount, senderName: String?) throws -> Email {
         func addr(_ p: Person) -> EmailAddress { EmailAddress(name: p.name, address: p.address) }
         let attachments = try mail.attachmentPaths.map { try Attachment(fileURL: URL(fileURLWithPath: $0)) }
-        var email = Email(sender: EmailAddress(name: senderName, address: account.address),
+        var email = Email(sender: EmailAddress(name: EngineHeaders.senderName(personName: account.personName) ?? senderName, address: account.address),
                           recipients: mail.to.map(addr), ccRecipients: mail.cc.map(addr), bccRecipients: mail.bcc.map(addr),
                           subject: mail.subject, textBody: mail.text, attachments: attachments.isEmpty ? nil : attachments)
         // One Message-ID for the SMTP send AND the Sent copy, so the two are the same mail.
