@@ -19,8 +19,10 @@ struct MoveBox: View {
         }
     }
     private var hits: [FolderMatcher.Hit] {
-        // MAIN: suggested = SenderSuggestions… (the sender's usual folders) — [] until it exists
-        FolderMatcher.hits(for: typed, in: folders, recent: model.settings.recentFolderIDs, suggested: [])
+        // Moving: the folders where this sender's mail usually goes come first, as "Suggested".
+        let sender = purpose == .move ? model.selectedConversation?.messages.last(where: { m in !model.accounts.contains { $0.address.caseInsensitiveCompare(m.from.address) == .orderedSame } })?.from : nil
+        let suggested = sender.map { SenderSuggestions.folderIDs(for: $0, in: model.store) } ?? []
+        return FolderMatcher.hits(for: typed, in: folders, recent: model.settings.recentFolderIDs, suggested: suggested)
     }
     private var ordered: [FolderMatcher.Hit] { hits.filter(\.isSuggested) + hits.filter { !$0.isSuggested } }
     private var chosen: FolderMatcher.Hit? { ordered.indices.contains(highlight) ? ordered[highlight] : nil }

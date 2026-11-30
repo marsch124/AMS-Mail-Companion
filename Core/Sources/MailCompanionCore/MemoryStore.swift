@@ -29,7 +29,13 @@ public final class MemoryStore: MailStoring, @unchecked Sendable {
     public func body(for messageID: String) throws -> MailBody? { locked { bodies[messageID] } }
     public func search(_ query: SearchQuery, limit: Int) throws -> [MailMessage] {
         locked {
-            let words = query.words.lowercased().split(separator: " ").map(String.init)
+            var words: [String] = []; var inQuote = false; var current = ""
+            for ch in query.words.lowercased() {
+                if ch == "\"" { inQuote.toggle(); if !inQuote, !current.isEmpty { words.append(current); current = "" } }
+                else if ch == " " && !inQuote { if !current.isEmpty { words.append(current); current = "" } }
+                else { current.append(ch) }
+            }
+            if !current.isEmpty { words.append(current) }
             return Array(all.values.filter { m in
                 let hay = (m.subject + " " + m.from.name + " " + m.from.address + " " + m.preview + " " + (bodies[m.id]?.text ?? "")).lowercased()
                 return words.allSatisfy { hay.contains($0) }
