@@ -11,7 +11,14 @@ struct MoveBox: View {
     init(purpose: Purpose, startTyped: String = "") { self.purpose = purpose; _typed = State(initialValue: startTyped) }
     @State private var highlight = 0
     @State private var everyone = false
+    @State private var bySubject = false
+    @State private var subjectWords = ""
+    @State private var pool: [MailFolder] = []
+    @State private var ordered: [FolderMatcher.Hit] = []      // computed once per change of the letters, at most 60
+    @State private var suggested: [String] = []
     @FocusState private var focused: Bool
+
+    private static let rowLimit = 60
 
     private var folders: [MailFolder] {
         switch purpose {
@@ -24,25 +31,37 @@ struct MoveBox: View {
             return model.folders.filter { $0.accountID == first?.accountID && $0.id != first?.folderID }
         }
     }
-    private var hits: [FolderMatcher.Hit] {
-        // Moving: the folders where this sender's mail usually goes come first, as "Suggested".
-        let sender = purpose == .move ? model.selectedConversation?.messages.last(where: { m in !model.accounts.contains { $0.address.caseInsensitiveCompare(m.from.address) == .orderedSame } })?.from : nil
-        let suggested = sender.map { SenderSuggestions.folderIDs(for: $0, in: model.store) } ?? []
-        return FolderMatcher.hits(for: typed, in: folders, recent: model.settings.recentFolderIDs, suggested: suggested)
+
+    /// Once per change of the typed letters (and once on appear): never inside body.
+    private func refresh() {
+        let recent = model.settings.recentFolderIDs
+        let all = FolderMatcher.hits(for: typed, in: pool, recent: recent, suggested: suggested)
+        // Nothing typed: only the recent folders (and, for a move, the suggested ones) — never all of them.
+        let shown = typed.trimmingCharacters(in: .whitespaces).isEmpty ? all.filter { $0.isSuggested || recent.contains($0.folder.id) } : all
+        ordered = Array(shown.prefix(Self.rowLimit))
+        highlight = 0
     }
-    private var ordered: [FolderMatcher.Hit] { hits.filter(\.isSuggested) + hits.filter { !$0.isSuggested } }
+    private func start() {
+        pool = folders
+        // Moving: the folders where this sender's mail usually goes come first, as "Suggested" (one database question, once).
+        let sender = purpose == .move ? model.selectedConversation?.messages.last(where: { m in !model.accounts.contains { $0.address.caseInsensitiveCompare(m.from.address) == .orderedSame } })?.from : nil
+        suggested = sender.map { SenderSuggestions.folderIDs(for: $0, in: model.store) } ?? []
+        if purpose == .rule, subjectWords.isEmpty { subjectWords = FilingRules.cleanSubject(model.filingSource?.subject ?? "") }
+        refresh()
+    }
     private var chosen: FolderMatcher.Hit? { ordered.indices.contains(highlight) ? ordered[highlight] : nil }
+    private var subjectRefused: String? { purpose == .rule && bySubject ? FilingRules.subjectRefusal(subjectWords) : nil }
     private var verb: String { purpose == .move ? "Move to" : purpose == .rule ? "Always file in" : "Go to" }
     private var title: String {
         switch purpose {
         case .move: "Move to"
         case .goTo: "Go to folder"
-        case .rule: "Always file \(model.filingSource?.from.display ?? "this sender") in"
+        case .rule: bySubject ? "Always file mail with this subject in" : "Always file \(model.filingSource?.from.display ?? "this sender") in"
         }
     }
     /// The domain checkbox: hidden when a rule for a whole domain is refused (shared mail providers, your own).
     private var domain: String? {
-        guard purpose == .rule, let a = model.filingSource?.from.address.lowercased(), let at = a.lastIndex(of: "@") else { return nil }
+        guard purpose == .rule, !bySubject, let a = model.filingSource?.from.address.lowercased(), let at = a.lastIndex(of: "@") else { return nil }
         let d = String(a[a.index(after: at)...])
         return FilingRules.refusal(of: "@" + d, own: model.accounts.flatMap { [$0.address, $0.username] }) == nil ? d : nil
     }
@@ -50,8 +69,17 @@ struct MoveBox: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text(title).font(.title3.bold()).foregroundStyle(Theme.folders).accessibilityIdentifier("move-title")
-            if purpose == .rule, let a = model.filingSource?.from.address {
-                Text("From now on, mail from \(a) goes there by itself each time this app checks for mail. It stays marked as not read.")
+            if purpose == .rule {
+                Picker("", selection: $bySubject) {
+                    Text("From \(model.filingSource?.from.display ?? "this sender")").tag(false)
+                    Text("Subject has the words:").tag(true)
+                }.pickerStyle(.radioGroup).labelsHidden().accessibilityIdentifier("file-kind")
+                if bySubject {
+                    TextField("Words of the subject", text: $subjectWords).textFieldStyle(.roundedBorder).accessibilityIdentifier("file-subject-words")
+                    if let no = subjectRefused { Text(no).font(.caption).foregroundStyle(Theme.folders).accessibilityIdentifier("file-subject-refused") }
+                }
+                Text(bySubject ? "From now on, mail from anyone with these words in the subject goes there by itself each time this app checks for mail. It stays marked as not read."
+                               : "From now on, mail from \(model.filingSource?.from.address ?? "this sender") goes there by itself each time this app checks for mail. It stays marked as not read.")
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("file-always-note")
             }
@@ -60,14 +88,18 @@ struct MoveBox: View {
                 .onSubmit(take)
                 .onKeyPress(.downArrow) { highlight = min(highlight + 1, max(0, ordered.count - 1)); return .handled }
                 .onKeyPress(.upArrow) { highlight = max(highlight - 1, 0); return .handled }
-                .onChange(of: typed) { highlight = 0 }
+                .onChange(of: typed) { refresh() }
             ScrollViewReader { proxy in
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        let suggested = hits.filter(\.isSuggested), rest = hits.filter { !$0.isSuggested }
-                        if !suggested.isEmpty { section("Suggested", suggested, offset: 0) }
-                        if !rest.isEmpty { section("Matching", rest, offset: suggested.count) }
-                        if hits.isEmpty { Text("No folder matches").font(.callout).foregroundStyle(.secondary).padding(4) }
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        let sug = ordered.filter(\.isSuggested), rest = ordered.filter { !$0.isSuggested }
+                        if !sug.isEmpty { section("Suggested", sug, offset: 0) }
+                        if !rest.isEmpty { section(typed.trimmingCharacters(in: .whitespaces).isEmpty ? "Recent" : "Matching", rest, offset: sug.count) }
+                        if ordered.isEmpty && !typed.isEmpty { Text("No folder matches").font(.callout).foregroundStyle(.secondary).padding(4) }
+                        if typed.trimmingCharacters(in: .whitespaces).isEmpty {
+                            Text("Type letters to find any of your \(pool.count.formatted()) folders").font(.callout).foregroundStyle(.secondary).padding(4)
+                                .accessibilityIdentifier("move-type-hint")
+                        }
                     }.frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .onChange(of: highlight) { proxy.scrollTo(highlight) }
@@ -81,11 +113,12 @@ struct MoveBox: View {
                 Spacer()
                 Button { take() } label: { Text(chosen.map { "\(verb) \($0.folder.name)" } ?? verb) }
                     .buttonStyle(.borderedProminent).tint(Theme.folders).keyboardShortcut(.defaultAction)
-                    .disabled(chosen == nil).accessibilityIdentifier("move-confirm")
+                    .disabled(chosen == nil || subjectRefused != nil || (purpose == .rule && bySubject && subjectWords.trimmingCharacters(in: .whitespaces).isEmpty))
+                    .accessibilityIdentifier("move-confirm")
             }
         }
         .padding(12).frame(width: 380)
-        .onAppear { focused = true }
+        .onAppear { focused = true; start() }
     }
 
     private func section(_ title: String, _ list: [FolderMatcher.Hit], offset: Int) -> some View {
@@ -115,17 +148,17 @@ struct MoveBox: View {
         }
         return a
     }
-    // A tiny local helper; main may swap it for FolderMatcher.pathLabel.
-    private func path(_ f: MailFolder) -> String {
-        ([model.account(f.accountID)?.name ?? ""] + f.parents).filter { !$0.isEmpty }.joined(separator: " · ")
-    }
+    /// The whole path, the folder itself last: "iCloud · 03 Home · 02 IT · SW".
+    private func path(_ f: MailFolder) -> String { FolderMatcher.fullPathLabel(f, accountName: model.account(f.accountID)?.name ?? "") }
 
     private func take() {
         guard let h = chosen else { return }
         switch purpose {
         case .move: model.move(model.actionMessages, to: h.folder)
         case .goTo: model.select(folderID: h.folder.id)
-        case .rule: if let m = model.filingSource { model.makeFilingRule(for: m, in: h.folder, wholeDomain: everyone && domain != nil) }
+        case .rule:
+            if bySubject { model.makeSubjectRule(words: subjectWords, in: h.folder) }
+            else if let m = model.filingSource { model.makeFilingRule(for: m, in: h.folder, wholeDomain: everyone && domain != nil) }
         }
         model.sheet = nil
     }

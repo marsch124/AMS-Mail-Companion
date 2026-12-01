@@ -32,6 +32,7 @@ struct ListColumn: View {
     @FocusState private var searchFocus: Bool
     @State private var fromOpen = false
     @State private var fromText = ""
+    @State private var folderOpen = false
 
     private var words: [String] { model.searchText.split(separator: " ").map(String.init).filter { !$0.contains(":") } }
 
@@ -52,23 +53,29 @@ struct ListColumn: View {
                 .padding(6).background(RoundedRectangle(cornerRadius: 6).fill(Theme.search.opacity(0.14)))
                 // A whole sentence typed: its own line under the field, so the sentence itself stays readable.
                 if model.canUnderstandSearch {
-                    HStack(spacing: 6) {
+                    VStack(alignment: .leading, spacing: 3) {
                         Button { model.understandSearch() } label: {
                             HStack(spacing: 4) {
-                                Image(systemName: "text.magnifyingglass"); Text("Understand")
+                                Image(systemName: "text.magnifyingglass"); Text("Read my sentence")
                                 Text("↩").font(.caption.monospaced())
                                     .padding(.horizontal, 4).padding(.vertical, 1)
                                     .overlay(RoundedRectangle(cornerRadius: 4).stroke(.white.opacity(0.6)))
                             }
                         }
                         .buttonStyle(.borderedProminent).controlSize(.small).tint(Theme.search)
-                        .help("Reads your sentence and turns it into filters — on this Mac only")
+                        .help("Picks out who, when and which words from your sentence — on this Mac only")
                         .accessibilityIdentifier("sentence-understand")
-                        Text("turns your sentence into filters, on this Mac only").font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                        Text("Press ↩ and I pick out who, when and which words from your sentence — like “the invoice from Anna last spring”.")
+                            .font(.caption).foregroundStyle(.secondary).lineLimit(3).fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("sentence-explain")
                     }
                 }
                 if model.isSearching && model.personFilter == nil { filters }
-                if let line = model.sentenceLine { sentenceRow(line) }
+                if let line = model.sentenceLine {
+                    sentenceRow(line)
+                    sentenceBack()
+                    Text("Searches the sentence word by word, without the filters").font(.caption).foregroundStyle(.secondary)
+                }
                 if let p = model.personFilter {
                     HStack {
                         Text("Everything with \(p.display)").font(.callout.bold()).foregroundStyle(Theme.list)
@@ -107,19 +114,24 @@ struct ListColumn: View {
         }
     }
 
-    /// "Understood: …" under the filter buttons, with the way back.
+    /// "Looking for: …" under the filter buttons, with the way back.
     private func sentenceRow(_ line: String) -> some View {
         HStack(spacing: 6) {
-            (Text("Understood:").bold().foregroundStyle(Theme.search) + Text(line.replacingOccurrences(of: "Understood:", with: "")))
+            (Text("Looking for:").bold().foregroundStyle(Theme.search)
+                + Text(line.replacingOccurrences(of: "Looking for:", with: "").replacingOccurrences(of: "Understood:", with: "")))
                 .font(.callout).accessibilityIdentifier("sentence-line")
             if model.sentenceBusy {
                 ProgressView().controlSize(.small)
                 Text("reading…").font(.caption).foregroundStyle(.secondary).accessibilityIdentifier("sentence-busy")
             }
-            Spacer(minLength: 2)
-            Button("Back to my words") { model.forgetSentence() }
-                .controlSize(.small).tint(Theme.search).accessibilityIdentifier("sentence-back")
+            Spacer(minLength: 0)
         }
+    }
+
+    private func sentenceBack() -> some View {
+        Button("Search my exact words instead") { model.forgetSentence() }
+            .controlSize(.small).tint(Theme.search).help("Searches the sentence word by word, without the filters")
+            .accessibilityIdentifier("sentence-back")
     }
 
     private var resultsLine: String {
@@ -130,7 +142,7 @@ struct ListColumn: View {
     }
 
     private var filters: some View {
-        HStack(spacing: 4) {
+        FlowLayout(spacing: 4) {
             Button(model.searchFilters.from.map { "From: \($0)" } ?? "From…") { fromText = model.searchFilters.from ?? ""; fromOpen = true }
                 .popover(isPresented: $fromOpen) {
                     TextField("Name or address", text: $fromText).textFieldStyle(.roundedBorder).frame(width: 200).padding(8)
@@ -142,10 +154,28 @@ struct ListColumn: View {
             }.fixedSize().accessibilityIdentifier("filter-date")
             Toggle("Has file", isOn: Binding(get: { model.searchFilters.hasAttachment }, set: { model.searchFilters.hasAttachment = $0; model.reload() }))
                 .toggleStyle(.button).accessibilityIdentifier("filter-has-file")
-            Toggle("This folder", isOn: Binding(get: { model.searchFilters.folderID != nil },
-                                                set: { model.searchFilters.folderID = $0 ? model.selectedFolderID : nil; model.reload() }))
-                .toggleStyle(.button).accessibilityIdentifier("filter-this-folder")
+            Menu(model.searchFilters.accountID.flatMap { model.account($0)?.name } ?? "All accounts") {
+                Button { setAccount(nil) } label: { Text("All accounts") }
+                ForEach(model.accounts) { a in Button { setAccount(a.id) } label: { Text(a.name) } }
+            }.fixedSize().help("Search one mail service only").accessibilityIdentifier("filter-account")
+            Button(folderTitle) { folderOpen = true }
+                .popover(isPresented: $folderOpen) { SearchFolderPicker(done: { folderOpen = false }) }
+                .help("Search one folder only").accessibilityIdentifier("filter-folder")
         }.controlSize(.small).tint(Theme.search)
+    }
+
+    private var folderTitle: String {
+        guard let id = model.searchFilters.folderID else { return "In folder…" }
+        return "In: " + (model.folders.first { $0.id == id }?.name ?? "folder")
+    }
+
+    private func setAccount(_ id: String?) {
+        var f = model.searchFilters
+        f.accountID = id
+        // A folder of the other account no longer fits.
+        if let fid = f.folderID, let id, model.folders.first(where: { $0.id == fid })?.accountID != id { f.folderID = nil }
+        model.searchFilters = f
+        model.reload()      // AppModel.reload() must pass accountID on to the store (see "Needs on main")
     }
 
     private func dateItem(_ title: String, _ unit: Calendar.Component? = nil, _ n: Int = 0) -> some View {
@@ -189,5 +219,74 @@ private struct ConversationRow: View {
                 }
             }
         }.padding(.vertical, 1)
+    }
+}
+
+/// Small popover: type letters of a folder, the best 8 come up, one click picks it. Never lists all folders.
+struct SearchFolderPicker: View {
+    @Environment(AppModel.self) private var model
+    let done: () -> Void
+    @State private var typed = ""
+    @State private var hits: [FolderMatcher.Hit] = []
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            TextField("Type letters of a folder", text: $typed).textFieldStyle(.roundedBorder).focused($focused)
+                .accessibilityIdentifier("filter-folder-field")
+                .onSubmit { if let h = hits.first { pick(h.folder.id) } }
+            Button { pick(nil) } label: {
+                HStack { Image(systemName: model.searchFilters.folderID == nil ? "checkmark" : "circle.dashed").frame(width: 14); Text("Any folder"); Spacer() }
+                    .contentShape(Rectangle())
+            }.buttonStyle(.plain).accessibilityIdentifier("filter-folder-any")
+            ForEach(hits) { h in
+                Button { pick(h.folder.id) } label: {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(h.folder.name).font(.body)
+                        Text(FolderMatcher.fullPathLabel(h.folder, accountName: model.account(h.folder.accountID)?.name ?? ""))
+                            .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    }.frame(maxWidth: .infinity, alignment: .leading).contentShape(Rectangle())
+                }.buttonStyle(.plain).accessibilityIdentifier("filter-folder-hit-\(h.folder.name)")
+            }
+            if hits.isEmpty && !typed.isEmpty { Text("No folder matches").font(.caption).foregroundStyle(.secondary) }
+            if typed.isEmpty { Text("Showing your recent folders — type letters to find any other").font(.caption).foregroundStyle(.secondary) }
+        }
+        .padding(8).frame(width: 280)
+        .onAppear { focused = true; refresh() }
+        .onChange(of: typed) { refresh() }
+    }
+
+    private func refresh() {
+        let pool = model.folders.filter { f in model.searchFilters.accountID.map { f.accountID == $0 } ?? true }
+        let recent = model.settings.recentFolderIDs
+        let all = FolderMatcher.hits(for: typed, in: pool, recent: recent)
+        hits = Array((typed.isEmpty ? all.filter { recent.contains($0.folder.id) } : all).prefix(8))
+    }
+
+    private func pick(_ id: String?) {
+        model.searchFilters.folderID = id
+        model.reload()
+        done()
+    }
+}
+
+/// Lays the filter buttons in a row and wraps onto the next line when the column is too narrow.
+struct FlowLayout: Layout {
+    var spacing: CGFloat = 4
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        arrange(proposal.width ?? .infinity, subviews).size
+    }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let r = arrange(bounds.width, subviews)
+        for (i, p) in r.points.enumerated() { subviews[i].place(at: CGPoint(x: bounds.minX + p.x, y: bounds.minY + p.y), proposal: .unspecified) }
+    }
+    private func arrange(_ width: CGFloat, _ subviews: Subviews) -> (points: [CGPoint], size: CGSize) {
+        var points: [CGPoint] = [], x: CGFloat = 0, y: CGFloat = 0, rowH: CGFloat = 0, maxW: CGFloat = 0
+        for v in subviews {
+            let s = v.sizeThatFits(.unspecified)
+            if x > 0, x + s.width > width { x = 0; y += rowH + spacing; rowH = 0 }
+            points.append(CGPoint(x: x, y: y)); x += s.width + spacing; rowH = max(rowH, s.height); maxW = max(maxW, x - spacing)
+        }
+        return (points, CGSize(width: maxW, height: y + rowH))
     }
 }

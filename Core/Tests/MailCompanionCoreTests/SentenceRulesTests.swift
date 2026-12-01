@@ -77,7 +77,7 @@ final class SentenceRulesTests: XCTestCase {
 
     func testLine() {
         let p = SentencePlan(from: "harbour office", after: d(2026, 3, 1), before: d(2026, 6, 1), hasAttachment: true, words: "invoice")
-        XCTAssertEqual(SentenceRules.line(for: p, calendar: cal), "Understood: from harbour office · 1 Mar – 31 May 2026 · with a file · words: invoice")
-        XCTAssertEqual(SentenceRules.line(for: SentencePlan(words: "invoice ferry"), calendar: cal), "Understood: words: invoice ferry")
+        XCTAssertEqual(SentenceRules.line(for: p, calendar: cal), "Looking for: mail from harbour office · 1 Mar – 31 May 2026 · with a file · with the words “invoice”")
+        XCTAssertEqual(SentenceRules.line(for: SentencePlan(words: "invoice ferry"), calendar: cal), "Looking for: with the words “invoice ferry”")
     }
 }
