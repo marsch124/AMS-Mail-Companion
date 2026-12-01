@@ -18,4 +18,16 @@ final class CalendarRulesTests: XCTestCase {
         XCTAssertEqual(p.draft.title, "Pottery class")
         XCTAssertNil(p.draft.problem)
     }
+
+    /// The PARAGON task from Add to calendar: "Prepare: <name> >day before", with the link back to the mail.
+    func testPrepareTaskDueTheDayBefore() {
+        var cal = Calendar(identifier: .gregorian); cal.timeZone = TimeZone(identifier: "Europe/Stockholm")!
+        let start = cal.date(from: DateComponents(year: 2026, month: 12, day: 3, hour: 19))!
+        let m = Demo.messages()[0].0
+        let due = ParagonLink.prepareDay(eventStart: start, dayBefore: true, calendar: cal)
+        let url = ParagonLink.prepareLink(for: m, event: "Pottery class", due: due, calendar: cal)
+        let text = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "text" }?.value ?? ""
+        XCTAssertTrue(text.hasPrefix("Prepare: Pottery class >2026-12-02 [Mail from"))
+        XCTAssertTrue(text.contains("amsmailcompanion://m?id="))
+    }
 }

@@ -7,6 +7,22 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.7.1", date: "1 Dec 2026", groups: [
+            WhatsNewGroup(title: "Read this first", lines: [
+                "This version answers your yes of 1 Dec 2026 to the idea \"Add to calendar could also put a PARAGON task with the same date in one go\".",
+                "Not tried on your real calendar and PARAGON yet: built and tested with an invented mail only.",
+            ]),
+            WhatsNewGroup(title: "New on the Add to calendar page", lines: [
+                "A tick box \"Also a PARAGON task to prepare\", under Notes. It starts empty, so nothing changes unless you tick it.",
+                "When ticked, you choose \"The day before\" (chosen first) or \"On the day\".",
+                "A grey line says exactly what PARAGON gets, for example \"Prepare: Pottery class\", due Wed, 2 Dec, with a link back to this mail.",
+                "Save then adds the event AND sends the task to PARAGON's Inbox, with its due date set. The line at the bottom of the window says both.",
+                "The link in the task opens this mail again in AMS Mail Companion, the same as the PARAGON task button.",
+            ]),
+            WhatsNewGroup(title: "Fixed", lines: [
+                "The page could show the end one minute off (20:01 instead of 20:00) when it opened. Now the fields are drawn only after the mail is read, so the end is exactly one hour after the start.",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.7", date: "1 Dec 2026", groups: [
             WhatsNewGroup(title: "Read this first", lines: [
                 "This version answers your idea of 1 Dec 2026: an \"Add to calendar\" button inside AMS Mail Companion, so a mail with a meeting becomes an event in one go.",

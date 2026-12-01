@@ -72,6 +72,7 @@ enum GuideContent {
                 "The name, the start time and the Join link are read from the mail; the time zone (\"1pm ET\") becomes your own time.",
                 "The grey line says which words the time came from; orange means no time was found, so check the start.",
                 "Pick the calendar, change what you like, then Save — or Cancel (Esc) and nothing is added.",
+                "Tick \"Also a PARAGON task to prepare\" to get a task in PARAGON's Inbox, due the day before or on the day.",
             ]),
             GuidePart(slug: "keys", title: "Keys", symbol: "keyboard", tint: Theme.keys, lines: [
                 "Every button shows its key in a small box beside it.",

@@ -43,8 +43,11 @@ struct AddToCalendarView: View {
     @State private var calendars: [CalendarAdder.Choice] = []
     @State private var noAccess = false
     @State private var problem: String?
+    @State private var paragonTask = false      // 0.7.1: also a "Prepare" task in PARAGON
+    @State private var dayBefore = true
     /// Picture mode: invented calendars, nothing asked of the Mac.
     var pictureCalendars: [CalendarAdder.Choice]? = nil
+    var pictureParagon = false
 
     private static let accent = Color.red   // the calendar's own colour: its heading, its mark, its Save button
 
@@ -58,8 +61,10 @@ struct AddToCalendarView: View {
                 Text("The app may not use your calendar. Allow it in System Settings › Privacy & Security › Calendars, then try again.")
                     .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("calendar-no-access")
+            } else if proposal != nil {
+                form   // drawn only once the mail is read, so the time fields never start from a stand-in
             } else {
-                form
+                ProgressView().controlSize(.small).frame(maxWidth: .infinity, minHeight: 80)
             }
             HStack {
                 if let problem { Text(problem).font(.caption).foregroundStyle(.red) }
@@ -102,8 +107,23 @@ struct AddToCalendarView: View {
                 }.accessibilityIdentifier("calendar-join")
             }
             TextField("Notes", text: $draft.notes, axis: .vertical).lineLimit(2...4).accessibilityIdentifier("calendar-notes")
+            Toggle(isOn: $paragonTask) {
+                Text("Also a PARAGON task to prepare").foregroundStyle(Theme.keys)
+            }.toggleStyle(.checkbox).accessibilityIdentifier("calendar-paragon")
+            if paragonTask {
+                Picker("Task due", selection: $dayBefore) {
+                    Text("The day before").tag(true); Text("On the day").tag(false)
+                }.pickerStyle(.segmented).accessibilityIdentifier("calendar-paragon-due")
+                Text("PARAGON's Inbox gets “Prepare: \(draft.title)”, due \(dueWords), with a link back to this mail.")
+                    .font(.caption).foregroundStyle(.secondary).accessibilityIdentifier("calendar-paragon-line")
+            }
         }
         .formStyle(.grouped).scrollDisabled(true)
+    }
+
+    private var dueWords: String {
+        ParagonLink.prepareDay(eventStart: draft.start, dayBefore: dayBefore)
+            .formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).locale(Locale(identifier: "en_SE")))
     }
 
     private func start() async {
@@ -111,7 +131,6 @@ struct AddToCalendarView: View {
         let body = model.bodies[m.id]
         let p = CalendarRules.proposal(subject: m.subject, sender: m.from.name.isEmpty ? m.from.address : m.from.name, sent: m.date,
                                        text: body?.text ?? m.preview, html: body?.html, now: Date(), calendar: .current)
-        proposal = p
         var d = p.draft
         if let pictures = pictureCalendars {
             calendars = pictures; d.calendarID = pictures.first?.id ?? ""
@@ -122,6 +141,8 @@ struct AddToCalendarView: View {
             noAccess = true
         }
         draft = d
+        if pictureParagon { paragonTask = true }
+        proposal = p
     }
 
     private func save() {
@@ -132,6 +153,11 @@ struct AddToCalendarView: View {
             let when = draft.start.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour(.twoDigits(amPM: .omitted)).minute()
                 .locale(Locale(identifier: "en_SE")))
             model.status = "Added to your calendar: \(draft.title), \(when)"
+            if paragonTask, let m = model.selectedConversation?.newest {
+                model.openURL(ParagonLink.prepareLink(for: m, event: draft.title,
+                                                      due: ParagonLink.prepareDay(eventStart: draft.start, dayBefore: dayBefore)))
+                model.status += " · task sent to PARAGON's Inbox, due \(dueWords)"
+            }
             model.sheet = nil
         } catch {
             problem = "Could not save: \(error.localizedDescription)"

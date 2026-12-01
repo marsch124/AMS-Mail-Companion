@@ -1,0 +1,8 @@
+AMS Mail Companion 0.7.1 (15) - Mac only.
+
+New: a PARAGON task from Add to calendar. Not tried on your real calendar and PARAGON yet. Please try:
+1. Open a mail with a meeting, press Add to calendar (Shift-C).
+2. Tick "Also a PARAGON task to prepare" and choose The day before or On the day.
+3. Save. Is the event in your calendar, and is "Prepare: ..." in PARAGON's Inbox with the right date?
+4. Does the link in the task open the mail again?
+5. Is the end exactly one hour after the start when the page opens?

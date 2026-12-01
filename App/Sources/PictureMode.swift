@@ -58,7 +58,7 @@ enum PictureMode {
             await shot("calendar-window-\(tag)", RootView(), pottery, 1200, 760, night, dir)
             let invented = [CalendarAdder.Choice(id: "home", title: "Home", color: .blue, account: "iCloud"),
                             CalendarAdder.Choice(id: "classes", title: "Classes", color: .orange, account: "iCloud")]
-            await shot("calendar-add-\(tag)", AddToCalendarView(pictureCalendars: invented), pottery, 460, 430, night, dir)
+            await shot("calendar-add-\(tag)", AddToCalendarView(pictureCalendars: invented, pictureParagon: true), pottery, 460, 540, night, dir)
             // New in 0.3
             let filing = fresh()
             filing.settings.filingRules = [FilingRule(sender: "harbour-news@example.com", folderID: Demo.icloud.id + "|Receipts"),
