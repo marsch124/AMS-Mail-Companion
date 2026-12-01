@@ -153,8 +153,33 @@ public struct SearchQuery: Hashable, Sendable {
     public var hasAttachment: Bool = false
     public var folderID: String?
     public var accountID: String?
+    /// 0.8: which part of a mail the words are looked for in (Everything, Subject, From, To). Alone it is no search.
+    public var field: SearchField = .all
     public init(words: String = "") { self.words = words }
     public var isEmpty: Bool { words.trimmingCharacters(in: .whitespaces).isEmpty && from == nil && after == nil && before == nil && !hasAttachment && folderID == nil && accountID == nil }
+}
+
+/// 0.8 "Search in": the part of a mail the typed words are looked for in.
+public enum SearchField: String, Codable, Sendable, CaseIterable, Identifiable {
+    case all, subject, from, to
+    public var id: String { rawValue }
+    public var title: String { switch self { case .all: "Everything"; case .subject: "Subject"; case .from: "From"; case .to: "To" } }
+}
+
+/// 0.8 "Search in": all folders, or only the folder on show.
+public enum SearchPlace: String, Codable, Sendable, CaseIterable, Identifiable {
+    case allFolders, thisFolder
+    public var id: String { rawValue }
+    public var title: String { switch self { case .allFolders: "All folders"; case .thisFolder: "This folder" } }
+}
+
+/// 0.8 "Sort by": the order of the mail list.
+public enum ListSort: String, Codable, Sendable, CaseIterable, Identifiable {
+    case newest, oldest, sender, subject, unreadFirst
+    public var id: String { rawValue }
+    public var title: String {
+        switch self { case .newest: "Newest first"; case .oldest: "Oldest first"; case .sender: "Sender A–Z"; case .subject: "Subject A–Z"; case .unreadFirst: "Not read first" }
+    }
 }
 
 /// A saved reply text ("standard answer"): a short name and the words.

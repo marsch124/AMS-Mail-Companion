@@ -255,7 +255,7 @@ public final class SQLiteStore: MailStoring, @unchecked Sendable {
         var conditions: [String] = []
         if let match = Self.matchExpression(query.words) {
             sql += " JOIN mail_fts ON mail_fts.rowid = m.seq"
-            conditions.append("mail_fts MATCH ?"); args.append(match)
+            conditions.append("mail_fts MATCH ?"); args.append(ListRules.columnFilter(query.field) + match + (query.field == .all ? "" : ")"))
         }
         if let f = query.from?.lowercased(), !f.isEmpty {
             conditions.append("(instr(m.fromAddressLower, ?) > 0 OR instr(m.fromNameLower, ?) > 0)"); args += [f, f]

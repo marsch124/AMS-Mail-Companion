@@ -42,13 +42,14 @@ struct ListColumn: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 4) {
                     Image(systemName: "magnifyingglass").foregroundStyle(Theme.search)
-                    TextField("Search all mail", text: $model.searchText).textFieldStyle(.plain).focused($searchFocus)
+                    TextField(ListRules.placeholder(field: model.settings.searchField, folderName: model.settings.searchPlace == .thisFolder ? model.shownFolderName : nil), text: $model.searchText).textFieldStyle(.plain).focused($searchFocus)
                         .accessibilityIdentifier("search-field")
                         .onSubmit { model.understandSearch() }
                     if !model.searchText.isEmpty {
                         Button { model.searchText = "" } label: { Image(systemName: "xmark.circle.fill") }
                             .buttonStyle(.plain).foregroundStyle(.secondary).help("Clear the search")
                     }
+                    SearchInMenu()
                 }
                 .padding(6).background(RoundedRectangle(cornerRadius: Theme.searchCorner).fill(Theme.searchFill))
                 // A whole sentence typed: its own line under the field, so the sentence itself stays readable.
@@ -87,15 +88,35 @@ struct ListColumn: View {
                     Text(resultsLine).font(.caption).foregroundStyle(.secondary).accessibilityIdentifier("results-line")
                 }
             }.padding(8)
+            SortBar()
             Divider()
             if model.conversations.isEmpty {
                 Text(model.isSearching ? "No mail matches this search" : "That is all for now").foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
-                List(selection: Binding(get: { model.selectedConversationID }, set: { if let id = $0 { model.select(conversationID: id) } })) {
+                // 0.8: ⌘-click / ⇧-click / ⌘A choose several; one click is the usual open mail.
+                List(selection: Binding(
+                    get: { model.choosingSeveral ? model.chosenIDs : Set([model.selectedConversationID].compactMap { $0 }) },
+                    set: { ids in
+                        if ids.count > 1 { model.chosenIDs = ids }
+                        else if let id = ids.first { model.select(conversationID: id) }
+                        else { model.chosenIDs = [] }
+                    })) {
                     ForEach(Array(model.conversations.enumerated()), id: \.element.id) { n, c in
                         ConversationRow(conversation: c, words: words).tag(c.id)
                             .accessibilityIdentifier("conversation-row-\(n)")
                             .draggable(MailDrag(ids: dragIDs(c)))
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button { model.act(.putAway, on: c) } label: { Label("Put away", systemImage: MailAction.putAway.symbol) }
+                                    .tint(Theme.folders).disabled(model.settings.safeMode)
+                                Button { model.act(.trash, on: c) } label: { Label("Trash", systemImage: MailAction.trash.symbol) }
+                                    .tint(.red).disabled(model.settings.safeMode)
+                            }
+                            .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                                Button { model.setRead(c.hasUnread, conversations: [c]) } label: {
+                                    Label(c.hasUnread ? "Read" : "Not read", systemImage: c.hasUnread ? "envelope.open" : "envelope.badge")
+                                }.tint(Theme.list).disabled(model.settings.safeMode)
+                            }
+                            .contextMenu { rowMenu(c) }
                     }
                 }
                 .listStyle(.inset).accessibilityIdentifier("conversation-list")
@@ -185,10 +206,22 @@ struct ListColumn: View {
         }
     }
 
-    /// The mails of this conversation in the shown folder (what Move acts on).
+    /// The mails of this conversation in the shown folder (what Move acts on); all chosen ones when this row is one of them.
     private func dragIDs(_ c: Conversation) -> [String] {
-        let here = c.messages.filter { $0.folderID == model.selectedFolderID }
-        return (here.isEmpty ? Array(c.messages.suffix(1)) : here).map(\.id)
+        if model.choosingSeveral, model.chosenIDs.contains(c.id) { return model.actionMessages.map(\.id) }
+        return model.messagesHere(c).map(\.id)
+    }
+
+    /// Right-click on a row: the same three as the swipe (on all chosen when the row is one of them).
+    @ViewBuilder private func rowMenu(_ c: Conversation) -> some View {
+        let several = model.choosingSeveral && model.chosenIDs.contains(c.id)
+        let n = several ? model.chosenIDs.count : 1
+        Button { several ? model.perform(.putAway) : model.act(.putAway, on: c) } label: { Label(n > 1 ? "Put away \(n) mails" : "Put away", systemImage: MailAction.putAway.symbol) }
+        Button { several ? model.perform(.trash) : model.act(.trash, on: c) } label: { Label(n > 1 ? "Move \(n) mails to Trash" : "Move to Trash", systemImage: MailAction.trash.symbol) }
+        Divider()
+        let targets = several ? model.chosenConversations : [c]
+        Button { model.setRead(true, conversations: targets) } label: { Label("Mark read", systemImage: "envelope.open") }
+        Button { model.setRead(false, conversations: targets) } label: { Label("Mark not read", systemImage: "envelope.badge") }
     }
 }
 
@@ -298,5 +331,62 @@ struct FlowLayout: Layout {
             points.append(CGPoint(x: x, y: y)); x += s.width + spacing; rowH = max(rowH, s.height); maxW = max(maxW, x - spacing)
         }
         return (points, CGSize(width: maxW, height: y + rowH))
+    }
+}
+
+
+/// 0.8 "Sort by": a small menu above the list. Remembered.
+private struct SortBar: View {
+    @Environment(AppModel.self) private var model
+    var body: some View {
+        HStack(spacing: 4) {
+            Menu {
+                ForEach(ListSort.allCases) { o in
+                    Button { model.settings.listSort = o; model.reload() } label: {
+                        if model.settings.listSort == o { Label(o.title, systemImage: "checkmark") } else { Text(o.title) }
+                    }
+                }
+            } label: { Label("Sort: \(model.settings.listSort.title)", systemImage: "arrow.up.arrow.down") }
+            .menuStyle(.borderlessButton).controlSize(.small).fixedSize().foregroundStyle(Theme.list)
+            .help("Sort by — the order of the mail list").accessibilityIdentifier("sort-menu")
+            Spacer()
+            if model.choosingSeveral {
+                Text("\(model.chosenIDs.count) chosen").font(.caption.bold()).foregroundStyle(Theme.list).accessibilityIdentifier("chosen-count")
+            }
+        }.font(.caption).padding(.horizontal, 8).padding(.bottom, 4)
+    }
+}
+
+/// 0.8 "Search in": where (all folders / this folder) and which part (everything / subject / from / to). Remembered.
+private struct SearchInMenu: View {
+    @Environment(AppModel.self) private var model
+    private var title: String {
+        let s = model.settings
+        let part = s.searchField == .all ? "" : s.searchField.title
+        let place = s.searchPlace == .thisFolder ? "This folder" : ""
+        let t = [place, part].filter { !$0.isEmpty }.joined(separator: " · ")
+        return t.isEmpty ? "All" : t
+    }
+    var body: some View {
+        Menu {
+            Section("Where") {
+                ForEach(SearchPlace.allCases) { p in
+                    Button { model.settings.searchPlace = p; model.reload() } label: {
+                        let t = p == .thisFolder ? "This folder (\(model.shownFolderName ?? "the one on show"))" : p.title
+                        if model.settings.searchPlace == p { Label(t, systemImage: "checkmark") } else { Text(t) }
+                    }
+                }
+            }
+            Section("Look in") {
+                ForEach(SearchField.allCases) { f in
+                    Button { model.settings.searchField = f; model.reload() } label: {
+                        if model.settings.searchField == f { Label(f.title, systemImage: "checkmark") } else { Text(f.title) }
+                    }
+                }
+            }
+        } label: { Text("In: \(title)").font(.caption) }
+        .menuStyle(.borderlessButton).fixedSize().tint(Theme.search)
+        .help("Search in — all folders or this one; everything, the subject, the sender or who it went to")
+        .accessibilityIdentifier("search-in-menu")
     }
 }

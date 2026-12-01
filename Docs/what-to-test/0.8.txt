@@ -1,0 +1,9 @@
+AMS Mail Companion 0.8 (16) - Mac only.
+
+New: swipe, mark several mails, All Inboxes, Sort by, Search in. Not tried on your real mail yet. Please try:
+1. Swipe a mail left with two fingers: Put away and Move to Trash show; a full swipe puts it away. Swipe right: Mark read.
+2. Click a mail, then Command-click two more: the right side says "3 chosen". Press A. Does Undo bring all three back?
+3. Choose mails from iCloud and Gmail together: Put away works, Move says why it cannot.
+4. Click "All Inboxes" above the Inboxes: both accounts in one list, a dot colour per account.
+5. Open the Sort by menu above the list: try Oldest first and Sender A-Z. Is it still set after you quit and open the app?
+6. Open the menu at the right end of the search field: try "This folder" and "Subject". Do the grey words change?

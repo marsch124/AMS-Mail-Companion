@@ -38,7 +38,7 @@ public final class MemoryStore: MailStoring, @unchecked Sendable {
             }
             if !current.isEmpty { words.append(current) }
             return Array(all.values.filter { m in
-                let hay = (m.subject + " " + m.from.name + " " + m.from.address + " " + m.preview + " " + (bodies[m.id]?.text ?? "")).lowercased()
+                let hay = ListRules.searchedText(m, body: bodies[m.id]?.text, field: query.field).lowercased()
                 return words.allSatisfy { hay.contains($0) }
                     && (query.from.map { m.from.address.lowercased().contains($0.lowercased()) || m.from.name.lowercased().contains($0.lowercased()) } ?? true)
                     && (query.after.map { m.date >= $0 } ?? true) && (query.before.map { m.date < $0 } ?? true)

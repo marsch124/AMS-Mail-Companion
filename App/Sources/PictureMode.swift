@@ -23,6 +23,16 @@ enum PictureMode {
                 return m
             }
             await shot("window-\(tag)", RootView(), fresh(), 1200, 760, night, dir)
+            // New in 0.8: All Inboxes, several chosen, Sort by, Search in
+            let both = fresh(); both.select(folderID: ListRules.allInboxesID)
+            await shot("all-inboxes-\(tag)", RootView(), both, 1200, 760, night, dir)
+            let chosen = fresh(); chosen.select(folderID: ListRules.allInboxesID)
+            chosen.chosenIDs = Set(chosen.conversations.prefix(3).map(\.id))
+            await shot("list-chosen-\(tag)", RootView(), chosen, 1200, 760, night, dir)
+            let sorted = fresh(); sorted.settings.listSort = .sender; sorted.reload()
+            await shot("list-swipe-\(tag)", RootView(), sorted, 1200, 760, night, dir)
+            let scopedIn = fresh(); scopedIn.settings.searchField = .subject; scopedIn.settings.searchPlace = .thisFolder; scopedIn.searchText = "trip"
+            await shot("search-in-\(tag)", RootView(), scopedIn, 1200, 760, night, dir)
             let searching = fresh(); searching.searchText = "ferry"
             await shot("search-\(tag)", RootView(), searching, 1200, 760, night, dir)
             let person = fresh(); person.perform(.everythingWithPerson)
@@ -116,6 +126,10 @@ enum PictureMode {
     }
 
     private static func shot<V: View>(_ name: String, _ view: V, _ model: AppModel, _ w: CGFloat, _ h: CGFloat, _ night: Bool, _ dir: String) async {
+        // `--only a,b`: draw only the pictures whose names start with one of these (a quick look round).
+        let args = CommandLine.arguments
+        if let i = args.firstIndex(of: "--only"), args.indices.contains(i + 1),
+           !args[i + 1].split(separator: ",").contains(where: { name.hasPrefix(String($0)) }) { return }
         let rect = NSRect(x: 0, y: 0, width: w, height: h)
         let root = view.environment(model).frame(width: w, height: h).background(Color(nsColor: .windowBackgroundColor))
         let host = NSHostingView(rootView: root)

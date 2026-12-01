@@ -32,7 +32,8 @@ struct ConversationColumn: View {
     var body: some View {
         let _ = model.bodyStamp          // redraw when a text of this conversation arrives
         Group {
-            if let c = model.selectedConversation {
+            if model.choosingSeveral { ChosenPanel() }
+            else if let c = model.selectedConversation {
                 VStack(spacing: 0) {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(c.subject).font(.title3.bold()).foregroundStyle(Theme.conversation).accessibilityIdentifier("conversation-subject")
@@ -149,5 +150,36 @@ struct ConversationColumn: View {
 @MainActor enum ConversationActions {
     static func all(_ model: AppModel) -> [MailAction] {
         [.reply, .replyAll, .move, .putAway, .paragonTask, .addToCalendar, .star, .trash, .fileSenderAlways, .blockSender] + (model.canUnsubscribe ? [.unsubscribe] : [])
+    }
+}
+
+
+/// 0.8: two or more mails chosen in the list — what can be done to all of them at once.
+private struct ChosenPanel: View {
+    @Environment(AppModel.self) private var model
+    var body: some View {
+        let n = model.chosenIDs.count
+        VStack(alignment: .leading, spacing: 8) {
+            Text("\(n) chosen").font(.title3.bold()).foregroundStyle(Theme.conversation).accessibilityIdentifier("chosen-title")
+            Text("⌘-click adds or takes away one · ⇧-click picks a run · ⌘A picks all").font(.callout).foregroundStyle(.secondary)
+                .accessibilityIdentifier("chosen-how")
+            HStack(spacing: 6) {
+                ActionButton(action: .putAway, tint: Theme.conversation, main: true)
+                ActionButton(action: .move, tint: Theme.conversation)
+                ActionButton(action: .trash, tint: Theme.conversation)
+            }.fixedSize()
+            HStack(spacing: 6) {
+                Button { model.setRead(true, conversations: model.chosenConversations) } label: { Label("Mark read", systemImage: "envelope.open") }
+                    .accessibilityIdentifier("chosen-read")
+                Button { model.setRead(false, conversations: model.chosenConversations) } label: { Label("Mark not read", systemImage: "envelope.badge") }
+                    .accessibilityIdentifier("chosen-unread")
+                Button { model.chosenIDs = [] } label: { Label("Choose none", systemImage: "xmark") }
+                    .accessibilityIdentifier("chosen-none")
+            }.buttonStyle(.bordered).tint(Theme.conversation).disabled(model.settings.safeMode).fixedSize()
+            if Set(model.actionMessages.map(\.accountID)).count > 1 {
+                Text("Move works on one account at a time — Put away works on both").font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer()
+        }.controlSize(.small).padding(12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
 }

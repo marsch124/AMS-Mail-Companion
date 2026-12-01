@@ -26,6 +26,10 @@ public struct AppSettings: Codable, Hashable, Sendable {
     public var menuBarOn = true                        // the envelope in the menu bar
     public var menuBarMark: MenuBarMark = .number      // what the envelope shows when mail waits
     public var menuListSize = 20                       // how many of the newest Inbox mails the menu bar list shows (5–100)
+    // New in 0.8
+    public var listSort: ListSort = .newest            // "Sort by" above the mail list
+    public var searchField: SearchField = .all         // "Search in": Everything / Subject / From / To
+    public var searchPlace: SearchPlace = .allFolders  // "Search in": All folders / This folder
     public init() {}
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -49,6 +53,9 @@ public struct AppSettings: Codable, Hashable, Sendable {
         menuBarOn = (try? c.decode(Bool.self, forKey: .menuBarOn)) ?? true
         menuBarMark = (try? c.decode(MenuBarMark.self, forKey: .menuBarMark)) ?? .number
         menuListSize = min(max((try? c.decode(Int.self, forKey: .menuListSize)) ?? 20, 5), 100)
+        listSort = (try? c.decode(ListSort.self, forKey: .listSort)) ?? .newest
+        searchField = (try? c.decode(SearchField.self, forKey: .searchField)) ?? .all
+        searchPlace = (try? c.decode(SearchPlace.self, forKey: .searchPlace)) ?? .allFolders
     }
     public func key(for action: MailAction) -> KeyStroke? { keys[action.rawValue] ?? MailAction.defaultKeys[action] }
     public mutating func noteUse(of folderID: String) {

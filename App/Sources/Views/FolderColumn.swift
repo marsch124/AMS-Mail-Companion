@@ -24,6 +24,7 @@ struct FolderColumn: View {
         VStack(spacing: 0) {
             List {
                 Section {
+                    if inboxes.count >= 2 { AllInboxesRow(waiting: inboxes.reduce(0) { $0 + waiting($1.1) }) }
                     ForEach(inboxes, id: \.1.id) { a, f in
                         FolderRow(folder: f, title: a.name, dot: Color(hex: a.colourHex), waiting: waiting(f), inboxAction: inboxAction(f))
                     }
@@ -139,5 +140,28 @@ struct CheckNowButton: View {
             justDone = true
             Task { try? await Task.sleep(for: .seconds(2.5)); justDone = false }
         }
+    }
+}
+
+
+/// 0.8 "All Inboxes": iCloud and Gmail in one list. Not a real folder, so nothing can be dropped on it.
+private struct AllInboxesRow: View {
+    @Environment(AppModel.self) private var model
+    let waiting: Int
+    var body: some View {
+        let selected = model.showsAllInboxes
+        Button { model.select(folderID: ListRules.allInboxesID) } label: {
+            HStack(spacing: 6) {
+                Image(systemName: "tray.2").foregroundStyle(Theme.folders).frame(width: 8)
+                Text("All Inboxes").fontWeight(selected ? .semibold : .regular).lineLimit(1)
+                Spacer(minLength: 2)
+                if waiting > 0 { Text("\(waiting) waiting").font(.caption).foregroundStyle(.secondary) }
+            }
+            .padding(.vertical, 1).padding(.horizontal, 4)
+            .background(RoundedRectangle(cornerRadius: Theme.folderSelection?.corner ?? 5).fill(selected ? (Theme.folderSelection?.fill ?? Theme.folders.opacity(0.18)) : .clear))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).help("iCloud and Gmail in one list — each row's dot shows its account")
+        .accessibilityIdentifier("folder-row-All Inboxes").accessibilityAddTraits(selected ? .isSelected : [])
     }
 }

@@ -7,6 +7,44 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.8", date: "1 Dec 2026", groups: [
+            WhatsNewGroup(title: "Read this first", lines: [
+                "This version builds your five own ideas about the mail list: swipe, mark several mails, one list for both inboxes, sort, and a search that says where and what to look in.",
+                "Not tried on your real mail yet.",
+            ]),
+            WhatsNewGroup(title: "Swipe on a mail", lines: [
+                "Swipe a mail to the left with two fingers: \"Put away\" and \"Move to Trash\" show. A full swipe to the left puts the mail away at once.",
+                "Swipe to the right: \"Mark read\", or \"Mark not read\" when it is read already.",
+                "The same three are in the menu of a right-click on the row.",
+            ]),
+            WhatsNewGroup(title: "Mark more than one mail", lines: [
+                "\u{2318}-click adds one mail or takes it away. \u{21E7}-click picks a run. \u{2318}A picks all.",
+                "With 2 or more chosen, the right column says \"3 chosen\" and has the buttons Put away (A), Move\u{2026} (M), Move to Trash, Mark read and Mark not read.",
+                "A grey line under them says: \"\u{2318}-click adds or takes away one \u{00B7} \u{21E7}-click picks a run\".",
+                "The keys act on all chosen mails, and Undo takes back all of them at once.",
+                "Move needs all chosen mails in one account; if they are not, it says so in words. Put away works across both accounts.",
+                "Reply, Forward, Add to calendar, PARAGON task and Block are only for one mail, so they are greyed out while several are chosen.",
+            ]),
+            WhatsNewGroup(title: "All Inboxes", lines: [
+                "A new row at the top of \"Inboxes\" in the folder column shows iCloud and Gmail in one list, newest first.",
+                "Each row's dot has the colour of its account.",
+                "Put away and Move work there just as in each inbox.",
+            ]),
+            WhatsNewGroup(title: "Sort by", lines: [
+                "A small menu above the list: Newest first (the start), Oldest first, Sender A\u{2013}Z, Subject A\u{2013}Z, Not read first.",
+                "The app remembers your choice. It works in folders, in All Inboxes and in search.",
+                "When sorting by subject, \"Re:\" and \"Fwd:\" are skipped.",
+            ]),
+            WhatsNewGroup(title: "Search in", lines: [
+                "A small menu at the right end of the search field with two groups. Where: All folders or This folder. Look in: Everything, Subject, From or To.",
+                "The app remembers your choice.",
+                "The grey words in the empty field follow, for example \"Search subjects in iCloud Inbox\".",
+            ]),
+            WhatsNewGroup(title: "How it works", lines: [
+                "New parts with pictures: The mail list, Several mails, All Inboxes and Search in.",
+                "\"Signs in this app\" has the swipe colours (blue = mark read, red = Trash) and \"3 chosen\".",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.7.1", date: "1 Dec 2026", groups: [
             WhatsNewGroup(title: "Read this first", lines: [
                 "This version answers your yes of 1 Dec 2026 to the idea \"Add to calendar could also put a PARAGON task with the same date in one go\".",

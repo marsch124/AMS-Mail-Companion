@@ -71,11 +71,12 @@ struct ActionButton: View {
     @Environment(AppModel.self) private var model
     let action: MailAction
     var tint: Color = Theme.conversation
+    var main = false                   // 0.8: the screen's main button, full colour
     var body: some View {
-        Button { model.perform(action) } label: {
+        let b = Button { model.perform(action) } label: {
             HStack(spacing: 4) { Image(systemName: action.symbol); Text(action.title); KeyHint(action: action) }
         }
-        .buttonStyle(.bordered).tint(tint).disabled(!model.canPerform(action))
+        Group { if main { b.buttonStyle(FilledButtonStyle(color: tint)) } else { b.buttonStyle(.bordered) } }.tint(tint).disabled(!model.canPerform(action))
         .accessibilityIdentifier("action-\(action.rawValue)")
     }
 }

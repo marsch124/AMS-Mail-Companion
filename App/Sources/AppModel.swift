@@ -67,6 +67,11 @@ final class AppModel {
     var menuMail: [MailMessage] = []                  // the newest Inbox mails of every account, for the menu bar list
     var syncProblem: String?                          // what went wrong in the last check, in plain words; nil = all well
     @ObservationIgnored var openMainWindowAction: (() -> Void)?   // set by the main window: opens a new one when none is left
+    // New in 0.8
+    /// Conversations chosen together (⌘-click, ⇧-click, ⌘A). Empty or one = the usual single open mail.
+    var chosenIDs: Set<String> = []
+    /// The other moves of one Put away of several chosen mails (one per account and folder): Undo takes them back too.
+    var undoAlso: [UndoableStep] = []
 
     init(demo: Bool) {
         isDemo = demo
@@ -80,6 +85,15 @@ final class AppModel {
     // MARK: Reading
 
     var selectedFolder: MailFolder? { folders.first { $0.id == selectedFolderID } }
+    var showsAllInboxes: Bool { selectedFolderID == ListRules.allInboxesID }
+    /// The folders whose mails are on show: the one folder, or every Inbox for "All Inboxes".
+    var shownFolderIDs: Set<String> { showsAllInboxes ? Set(inboxFolderIDs) : Set([selectedFolderID].compactMap { $0 }) }
+    var inboxFolderIDs: [String] { accounts.compactMap { folder(.inbox, account: $0.id)?.id } }
+    /// The conversations chosen together, in list order (only when two or more).
+    var chosenConversations: [Conversation] { chosenIDs.count > 1 ? conversations.filter { chosenIDs.contains($0.id) } : [] }
+    var choosingSeveral: Bool { chosenIDs.count > 1 }
+    /// The name for "Search in: This folder" and the search field's grey words.
+    var shownFolderName: String? { showsAllInboxes ? "All Inboxes" : selectedFolder.map { $0.role == .inbox ? (account($0.accountID)?.name ?? "Inbox") + " Inbox" : $0.name } }
     var selectedConversation: Conversation? { conversations.first { $0.id == selectedConversationID } }
     func account(_ id: String) -> MailAccount? { accounts.first { $0.id == id } }
     func folder(_ role: FolderRole, account: String) -> MailFolder? { folders.first { $0.accountID == account && $0.role == role } }
@@ -102,14 +116,23 @@ final class AppModel {
             q.from = q.from ?? searchFilters.from; q.after = q.after ?? searchFilters.after; q.before = q.before ?? searchFilters.before
             q.hasAttachment = q.hasAttachment || searchFilters.hasAttachment; q.folderID = q.folderID ?? searchFilters.folderID
             q.accountID = q.accountID ?? searchFilters.accountID
-            messages = (try? store.search(q, limit: 500)) ?? []
+            q.field = settings.searchField
+            var found = (try? store.search(q, limit: settings.searchPlace == .thisFolder && q.folderID == nil ? 2000 : 500)) ?? []
+            // "Search in: This folder" (0.8): the folder on show, or both inboxes for All Inboxes.
+            if settings.searchPlace == .thisFolder && q.folderID == nil { let here = shownFolderIDs; found = Array(found.filter { here.contains($0.folderID) }.prefix(500)) }
+            messages = found
+        } else if showsAllInboxes {
+            messages = ListRules.merged(inboxFolderIDs.map { (try? store.messages(inFolder: $0)) ?? [] })
         } else { messages = selectedFolderID.flatMap { try? store.messages(inFolder: $0) } ?? [] }
         var seen = Set<String>(); var list: [Conversation] = []
         for m in messages where seen.insert(m.threadID).inserted {
             // In a folder the row counts the whole conversation, wherever its mails are filed.
             list.append((try? store.conversation(threadID: m.threadID)) ?? Conversation(id: m.threadID, messages: [m]))
         }
+        list = ListRules.sorted(list, by: settings.listSort)
         if list != conversations { conversations = list }
+        let stillThere = chosenIDs.filter { id in list.contains { $0.id == id } }
+        if stillThere != chosenIDs { chosenIDs = stillThere.count > 1 ? stillThere : [] }
         var waiting: [String: Int] = waitingCounts
         if !isSearching || waitingCounts.isEmpty { waiting = [:]; for f in folders where f.role == .inbox { waiting[f.id] = ((try? store.messages(inFolder: f.id)) ?? []).filter { !$0.isRead }.count } }
         if waiting != waitingCounts { waitingCounts = waiting }
@@ -123,8 +146,14 @@ final class AppModel {
         if !isDemo { BodyLoader.shared.want(list.prefix(15).flatMap(\.messages), first: false, model: self) }
     }
 
-    func select(folderID: String) { personFilter = nil; searchFilters = SearchQuery(); sentenceTyped = nil; sentenceLine = nil; sentenceBusy = false; searchText = ""; selectedFolderID = folderID; settings.noteUse(of: folderID); reload(); Task { await sync(folderIDs: [folderID]) } }
+    func select(folderID: String) {
+        personFilter = nil; searchFilters = SearchQuery(); sentenceTyped = nil; sentenceLine = nil; sentenceBusy = false; searchText = ""; chosenIDs = []
+        selectedFolderID = folderID
+        if folderID == ListRules.allInboxesID { reload(); let ids = inboxFolderIDs; Task { await sync(folderIDs: ids) }; return }
+        settings.noteUse(of: folderID); reload(); Task { await sync(folderIDs: [folderID]) }
+    }
     func select(conversationID: String) {
+        chosenIDs = []
         selectedConversationID = conversationID; loadBodies()
         // Marked as read once it has been on screen for a moment — walking past with the arrows leaves a mail waiting.
         readTask?.cancel()
@@ -147,8 +176,13 @@ final class AppModel {
 
     /// The mails of the open conversation that sit in the folder being looked at (those are what Move and Put away act on).
     var actionMessages: [MailMessage] {
+        if choosingSeveral { return chosenConversations.flatMap(messagesHere) }
         guard let c = selectedConversation else { return [] }
-        let here = c.messages.filter { $0.folderID == selectedFolderID }
+        return messagesHere(c)
+    }
+    func messagesHere(_ c: Conversation) -> [MailMessage] {
+        let shown = shownFolderIDs
+        let here = c.messages.filter { shown.contains($0.folderID) }
         return here.isEmpty ? Array(c.messages.suffix(1)) : here
     }
 
@@ -156,7 +190,9 @@ final class AppModel {
 
     func perform(_ action: MailAction) {
         switch action {
-        case .move: if !actionMessages.isEmpty { sheet = .move }
+        case .move:
+            if Set(actionMessages.map(\.accountID)).count > 1 { status = "Move works on one account at a time — Put away works on both"; return }
+            if !actionMessages.isEmpty { sheet = .move }
         case .goToFolder: sheet = .goToFolder
         case .commandBox: sheet = .commandBox
         case .showKeys: sheet = .keys
@@ -193,20 +229,29 @@ final class AppModel {
     func canPerform(_ action: MailAction) -> Bool {
         switch action {
         case .move, .putAway, .trash, .paragonTask, .addToCalendar, .star, .markUnread, .reply, .replyAll, .forward, .loadPictures, .everythingWithPerson:
+            // Several chosen (0.8): only what makes sense for all of them at once.
+            if choosingSeveral, ![.move, .putAway, .trash, .star, .markUnread].contains(action) { return false }
             if settings.safeMode, [.move, .putAway, .trash, .star, .markUnread, .reply, .replyAll, .forward].contains(action) { return false }
             return selectedConversation != nil
         case .newMail: return !settings.safeMode && !accounts.isEmpty
         case .undo: return undoStep != nil
-        case .blockSender: return !settings.safeMode && selectedConversation != nil && canBlockSender
-        case .unsubscribe: return !settings.safeMode && canUnsubscribe
+        case .blockSender: return !choosingSeveral && !settings.safeMode && selectedConversation != nil && canBlockSender
+        case .unsubscribe: return !choosingSeveral && !settings.safeMode && canUnsubscribe
         // Not under an open box (Move, Do anything …) and not during Go through: the list must not change underneath.
         case .switchAccount: return sheet == nil && !goingThrough && inboxFolders.count >= 2
         case .firstInbox: return sheet == nil && !goingThrough && inboxFolders.count >= 1
         case .secondInbox: return sheet == nil && !goingThrough && inboxFolders.count >= 2
         case .goThrough: return goingThrough || !conversations.isEmpty
-        case .fileSenderAlways: return !settings.safeMode && selectedConversation != nil && canFileSenderAlways
+        case .fileSenderAlways: return !choosingSeveral && !settings.safeMode && selectedConversation != nil && canFileSenderAlways
         default: return true
         }
+    }
+
+    /// A swipe or right-click on one row (0.8): that conversation, not the open one, without marking it read.
+    func act(_ action: MailAction, on c: Conversation) {
+        chosenIDs = []; readTask?.cancel()
+        selectedConversationID = c.id
+        perform(action)
     }
 
     var openURL: (URL) -> Void = { NSWorkspace.shared.open($0) }
@@ -218,8 +263,20 @@ final class AppModel {
     }
 
     private func fileAway(to role: FolderRole, words: String) {
-        guard let first = actionMessages.first, let target = folder(role, account: first.accountID) else { return }
-        move(actionMessages, to: target, words: words)
+        // Several chosen may sit in both accounts: one move per account and folder, one Undo for all of them.
+        let groups = ListRules.moveGroups(actionMessages)
+        var steps: [UndoableStep] = []
+        for g in groups {
+            guard let first = g.first, let target = folder(role, account: first.accountID) else { continue }
+            move(g, to: target, words: words)
+            if let s = undoStep { steps.append(s) }
+        }
+        if steps.count > 1, var last = undoStep {
+            let n = chosenIDs.count > 1 ? chosenIDs.count : steps.flatMap(\.messages).count
+            last.words = "\(words) \(n) mail\(n == 1 ? "" : "s")"; undoStep = last
+            undoAlso = steps.dropLast().map { $0 }
+        }
+        chosenIDs = []
     }
 
     /// Moves mails (Move box, drag and drop, Put away, Trash). Nothing is ever deleted for real. Undo for some seconds.
@@ -229,6 +286,7 @@ final class AppModel {
               let from = folders.first(where: { $0.id == first.folderID }), let t = transport(for: first.accountID) else { return }
         let next = conversations.firstIndex(where: { $0.id == selectedConversationID }).flatMap { i in conversations.indices.contains(i + 1) ? conversations[i + 1].id : (i > 0 ? conversations[i - 1].id : nil) }
         if !quiet {
+            undoAlso = []
             settings.noteUse(of: target.id)
             undoStep = UndoableStep(kind: .moved(from: from, to: target), messages: messages, words: words ?? "Moved to \(target.name)",
                                     until: Date().addingTimeInterval(TimeInterval(settings.undoSeconds)))
@@ -261,8 +319,14 @@ final class AppModel {
         guard let step = undoStep else { return }
         if undoHandlesSend() { return }
         undoStep = nil
+        let alsoSteps = undoAlso; undoAlso = []
+        for s in alsoSteps { undoMove(s) }
         if let b = blockUndo, b.step == step.id { settings.blockedSenders = BlockRules.removing(b.entry, from: settings.blockedSenders); blockUndo = nil }
         filingUndone(step: step.id)
+        undoMove(step)
+    }
+
+    private func undoMove(_ step: UndoableStep) {
         if case let .moved(from, to) = step.kind {
             let moved = ((try? store.messages(inFolder: to.id)) ?? []).filter { m in step.messages.contains { $0.messageID == m.messageID } }
             guard let first = moved.first, let t = transport(for: first.accountID) else { return }
@@ -276,17 +340,30 @@ final class AppModel {
     }
 
     private func setStar() {
-        guard !settings.safeMode, let m = selectedConversation?.newest, let t = transport(for: m.accountID) else { return }
-        let on = !m.isStarred
-        try? store.save(messages: [{ var x = m; x.isStarred = on; return x }()]); reload()
-        Task { try? await t.setStarred(on, [m]) }
+        guard !settings.safeMode else { return }
+        let newest = (choosingSeveral ? chosenConversations : [selectedConversation].compactMap { $0 }).compactMap(\.newest)
+        guard let firstMail = newest.first else { return }
+        let on = !firstMail.isStarred
+        try? store.save(messages: newest.map { var x = $0; x.isStarred = on; return x }); reload()
+        for (account, ms) in Dictionary(grouping: newest, by: \.accountID) {
+            guard let t = transport(for: account) else { continue }
+            Task { try? await t.setStarred(on, ms) }
+        }
     }
     private func setRead(_ read: Bool) {
-        guard !settings.safeMode, let c = selectedConversation else { return }
-        let ms = read ? c.messages.filter { !$0.isRead } : Array(c.messages.suffix(1))
-        guard let first = ms.first, let t = transport(for: first.accountID) else { return }
+        guard !settings.safeMode else { return }
+        setRead(read, conversations: choosingSeveral ? chosenConversations : [selectedConversation].compactMap { $0 })
+    }
+    /// Read / not read for these conversations (one, the chosen ones, or a swiped row).
+    func setRead(_ read: Bool, conversations cs: [Conversation]) {
+        guard !settings.safeMode else { return }
+        let ms = cs.flatMap { c in read ? c.messages.filter { !$0.isRead } : Array(c.messages.suffix(1)) }
+        guard !ms.isEmpty else { return }
         try? store.save(messages: ms.map { var x = $0; x.isRead = read; return x }); reload()
-        Task { try? await t.setRead(read, ms) }
+        for (account, group) in Dictionary(grouping: ms, by: \.accountID) {
+            guard let t = transport(for: account) else { continue }
+            Task { try? await t.setRead(read, group) }
+        }
     }
     func markSelectedRead() { if selectedConversation?.hasUnread == true { setRead(true) } }
 
