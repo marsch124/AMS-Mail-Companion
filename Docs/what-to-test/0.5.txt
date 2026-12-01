@@ -1,0 +1,12 @@
+AMS Mail Companion 0.5 (10) - Mac only.
+
+Honest word first: I could not sign in as you, so I never ran this version on your real mail. Please try these and tell me what you see:
+1. Settings > Look: 9 tiles in 3 rows of 3; pick each one and look at the window by day and by night. Are Candy, Bleached, Sunny and Sleepy now clearly different?
+2. Candy: white cards with a coloured outline; Bleached: paper cards and serif letters. Right?
+3. Try the new iCloud look (grey side bar, white mail) and the Gmail look (pale blue-grey page, round search field).
+4. Switch on "Each account its own look": click an iCloud folder, then a Gmail folder; does the whole window change look by itself?
+5. Under that switch, give one account another look from its menu and click between the accounts.
+6. Press I: it should jump to the other account's Inbox. Press I again: back.
+7. Press Command-1 and Command-2: first and second account's Inbox. Are the key boxes beside the two Inboxes?
+8. Menu Go and the Do anything box (Command-K): are the three new lines there?
+9. Switch the "Each account" switch off again: one look for everything?
