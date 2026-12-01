@@ -39,7 +39,9 @@ struct LookPane: View {
                         ForEach(model.accounts) { a in
                             Picker(a.name, selection: Binding(
                                 get: { d.wrappedValue.accountLooks[a.id] ?? LookRules.defaultLook(for: a.kind, otherwise: d.wrappedValue.look) },
-                                set: { d.wrappedValue.accountLooks[a.id] = $0 })) {
+                                set: { v in   // the look it would have anyway is not written down (Save stays as it was)
+                                    let fallback = LookRules.defaultLook(for: a.kind, otherwise: d.wrappedValue.look)
+                                    if v == fallback && saved.accountLooks[a.id] == nil { d.wrappedValue.accountLooks[a.id] = nil } else { d.wrappedValue.accountLooks[a.id] = v } })) {
                                 ForEach(AppLook.allCases) { Text($0.title).tag($0) }
                             }
                             .accessibilityIdentifier("look-account-\(a.name)")

@@ -40,7 +40,8 @@ public struct AppSettings: Codable, Hashable, Sendable {
         listColumnWidth = (try? c.decode(Double.self, forKey: .listColumnWidth)) ?? 340
         filingRules = (try? c.decode([FilingRule].self, forKey: .filingRules)) ?? []
         lookPerAccount = (try? c.decode(Bool.self, forKey: .lookPerAccount)) ?? false
-        accountLooks = (try? c.decode([String: AppLook].self, forKey: .accountLooks)) ?? [:]
+        // A look name this version does not know (written by a newer one) drops only that one entry, never all of them.
+        accountLooks = ((try? c.decode([String: String].self, forKey: .accountLooks)) ?? [:]).compactMapValues { AppLook(rawValue: $0) }
     }
     public func key(for action: MailAction) -> KeyStroke? { keys[action.rawValue] ?? MailAction.defaultKeys[action] }
     public mutating func noteUse(of folderID: String) {

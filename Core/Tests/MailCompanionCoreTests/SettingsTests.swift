@@ -31,4 +31,11 @@ final class SettingsTests: XCTestCase {
         s.noteUse(of: "f10")
         XCTAssertEqual(s.recentFolderIDs.first, "f10"); XCTAssertEqual(s.recentFolderIDs.filter { $0 == "f10" }.count, 1)
     }
+
+    func testAnUnknownAccountLookDropsOnlyThatEntry() throws {
+        let json = #"{"lookPerAccount": true, "accountLooks": {"a": "gmail", "b": "aurora"}}"#
+        let s = try JSONDecoder().decode(AppSettings.self, from: Data(json.utf8))
+        XCTAssertTrue(s.lookPerAccount)
+        XCTAssertEqual(s.accountLooks, ["a": .gmail])
+    }
 }
