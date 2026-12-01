@@ -50,7 +50,7 @@ struct ListColumn: View {
                             .buttonStyle(.plain).foregroundStyle(.secondary).help("Clear the search")
                     }
                 }
-                .padding(6).background(RoundedRectangle(cornerRadius: 6).fill(Theme.search.opacity(0.14)))
+                .padding(6).background(RoundedRectangle(cornerRadius: Theme.searchCorner).fill(Theme.searchFill))
                 // A whole sentence typed: its own line under the field, so the sentence itself stays readable.
                 if model.canUnderstandSearch {
                     VStack(alignment: .leading, spacing: 3) {

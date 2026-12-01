@@ -16,6 +16,7 @@ struct RootView: View {
             UndoBar()
         }
         .id(model.settings.look)   // a new look redraws the whole window
+        .fontDesign(Theme.fontDesign)
         .onChange(of: model.drafts.map(\.id)) { old, new in for id in new where !old.contains(id) { openWindow(id: "compose", value: id) } }
         .onChange(of: model.wantsSettings) { _, wants in if wants { model.wantsSettings = false; openSettings() } }
         .catchesKeys()

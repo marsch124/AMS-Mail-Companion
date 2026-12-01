@@ -16,6 +16,13 @@ enum Theme {
     static var folderPage: Color? { LookRules.page(for: look).map { color($0.folders) } }
     static var listPage: Color? { LookRules.page(for: look).map { color($0.list) } }
     static var conversationPage: Color? { LookRules.page(for: look).map { color($0.conversation) } }
+    /// The letters of the look: Apple's standard sizes, in the standard, rounded or serif design (0.5).
+    static var fontDesign: Font.Design {
+        switch LookRules.letters(for: look) { case .standard: .default; case .rounded: .rounded; case .serif: .serif }
+    }
+    static var cardStyle: LookRules.CardStyle { LookRules.card(for: look) }
+    static var searchCorner: CGFloat { CGFloat(LookRules.searchCorner(for: look)) }
+    static var searchFill: Color { LookRules.searchFill(for: look).map { color($0) } ?? search.opacity(0.14) }
     /// Card corner radius of the look (for screens that take it up).
     static var corner: CGFloat { CGFloat(LookRules.corner(for: look)) }
     /// How strong a card's colour wash is, 0 to 1 (use as `.opacity(Theme.tintStrength)`).
@@ -74,15 +81,27 @@ struct ActionButton: View {
 
 /// The background of one mail card in a conversation. By day: a soft wash of the person's colour.
 /// By night: a quiet grey card with a thin bar in the person's colour, so the text stays easy to read.
+/// Since 0.5 each look draws its cards its own way: a colour wash (Classic, Calm, Playful, Sunny, Sleepy), a white card with
+/// a coloured outline (Candy), or plain paper with a hairline (Bleached, iCloud, Gmail) — the person's colour then shows in the name.
 struct MailCard: View {
     let colour: Color
     @Environment(\.colorScheme) private var scheme
     var body: some View {
-        if scheme == .dark {
-            RoundedRectangle(cornerRadius: 10).fill(Color.white.opacity(0.07))
-                .overlay(alignment: .leading) { UnevenRoundedRectangle(topLeadingRadius: 10, bottomLeadingRadius: 10).fill(colour).frame(width: 4) }
-        } else {
-            RoundedRectangle(cornerRadius: 10).fill(colour.opacity(0.13))
+        let r = Theme.corner, dark = scheme == .dark
+        switch Theme.cardStyle {
+        case .outline:
+            RoundedRectangle(cornerRadius: r).fill(dark ? Color.white.opacity(0.06) : Color.white)
+                .overlay(RoundedRectangle(cornerRadius: r).strokeBorder(colour, lineWidth: 2))
+        case .paper:
+            RoundedRectangle(cornerRadius: r).fill(dark ? Color.white.opacity(0.05) : Color.white)
+                .overlay(RoundedRectangle(cornerRadius: r).strokeBorder(dark ? Color.white.opacity(0.10) : Color.black.opacity(0.10), lineWidth: 1))
+        case .wash:
+            if dark {
+                RoundedRectangle(cornerRadius: r).fill(Color.white.opacity(0.07))
+                    .overlay(alignment: .leading) { UnevenRoundedRectangle(topLeadingRadius: r, bottomLeadingRadius: r).fill(colour).frame(width: 4) }
+            } else {
+                RoundedRectangle(cornerRadius: r).fill(colour.opacity(Theme.tintStrength + 0.03))
+            }
         }
     }
 }

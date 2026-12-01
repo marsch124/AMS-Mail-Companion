@@ -25,7 +25,7 @@ final class LookRulesTests: XCTestCase {
         }
     }
     func testNewLooksAreReadableAsText() {   // 3:1 against white by day, against #1E1E1E by night
-        for look in [AppLook.candy, .bleached, .sunny, .sleepy] {
+        for look in [AppLook.candy, .bleached, .sunny, .sleepy, .icloud, .gmail] {
             for c in LookRules.palette(for: look).all {
                 XCTAssertGreaterThanOrEqual(contrast(c.day, "#FFFFFF"), 3.0, "\(look) day \(c.day)")
                 XCTAssertGreaterThanOrEqual(contrast(c.night, "#1E1E1E"), 3.0, "\(look) night \(c.night)")
@@ -42,11 +42,24 @@ final class LookRulesTests: XCTestCase {
             }
         }
     }
-    func testNewLooksCornersAndTints() {
-        XCTAssertEqual(LookRules.corner(for: .candy), 14); XCTAssertEqual(LookRules.tintStrength(for: .candy), 0.16)
-        XCTAssertEqual(LookRules.corner(for: .bleached), 12); XCTAssertEqual(LookRules.tintStrength(for: .bleached), 0.08)
-        XCTAssertEqual(LookRules.corner(for: .sunny), 10); XCTAssertEqual(LookRules.tintStrength(for: .sunny), 0.12)
-        XCTAssertEqual(LookRules.corner(for: .sleepy), 12); XCTAssertEqual(LookRules.tintStrength(for: .sleepy), 0.07)
+    func testEveryLookIsItsOwn() {   // 0.5: his "much more distinct" — no two looks share colours, cards, letters and corners
+        let keys = AppLook.allCases.map { l in
+            "\(LookRules.palette(for: l).parts.map(\.day))|\(LookRules.card(for: l))|\(LookRules.letters(for: l))|\(LookRules.corner(for: l))|\(LookRules.page(for: l)?.list.day ?? "-")"
+        }
+        XCTAssertEqual(Set(keys).count, AppLook.allCases.count)
+        XCTAssertEqual(LookRules.card(for: .candy), .outline); XCTAssertEqual(LookRules.letters(for: .bleached), .serif)
+        XCTAssertEqual(LookRules.letters(for: .candy), .rounded); XCTAssertEqual(LookRules.searchCorner(for: .gmail), 18)
+    }
+    func testPartColoursReadOnTheirOwnPages() {   // 3:1 for every part colour on each of the look's three column colours
+        for look in AppLook.allCases {
+            guard let page = LookRules.page(for: look) else { continue }
+            for c in LookRules.palette(for: look).parts {
+                for bg in [page.folders, page.list, page.conversation] {
+                    XCTAssertGreaterThanOrEqual(contrast(c.day, bg.day), 3.0, "\(look) day \(c.day) on \(bg.day)")
+                    XCTAssertGreaterThanOrEqual(contrast(c.night, bg.night), 3.0, "\(look) night \(c.night) on \(bg.night)")
+                }
+            }
+        }
     }
     func testNoLookUsesTealOrCyan() {
         for look in AppLook.allCases {
@@ -70,9 +83,9 @@ final class LookRulesTests: XCTestCase {
     }
 
     func testTheFourNewLooksHaveTheirOwnPageColours() {
-        for look in [AppLook.candy, .bleached, .sunny, .sleepy] { XCTAssertNotNil(LookRules.page(for: look)) }
+        for look in [AppLook.candy, .bleached, .sunny, .sleepy, .icloud, .gmail] { XCTAssertNotNil(LookRules.page(for: look)) }
         for look in [AppLook.classic, .calm, .playful] { XCTAssertNil(LookRules.page(for: look)) }
-        let pages = [AppLook.candy, .bleached, .sunny, .sleepy].compactMap { LookRules.page(for: $0)?.list.day }
+        let pages = [AppLook.candy, .bleached, .sunny, .sleepy].compactMap { LookRules.page(for: $0)?.folders.day }
         XCTAssertEqual(Set(pages).count, 4)
     }
 }

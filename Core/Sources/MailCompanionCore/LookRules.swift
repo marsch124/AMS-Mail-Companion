@@ -35,26 +35,36 @@ public enum LookRules {
                                conversation: .init(day: "#F2552C", night: "#FF7A55"), search: .init(day: "#E8920A", night: "#FFBE3D"),
                                keys: .init(day: "#2FAE5A", night: "#4CD07A"),
                                personTwo: .init(day: "#9B5CF0", night: "#B98BFF"), personFive: .init(day: "#E0408A", night: "#FF74B0"))
-        case .candy:   // saturated sweet-shop colours: grape, sky blue, bubble-gum, lemon, mint-apple; bright but solid
-            return LookPalette(folders: .init(day: "#8F3FD6", night: "#C39BFF"), list: .init(day: "#2D80E6", night: "#7DB6FF"),
-                               conversation: .init(day: "#E83F5B", night: "#FF8497"), search: .init(day: "#B98A00", night: "#FFD23F"),
-                               keys: .init(day: "#2F9E4E", night: "#7FDC8B"),
-                               personTwo: .init(day: "#A845D8", night: "#D79BFF"), personFive: .init(day: "#E0388A", night: "#FF86C0"))
-        case .bleached:   // sun-bleached, washed-out pastels with a little grey, like a faded beach towel
-            return LookPalette(folders: .init(day: "#837AB8", night: "#B9B1E6"), list: .init(day: "#5A8CC0", night: "#9EC3EA"),
-                               conversation: .init(day: "#C9705F", night: "#EBA595"), search: .init(day: "#A8883E", night: "#DCC585"),
-                               keys: .init(day: "#5E9370", night: "#A5CDB1"),
-                               personTwo: .init(day: "#9275B5", night: "#C5ADE0"), personFive: .init(day: "#BC6A92", night: "#E3A7C4"))
-        case .sunny:   // warm sunshine: golden, orange-coral, warm sky blue, leafy green
-            return LookPalette(folders: .init(day: "#8A5BC4", night: "#BE9AF0"), list: .init(day: "#2F7FC8", night: "#6FB4F0"),
-                               conversation: .init(day: "#E0572A", night: "#FF9068"), search: .init(day: "#B8860B", night: "#FFD048"),
-                               keys: .init(day: "#4A8F2A", night: "#8CD060"),
-                               personTwo: .init(day: "#9A58BE", night: "#D09CF0"), personFive: .init(day: "#D2486A", night: "#FF8FA6"))
-        case .sleepy:   // sweet and drowsy: dusky lavender, twilight blue, muted rose, honey, sage
-            return LookPalette(folders: .init(day: "#7A6BB0", night: "#B3A6E0"), list: .init(day: "#5878B0", night: "#98B4E0"),
-                               conversation: .init(day: "#B0646E", night: "#DE9AA2"), search: .init(day: "#A98233", night: "#DDB866"),
-                               keys: .init(day: "#5F8A66", night: "#A0C8A6"),
-                               personTwo: .init(day: "#8A6BA8", night: "#BFA3D8"), personFive: .init(day: "#A8588A", night: "#D697BC"))
+        case .candy:   // sweet shop (0.5, from candy mood boards): bubblegum, grape, sky, strawberry, caramel, mint
+            return LookPalette(folders: .init(day: "#B5179E", night: "#FF8AD8"), list: .init(day: "#2F6FE0", night: "#8AB8FF"),
+                               conversation: .init(day: "#C8205A", night: "#FF7AA2"), search: .init(day: "#945600", night: "#FFC861"),
+                               keys: .init(day: "#0B7F46", night: "#5EE08F"),
+                               personTwo: .init(day: "#8E44EC", night: "#C79BFF"), personFive: .init(day: "#E83E8C", night: "#FF8CC0"))
+        case .bleached:   // sun-faded (0.5): faded lilac, faded denim, dusty rose, faded mustard, dusty olive — on sand and paper
+            return LookPalette(folders: .init(day: "#7D6F9E", night: "#B6AAD6"), list: .init(day: "#5B7A99", night: "#9DB8D3"),
+                               conversation: .init(day: "#B0645A", night: "#DFA196"), search: .init(day: "#957329", night: "#D8BC7A"),
+                               keys: .init(day: "#667D50", night: "#AFC395"),
+                               personTwo: .init(day: "#8E7398", night: "#C7AFCF"), personFive: .init(day: "#A8687E", night: "#DDA2B6"))
+        case .sunny:   // sunshine (0.5): warm violet on sunflower, sky blue, orange, golden, leafy green
+            return LookPalette(folders: .init(day: "#6E35B8", night: "#C9A2FF"), list: .init(day: "#1E6FD9", night: "#7DB8FF"),
+                               conversation: .init(day: "#C2410F", night: "#FF8F5E"), search: .init(day: "#A86200", night: "#FFC94D"),
+                               keys: .init(day: "#347A17", night: "#8FD46A"),
+                               personTwo: .init(day: "#9A3FB0", night: "#D59CFF"), personFive: .init(day: "#D6336C", night: "#FF7FA8"))
+        case .sleepy:   // dusk and bedtime (0.5): deep lavender, twilight blue, muted rose, honey, sage — low and soft
+            return LookPalette(folders: .init(day: "#5B4B8A", night: "#B9AEEB"), list: .init(day: "#4F6698", night: "#9DB2E6"),
+                               conversation: .init(day: "#9C5B73", night: "#D9A0B8"), search: .init(day: "#8A6A27", night: "#E3C27F"),
+                               keys: .init(day: "#4C6F58", night: "#A3C9AE"),
+                               personTwo: .init(day: "#76619E", night: "#C6B5F0"), personFive: .init(day: "#8E5A85", night: "#D7A6CF"))
+        case .icloud:   // Apple's own system colours, as in iCloud Mail and Apple Mail
+            return LookPalette(folders: .init(day: "#5856D6", night: "#5E5CE6"), list: .init(day: "#007AFF", night: "#0A84FF"),
+                               conversation: .init(day: "#E5352B", night: "#FF453A"), search: .init(day: "#B25000", night: "#FF9F0A"),
+                               keys: .init(day: "#248A3D", night: "#30D158"),
+                               personTwo: .init(day: "#AF52DE", night: "#BF5AF2"), personFive: .init(day: "#E0244D", night: "#FF375F"))
+        case .gmail:   // Google's colours, as in Gmail: blue, green, red, yellow, purple
+            return LookPalette(folders: .init(day: "#0B57D0", night: "#A8C7FA"), list: .init(day: "#188038", night: "#6DD58C"),
+                               conversation: .init(day: "#C5221F", night: "#F28B82"), search: .init(day: "#B06000", night: "#FDD663"),
+                               keys: .init(day: "#8430CE", night: "#D7AEFB"),
+                               personTwo: .init(day: "#1A73E8", night: "#8AB4F8"), personFive: .init(day: "#D01884", night: "#FF8BCB"))
         }
     }
 
@@ -63,24 +73,63 @@ public enum LookRules {
     public static func page(for look: AppLook) -> (folders: LookColor, list: LookColor, conversation: LookColor)? {
         switch look {
         case .classic, .calm, .playful: return nil
-        case .candy:     // pink, lilac and mint, like a sweet shop
-            return (.init(day: "#F6E6FF", night: "#2E2238"), .init(day: "#FFE8F2", night: "#36202B"), .init(day: "#FFF6FA", night: "#2A2127"))
-        case .bleached:  // washed-out happy: sand, faded sky, faded rose
-            return (.init(day: "#EEF1F0", night: "#25292A"), .init(day: "#F6F2EA", night: "#2B2824"), .init(day: "#FBF9F5", night: "#262422"))
-        case .sunny:     // warm sunshine: butter, apricot, cream
-            return (.init(day: "#FFF1CC", night: "#352A14"), .init(day: "#FFF6E0", night: "#30261A"), .init(day: "#FFFBF0", night: "#2A241A"))
-        case .sleepy:    // dusk: lavender, twilight blue, a soft rose
-            return (.init(day: "#ECE8F7", night: "#24212F"), .init(day: "#EEF0F8", night: "#22242F"), .init(day: "#F8F4F7", night: "#272229"))
+        case .candy:     // bubblegum pink, cotton candy, lilac haze; at night raspberry and plum
+            return (.init(day: "#FFC2DE", night: "#4A1F3A"), .init(day: "#FFE3F0", night: "#3A1E33"), .init(day: "#F3EEFF", night: "#2C2238"))
+        case .bleached:  // sand, paper, cream — like a page left in the sun; at night warm grey-brown
+            return (.init(day: "#E8DFCB", night: "#2E2A24"), .init(day: "#F3EDE0", night: "#29261F"), .init(day: "#FAF6EC", night: "#24221D"))
+        case .sunny:     // sunflower, butter, cream; at night dark amber
+            return (.init(day: "#FFD54F", night: "#3D2E0A"), .init(day: "#FFF0BF", night: "#33260F"), .init(day: "#FFF9E6", night: "#2B2213"))
+        case .sleepy:    // dusky lavender and mist; at night the sky after sunset
+            return (.init(day: "#CFC7EA", night: "#1B1A33"), .init(day: "#E4E1F3", night: "#201F38"), .init(day: "#EFEDF7", night: "#24233B"))
+        case .icloud:    // Apple's light grey sidebar and white mail; at night Apple's dark greys
+            return (.init(day: "#F2F2F7", night: "#1C1C1E"), .init(day: "#FFFFFF", night: "#232325"), .init(day: "#FFFFFF", night: "#1E1E1E"))
+        case .gmail:     // Gmail's pale blue-grey page with white panels; at night its dark grey
+            return (.init(day: "#F6F8FC", night: "#1B1C1E"), .init(day: "#FFFFFF", night: "#28292C"), .init(day: "#FFFFFF", night: "#28292C"))
         }
+    }
+
+    /// How a mail card in a conversation is drawn (0.5): a colour wash, a white card with a coloured outline, or plain paper.
+    public enum CardStyle: String, Sendable { case wash, outline, paper }
+    public static func card(for look: AppLook) -> CardStyle {
+        switch look {
+        case .classic, .calm, .playful, .sunny, .sleepy: return .wash
+        case .candy: return .outline
+        case .bleached, .icloud, .gmail: return .paper
+        }
+    }
+
+    /// The style of the letters (0.5) — Apple's standard sizes always; only their design changes.
+    public enum LetterStyle: String, Sendable { case standard, rounded, serif }
+    public static func letters(for look: AppLook) -> LetterStyle {
+        switch look {
+        case .candy, .sleepy: return .rounded
+        case .bleached: return .serif
+        default: return .standard
+        }
+    }
+
+    /// The fill of the search field (0.5) for the looks that do not tint it amber; nil = the search colour, faint.
+    public static func searchFill(for look: AppLook) -> LookColor? {
+        switch look {
+        case .gmail: return .init(day: "#EAF1FB", night: "#3C4043")
+        case .icloud: return .init(day: "#E5E5EA", night: "#2C2C2E")
+        case .bleached: return .init(day: "#EAE3D3", night: "#36322B")
+        default: return nil
+        }
+    }
+
+    /// Corner of the search field (0.5): Gmail's is a pill.
+    public static func searchCorner(for look: AppLook) -> Double {
+        switch look { case .gmail: 18; case .candy: 14; case .sleepy: 12; case .bleached: 2; default: 6 }
     }
 
     /// Corner radius of a card.
     public static func corner(for look: AppLook) -> Double {
-        switch look { case .classic: 8; case .calm: 8; case .playful: 14; case .candy: 14; case .bleached: 12; case .sunny: 10; case .sleepy: 12 }
+        switch look { case .classic: 8; case .calm: 8; case .playful: 14; case .candy: 18; case .bleached: 3; case .sunny: 12; case .sleepy: 16; case .icloud: 10; case .gmail: 16 }
     }
     /// How strong the colour wash of a card is (0 to 1).
     public static func tintStrength(for look: AppLook) -> Double {
-        switch look { case .classic: 0.10; case .calm: 0.07; case .playful: 0.14; case .candy: 0.16; case .bleached: 0.08; case .sunny: 0.12; case .sleepy: 0.07 }
+        switch look { case .classic: 0.10; case .calm: 0.07; case .playful: 0.14; case .candy: 0; case .bleached: 0; case .sunny: 0.22; case .sleepy: 0.12; case .icloud: 0; case .gmail: 0 }
     }
 
     /// The hue of a "#RRGGBB" colour in degrees (0 to 360); nil if it is not a colour.

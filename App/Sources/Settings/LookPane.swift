@@ -20,10 +20,10 @@ struct LookPane: View {
             Form {
                 Section {
                     Grid(horizontalSpacing: 8, verticalSpacing: 8) {
-                        ForEach(0..<2, id: \.self) { row in
+                        ForEach(0..<3, id: \.self) { row in
                             GridRow {
-                                ForEach(0..<4, id: \.self) { col in
-                                    let i = row * 4 + col
+                                ForEach(0..<3, id: \.self) { col in
+                                    let i = row * 3 + col
                                     if i < AppLook.allCases.count {
                                         let look = AppLook.allCases[i]
                                         tile(look, chosen: current.look == look) { d.wrappedValue.look = look }
@@ -32,7 +32,7 @@ struct LookPane: View {
                             }
                         }
                     }
-                    Text("Changes the colours of the whole app. The meaning of each colour stays the same.")
+                    Text("Changes the colours, cards and letters of the whole app. What each colour stands for stays the same.")
                         .font(.caption).foregroundStyle(.secondary)
                 } header: { Text("Look").font(.headline).foregroundStyle(Theme.color(LookRules.palette(for: current.look).list)) }
                 Section {
@@ -62,19 +62,29 @@ struct LookPane: View {
         .accessibilityElement(children: .contain).accessibilityIdentifier("settings-look")
     }
 
-    /// One look: its five colours as dots, its name under it. All tiles are the same size.
+    /// One look as a tiny window: its three column colours as the background, its five colours as dots, its name in its own
+    /// letters. All tiles are the same size.
     private func tile(_ look: AppLook, chosen: Bool, pick: @escaping () -> Void) -> some View {
         let p = LookRules.palette(for: look), dark = scheme == .dark
-        let ring = Theme.color(p.list)
+        let ring = Theme.color(p.list), page = LookRules.page(for: look)
+        let design: Font.Design = { switch LookRules.letters(for: look) { case .standard: .default; case .rounded: .rounded; case .serif: .serif } }()
         return Button(action: pick) {
             VStack(spacing: 6) {
                 HStack(spacing: 3) {
                     ForEach(Array(p.parts.enumerated()), id: \.offset) { _, c in Circle().fill(Color(hex: c.hex(dark: dark))).frame(width: 11, height: 11) }
                 }
-                Text(look.title).font(.callout).lineLimit(1)
+                Text(look.title).font(.callout).fontDesign(design).lineLimit(1)
             }
             .frame(maxWidth: .infinity, minHeight: 52, maxHeight: 52)
-            .background(RoundedRectangle(cornerRadius: LookRules.corner(for: look)).fill(.quaternary.opacity(0.5)))
+            .background {
+                if let page {
+                    HStack(spacing: 0) {
+                        Color(hex: page.folders.hex(dark: dark)).frame(maxWidth: .infinity)
+                        Color(hex: page.list.hex(dark: dark)).frame(maxWidth: .infinity)
+                        Color(hex: page.conversation.hex(dark: dark)).frame(maxWidth: .infinity)
+                    }.clipShape(RoundedRectangle(cornerRadius: LookRules.corner(for: look)))
+                } else { RoundedRectangle(cornerRadius: LookRules.corner(for: look)).fill(.quaternary.opacity(0.5)) }
+            }
             .overlay(RoundedRectangle(cornerRadius: LookRules.corner(for: look)).stroke(chosen ? ring : Color.secondary.opacity(0.25), lineWidth: chosen ? 3 : 1))
             .overlay(alignment: .topTrailing) {
                 if chosen { Image(systemName: "checkmark.circle.fill").foregroundStyle(ring).padding(4) }
