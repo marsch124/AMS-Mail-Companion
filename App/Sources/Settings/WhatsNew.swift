@@ -74,6 +74,7 @@ enum WhatsNewLog {
                 "Settings › Filing lists such a rule as \"Any sender · subject has “<words>”\", with its own symbol. There, leave \"Address or @domain (empty: anyone)\" empty and fill in \"Subject has (optional)\".",
             ]),
             WhatsNewGroup(title: "Folder names", lines: [
+                "A search that finds nothing now says \"No mail matches this search\" (before: \"That is all for now\", the words of an empty Inbox).",
                 "Folder names with letters outside plain English are now readable. Before, the server's code showed, for example \"&A6k- Legacy\"; now it reads \"Ω Legacy\".",
                 "This holds everywhere a folder name shows: the folder column, Move, Go to folder, the search, Settings › Filing and the grey path lines.",
                 "A name that cannot be read is shown as it is, never lost. Mail is still moved by the server's own name, so nothing changes there.",

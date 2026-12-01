@@ -89,7 +89,7 @@ struct ListColumn: View {
             }.padding(8)
             Divider()
             if model.conversations.isEmpty {
-                Text("That is all for now").foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
+                Text(model.isSearching ? "No mail matches this search" : "That is all for now").foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 List(selection: Binding(get: { model.selectedConversationID }, set: { if let id = $0 { model.select(conversationID: id) } })) {
                     ForEach(Array(model.conversations.enumerated()), id: \.element.id) { n, c in

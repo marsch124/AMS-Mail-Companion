@@ -72,8 +72,7 @@ enum PictureMode {
             await shot("rule-offer-\(tag)", RootView(), offered, 1200, 760, night, dir)
             await shot("file-subject-\(tag)", MoveBox(purpose: .rule, startTyped: "rec", startSubject: true), fresh(), 460, 520, night, dir)
             let scoped = fresh(); scoped.searchText = "invoice"; scoped.searchFilters.accountID = Demo.icloud.id
-            scoped.searchFilters.folderID = Demo.icloud.id + "|Receipts"
-            await shot("search-scope-\(tag)", RootView(), scoped, 1200, 760, night, dir)
+                        await shot("search-scope-\(tag)", RootView(), scoped, 1200, 760, night, dir)
             let checking = fresh(); checking.isSyncing = true
             await shot("check-busy-\(tag)", FolderColumn(), checking, 300, 520, night, dir)
             await shot("settings-safety-done-\(tag)", SafetyPane(), fresh(), 760, 360, night, dir)
