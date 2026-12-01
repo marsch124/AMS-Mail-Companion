@@ -96,6 +96,12 @@ enum PictureMode {
             let lookPage = fresh(); lookPage.settings.lookPerAccount = true
             await shot("settings-look-per-account-\(tag)", LookPane(), lookPage, 760, 640, night, dir)
             Theme.look = .classic
+            // New in 0.6: the menu bar list and its Settings page
+            let menu = fresh(); menu.checkFinished = Date()
+            await shot("menubar-\(tag)", MenuBarPanel(), menu, 400, 520, night, dir)
+            let trouble = fresh(); trouble.syncProblem = "Gmail: the password was not accepted"
+            await shot("menubar-problem-\(tag)", MenuBarPanel(), trouble, 400, 520, night, dir)
+            await shot("settings-menubar-\(tag)", MenuBarPane(), fresh(), 680, 480, night, dir)
             await shot("settings-guide-\(tag)", GuideView(), fresh(), 600, 1500, night, dir)
             await shot("settings-whatsnew-\(tag)", WhatsNewView(), fresh(), 600, 1100, night, dir)
         }

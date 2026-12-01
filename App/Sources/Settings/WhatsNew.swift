@@ -7,6 +7,45 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.6", date: "1 Dec 2026", groups: [
+            WhatsNewGroup(title: "Read this first", lines: [
+                "This version answers what you chose on 1 Dec 2026: \"Move it into Companion\". Your separate menu bar app \"AMS Mail Menu\" is retired, and its job now lives inside AMS Mail Companion.",
+                "Before, Mail Menu read your mail through Apple Mail, so it only worked while Apple Mail was open. When Apple Mail was closed for about 22 hours on 28 and 29 Nov, it showed nothing new.",
+                "Now there is one app and one sign-in, and the envelope works without Apple Mail.",
+                "Not tried on your real mail yet: it was built and tested with invented mail only, so tell me what you see.",
+            ]),
+            WhatsNewGroup(title: "The envelope in the menu bar", lines: [
+                "New: an envelope sits in the menu bar. Settings › Menu bar can turn it off.",
+                "A plain outline envelope means no new mail.",
+                "A blue filled envelope with a number means that many mails are not read in your Inboxes.",
+                "An orange envelope with \"!\" means a problem, for example a password that was not accepted, or no internet.",
+                "Rest the pointer on the orange envelope and it says what is wrong.",
+                "Rest the pointer on any envelope and it says, for example, \"3 new mails, newest at 08:47\", and below it \"Checked 11:20\".",
+            ]),
+            WhatsNewGroup(title: "The small list", lines: [
+                "A click on the envelope opens a small list of your newest 20 mails from both Inboxes. You can set 5 to 100.",
+                "The mails are grouped by sender, and the sender with the newest mail is on top.",
+                "Each line has the account's colour dot, the subject, the time and the first line of the text.",
+                "Mails not read are in full black, and read ones are grey.",
+                "A sender with mail not read is open. A click on the sender's name folds it.",
+                "Point at a mail line and two buttons appear: \"Read\" marks it read, and \"Put away\" does the same as A in the window.",
+                "After \"Put away\" an Undo line shows for your Undo seconds.",
+                "A click on a mail opens the main window at that mail.",
+                "At the top right: \"Checked 11:20\". At the bottom: \"Check now\", \"Settings\" and the blue \"Open Mail Companion\".",
+            ]),
+            WhatsNewGroup(title: "The two-finger click on the envelope", lines: [
+                "A two-finger click on the envelope opens a menu: Check for new mail now, Open AMS Mail Companion, Go through the Inbox, Settings…, Quit AMS Mail Companion.",
+            ]),
+            WhatsNewGroup(title: "Settings and the window", lines: [
+                "New Settings page \"Menu bar\" with four things: show the envelope (on or off), what it shows when mail waits (the number, a filled envelope only, or nothing), how many mails are in the list (5 to 100), and \"Open at login\", so the envelope is there after a restart.",
+                "It has Cancel and Save like every page.",
+                "Closing the main window now keeps the app running in the menu bar. Quit ends it.",
+                "It still checks for mail every 5 minutes, and now also while the window is closed.",
+            ]),
+            WhatsNewGroup(title: "Not copied", lines: [
+                "Mail Menu's Triage is not copied: \"Go through\" in the window already does that job, one conversation at a time.",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.5.1", date: "1 Dec 2026", groups: [
             WhatsNewGroup(title: "Read this first", lines: [
                 "This version answers what you said right after 0.5: you wanted two more looks, one very much like Apple Mail and one very much like Gmail.",

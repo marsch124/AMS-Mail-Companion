@@ -1,0 +1,11 @@
+AMS Mail Companion 0.6 (12) - Mac only.
+
+Honest word first: I could not sign in as you, so I never ran this version on your real mail. Your menu bar app "AMS Mail Menu" is now inside Companion. Please try:
+1. Is there an envelope in the menu bar? Plain outline = no new mail; blue filled with a number = mails not read.
+2. Rest the pointer on it: does it say, for example, "3 new mails, newest at 08:47" and "Checked 11:20"?
+3. Click it: a list of the newest 20 mails, grouped by sender, a colour dot per account, not-read mails in black. Does a click on a sender's name fold it?
+4. Point at a mail: do "Read" and "Put away" appear? After Put away, does an Undo line show?
+5. Click a mail: does the window open at that mail?
+6. Two-finger click on the envelope: five lines, ending with "Quit AMS Mail Companion". Right?
+7. Close the window with Apple Mail closed: does the envelope stay, and does new mail still show within 5 minutes?
+8. Settings > Menu bar: show or hide the envelope, the number, how many mails (5-100), Open at login. Cancel and Save work?

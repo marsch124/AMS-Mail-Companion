@@ -20,6 +20,7 @@ struct RootView: View {
         .id(look)   // a new look (or another account's look) redraws the whole window
         .fontDesign(Theme.fontDesign)
         .onChange(of: model.drafts.map(\.id)) { old, new in for id in new where !old.contains(id) { openWindow(id: "compose", value: id) } }
+        .onAppear { let open = openWindow; model.openMainWindowAction = { open(id: "main") } }
         .onChange(of: model.wantsSettings) { _, wants in if wants { model.wantsSettings = false; openSettings() } }
         .catchesKeys()
         .task { model.loadSavedDrafts(); model.cleanForwardFiles() }

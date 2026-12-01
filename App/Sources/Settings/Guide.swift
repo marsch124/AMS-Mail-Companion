@@ -23,6 +23,15 @@ enum GuideContent {
                 "The down and up arrows (or \(k(.nextConversation)) and \(k(.previousConversation))) walk the mail list; each mail shows on the right at once.",
                 "Press \(k(.switchAccount)) to switch to the other account's Inbox, \(k(.firstInbox)) for the first account's and \(k(.secondInbox)) for the second's; the boxes sit beside the Inboxes.",
             ], spots: [(0.32, 0.045), (0.175, 0.5)]),
+            GuidePart(slug: "menubar", title: "Menu bar", symbol: "menubar.rectangle", tint: Theme.list, lines: [
+                "An envelope in the menu bar shows your mail; Settings › Menu bar turns it off.",
+                "A plain envelope means no new mail, a blue filled envelope with a number means that many mails are not read, an orange one with ! means a problem.",
+                "Rest the pointer on the envelope to see the newest mail and when it was last checked; on an orange one it says what is wrong.",
+                "A click opens a list of the newest mails, grouped by sender; point at a mail to see Read and Put away.",
+                "A click on a mail opens the window at that mail; the bottom has Check now, Settings and Open Mail Companion.",
+                "A two-finger click on the envelope gives a menu to check, open, go through the Inbox, open Settings or quit.",
+                "Closing the window keeps the app running in the menu bar; Quit ends it, and \"Open at login\" brings the envelope back after a restart.",
+            ]),
             GuidePart(slug: "conversations", title: "Conversations", symbol: "bubble.left.and.bubble.right", tint: Theme.conversation, lines: [
                 "A conversation reads like a chat: oldest mail first, each mail once.",
                 "Every person has a colour, and your own mails stand on the right.",
@@ -181,7 +190,10 @@ private struct SignsSection: View {
             GuidePicture(slug: "signs")
             sign(AnyView(Circle().fill(Theme.list).frame(width: 9, height: 9)), "Filled dot: something in this conversation is not read yet.")
             sign(AnyView(Circle().stroke(Theme.list, lineWidth: 1.5).frame(width: 9, height: 9)), "Hollow ring: everything in this conversation is read.")
-            sign(AnyView(HStack(spacing: 2) { ForEach(model.accounts.prefix(3)) { Circle().fill(Color(hex: $0.colourHex)).frame(width: 9, height: 9) } }), "Dot colour: the account the conversation belongs to.")
+            sign(AnyView(HStack(spacing: 2) { ForEach(model.accounts.prefix(3)) { Circle().fill(Color(hex: $0.colourHex)).frame(width: 9, height: 9) } }), "Dot colour: the account the conversation belongs to; the same dot sits on each mail in the menu bar list.")
+            sign(AnyView(Image(systemName: "envelope").foregroundStyle(.secondary)), "Plain outline envelope in the menu bar: no new mail.")
+            sign(AnyView(Image(systemName: "envelope.fill").foregroundStyle(Theme.list)), "Blue filled envelope with a number: that many mails are not read in your Inboxes.")
+            sign(AnyView(Image(systemName: "envelope.badge").foregroundStyle(.orange)), "Orange envelope with !: a problem; rest the pointer on it to see what.")
             sign(AnyView(Image(systemName: "star.fill").foregroundStyle(Theme.search)), "Star: you starred it.")
             sign(AnyView(Image(systemName: "paperclip")), "Paper clip: it has a file.")
             sign(AnyView(Text("New").font(.caption.weight(.semibold)).foregroundStyle(Theme.conversation)), "\"New\": it arrived since you last looked.")

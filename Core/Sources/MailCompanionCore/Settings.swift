@@ -22,6 +22,10 @@ public struct AppSettings: Codable, Hashable, Sendable {
     // New in 0.5
     public var lookPerAccount = false                  // on: the window takes each account's own look
     public var accountLooks: [String: AppLook] = [:]   // account id → its look (unset: iCloud → iCloud look, Gmail → Gmail look)
+    // New in 0.6: the menu bar (what AMS Mail Menu did, now inside this app)
+    public var menuBarOn = true                        // the envelope in the menu bar
+    public var menuBarMark: MenuBarMark = .number      // what the envelope shows when mail waits
+    public var menuListSize = 20                       // how many of the newest Inbox mails the menu bar list shows (5–100)
     public init() {}
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -42,10 +46,22 @@ public struct AppSettings: Codable, Hashable, Sendable {
         lookPerAccount = (try? c.decode(Bool.self, forKey: .lookPerAccount)) ?? false
         // A look name this version does not know (written by a newer one) drops only that one entry, never all of them.
         accountLooks = ((try? c.decode([String: String].self, forKey: .accountLooks)) ?? [:]).compactMapValues { AppLook(rawValue: $0) }
+        menuBarOn = (try? c.decode(Bool.self, forKey: .menuBarOn)) ?? true
+        menuBarMark = (try? c.decode(MenuBarMark.self, forKey: .menuBarMark)) ?? .number
+        menuListSize = min(max((try? c.decode(Int.self, forKey: .menuListSize)) ?? 20, 5), 100)
     }
     public func key(for action: MailAction) -> KeyStroke? { keys[action.rawValue] ?? MailAction.defaultKeys[action] }
     public mutating func noteUse(of folderID: String) {
         recentFolderIDs.removeAll { $0 == folderID }; recentFolderIDs.insert(folderID, at: 0)
         recentFolderIDs = Array(recentFolderIDs.prefix(12))
+    }
+}
+
+/// What the menu bar envelope shows while mail waits in an Inbox (0.6).
+public enum MenuBarMark: String, Codable, Sendable, CaseIterable, Identifiable {
+    case number, dot, plain
+    public var id: String { rawValue }
+    public var title: String {
+        switch self { case .number: "Filled envelope with the number"; case .dot: "Filled envelope only"; case .plain: "Nothing — the envelope stays plain" }
     }
 }

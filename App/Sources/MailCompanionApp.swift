@@ -4,11 +4,15 @@ import MailCompanionCore
 @main
 struct MailCompanionApp: App {
     /// `--demo` (and an app with no account yet) shows invented mail; nothing leaves the Mac.
-    @State private var model = AppModel.start()
+    @State private var model: AppModel
 
     init() {
+        let m = AppModel.start()
+        _model = State(initialValue: m)
         // Picture mode: draws every screen into a folder without needing the display, then quits.
         if let dir = PictureMode.folder { DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { Task { @MainActor in await PictureMode.run(into: dir) } } }
+        // The menu bar envelope (0.6, what AMS Mail Menu did). Closing the window keeps the app and the envelope running.
+        else { DispatchQueue.main.async { MenuBarController.shared.attach(m) } }
     }
 
     /// First start only: macOS remembers the size the user drags to afterwards.

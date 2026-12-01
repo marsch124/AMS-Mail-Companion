@@ -62,6 +62,10 @@ final class AppModel {
     var firstLoadRetry: Task<Void, Never>?
     var settingsTab = "accounts"                     // the Settings tab on show; set before opening Settings to land on a page
     var firstLoadTries = 0                            // how often a first load was tried again by itself
+    // New in 0.6: the menu bar (what AMS Mail Menu did)
+    var menuMail: [MailMessage] = []                  // the newest Inbox mails of every account, for the menu bar list
+    var syncProblem: String?                          // what went wrong in the last check, in plain words; nil = all well
+    @ObservationIgnored var openMainWindowAction: (() -> Void)?   // set by the main window: opens a new one when none is left
 
     init(demo: Bool) {
         isDemo = demo
@@ -108,6 +112,10 @@ final class AppModel {
         var waiting: [String: Int] = waitingCounts
         if !isSearching || waitingCounts.isEmpty { waiting = [:]; for f in folders where f.role == .inbox { waiting[f.id] = ((try? store.messages(inFolder: f.id)) ?? []).filter { !$0.isRead }.count } }
         if waiting != waitingCounts { waitingCounts = waiting }
+        var inboxMail: [MailMessage] = []
+        for f in folders where f.role == .inbox { inboxMail += (try? store.messages(inFolder: f.id)) ?? [] }
+        let menu = MenuBarRules.newest(inboxMail, limit: settings.menuListSize)
+        if menu != menuMail { menuMail = menu }
         if selectedConversationID == nil || !list.contains(where: { $0.id == selectedConversationID }) { selectedConversationID = list.first?.id }
         loadBodies()
         // The top of the list is fetched ahead, quietly.
@@ -214,7 +222,7 @@ final class AppModel {
 
     /// Moves mails (Move box, drag and drop, Put away, Trash). Nothing is ever deleted for real. Undo for some seconds.
     /// `quiet` = a move the app makes by itself (blocking, filing): no Undo bar, no offer, the open mail stays the open mail.
-    func move(_ messages: [MailMessage], to target: MailFolder, words: String? = nil, quiet: Bool = false) {
+    func move(_ messages: [MailMessage], to target: MailFolder, words: String? = nil, quiet: Bool = false, keepSelection: Bool = false) {
         guard !settings.safeMode, let first = messages.first, first.accountID == target.accountID, first.folderID != target.id,
               let from = folders.first(where: { $0.id == first.folderID }), let t = transport(for: first.accountID) else { return }
         let next = conversations.firstIndex(where: { $0.id == selectedConversationID }).flatMap { i in conversations.indices.contains(i + 1) ? conversations[i + 1].id : (i > 0 ? conversations[i - 1].id : nil) }
@@ -231,7 +239,7 @@ final class AppModel {
             guard let self else { return }
             do {
                 try await DemoTransport(store: self.store, account: self.account(first.accountID)!).move(known, to: target)
-                if !quiet { self.selectedConversationID = next }
+                if !quiet && !keepSelection { self.selectedConversationID = next }
                 self.reload()
                 if !self.isDemo { try await t.move(known, to: target); await self.sync(folderIDs: [from.id, target.id]) }
             } catch {
@@ -329,6 +337,8 @@ final class AppModel {
         let line = SyncWords.status(problems: problems, stillLoading: stillLoading, tries: firstLoadTries + 1, filed: filed,
                                     time: Date().formatted(date: .omitted, time: .shortened), checkKey: settings.key(for: .checkNow)?.label)
         status = line
+        if !problems.isEmpty || !stillLoading.isEmpty { syncProblem = (problems + stillLoading.map { "\($0) is still loading" }).joined(separator: "\n") }
+        else if folderIDs == nil { syncProblem = nil }
         if problems.isEmpty && stillLoading.isEmpty && folderIDs == nil { checkFinished = Date() }   // only a whole check that went well
         firstLoadRetry?.cancel(); firstLoadRetry = nil
         if stillLoading.isEmpty { firstLoadTries = 0 }

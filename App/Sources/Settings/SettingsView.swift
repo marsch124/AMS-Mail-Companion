@@ -10,6 +10,7 @@ struct SettingsView: View {
             page(AccountsPane()).tabItem { Label("Accounts", systemImage: "person.crop.circle") }.tag("accounts")
             page(KeysPane()).tabItem { Label("Keys", systemImage: "keyboard") }.tag("keys")
             page(LookPane()).tabItem { Label("Look", systemImage: "paintpalette") }.tag("look")
+            page(MenuBarPane()).tabItem { Label("Menu bar", systemImage: "menubar.rectangle") }.tag("menubar")
             page(SafetyPane()).tabItem { Label("Safety", systemImage: "lock.shield") }.tag("safety")
             page(FilingPane()).tabItem { Label("Filing", systemImage: "folder.badge.plus") }.tag("filing")
             page(BlockedPane()).tabItem { Label("Blocked", systemImage: "hand.raised") }.tag("blocked")
