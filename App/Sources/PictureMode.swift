@@ -70,6 +70,9 @@ enum PictureMode {
             }
             try? await Task.sleep(for: .milliseconds(400))
             await shot("rule-offer-\(tag)", RootView(), offered, 1200, 760, night, dir)
+            let checking = fresh(); checking.isSyncing = true
+            await shot("check-busy-\(tag)", FolderColumn(), checking, 300, 520, night, dir)
+            await shot("settings-safety-done-\(tag)", SafetyPane(), fresh(), 760, 360, night, dir)
             let typing = fresh(); typing.searchText = "the boat trip mail from Anna"
             await shot("sentence-typing-\(tag)", RootView(), typing, 1200, 760, night, dir)
             let going = fresh(); going.perform(.goThrough)
@@ -78,7 +81,7 @@ enum PictureMode {
             if let c = news.conversations.first(where: { $0.messages.contains { $0.unsubscribe != nil } }) { news.select(conversationID: c.id) }
             await shot("newsletter-\(tag)", RootView(), news, 1200, 760, night, dir)
             await shot("window-narrow-\(tag)", RootView(), fresh(), 900, 520, night, dir)
-            for look in [AppLook.calm, .playful] {
+            for look in AppLook.allCases where look != .classic {
                 let m = fresh(); m.settings.look = look; Theme.look = look
                 await shot("look-\(look.rawValue)-\(tag)", RootView(), m, 1200, 760, night, dir)
             }

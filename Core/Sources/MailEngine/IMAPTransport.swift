@@ -138,6 +138,7 @@ public final class IMAPTransport: MailTransport, MailUIDListing, MailFlagListing
             let uid = UID(message.uid)
             let parts = try await server.fetchStructure(uid)
             var text: String?; var html: String?; var attachments: [MailAttachment] = []
+            var plainPart: MessagePart?, htmlPart: MessagePart?
             for part in parts {
                 if EngineText.isAttachment(contentType: part.contentType, disposition: part.disposition, filename: part.filename, contentID: part.contentId) {
                     attachments.append(MailAttachment(id: part.section.description, filename: part.suggestedFilename,
@@ -145,13 +146,23 @@ public final class IMAPTransport: MailTransport, MailUIDListing, MailFlagListing
                     continue
                 }
                 let type = EngineMapping.baseType(part.contentType)
-                guard type == "text/plain" || type == "text/html" else { continue }
-                if type == "text/plain", text != nil { continue }
-                if type == "text/html", html != nil { continue }
-                var full = part; full.data = try await server.fetchPart(section: part.section, of: uid)
-                guard let content = full.textContent else { continue }
-                if type == "text/plain" { text = content } else { html = content }
+                if type == "text/plain", plainPart == nil { plainPart = part }
+                if type == "text/html", htmlPart == nil { htmlPart = part }
             }
+            let wanted = [plainPart, htmlPart].compactMap { $0 }
+            // Both text parts in ONE go (new in 0.4: one wait for the server instead of two); one by one if that fails.
+            var data: [String: Data] = [:]
+            if wanted.count > 1, let got = try? await server.fetchPartsPipelined(parts: wanted.map { (uid: uid, section: $0.section) }) {
+                for (section, d) in got[uid] ?? [] { data[section.description] = d }
+            }
+            for part in wanted where data[part.section.description] == nil {
+                data[part.section.description] = try await server.fetchPart(section: part.section, of: uid)
+            }
+            func content(_ part: MessagePart?) -> String? {
+                guard var full = part, let d = data[full.section.description] else { return nil }
+                full.data = d; return full.textContent
+            }
+            text = content(plainPart); html = content(htmlPart)
             let plain = text ?? html.map { EngineText.plainText(fromHTML: $0) } ?? ""
             return MailBody(text: plain, html: html, attachments: attachments)
         }
