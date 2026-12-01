@@ -48,6 +48,8 @@ struct MailCommands: Commands {
             item(.search); item(.goToFolder); item(.nextConversation); item(.previousConversation)
             item(.everythingWithPerson); item(.goThrough); item(.statistics)
             Divider()
+            item(.switchAccount); item(.firstInbox); item(.secondInbox)
+            Divider()
             item(.checkNow)
         }
         CommandGroup(after: .toolbar) {

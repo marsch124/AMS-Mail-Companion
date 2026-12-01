@@ -173,6 +173,9 @@ final class AppModel {
         case .unsubscribe: unsubscribe()
         case .statistics: sheet = .statistics
         case .fileSenderAlways: startFilingRule()
+        case .switchAccount: switchAccount()
+        case .firstInbox: showInbox(number: 1)
+        case .secondInbox: showInbox(number: 2)
         }
     }
 
@@ -186,6 +189,9 @@ final class AppModel {
         case .undo: return undoStep != nil
         case .blockSender: return !settings.safeMode && selectedConversation != nil && canBlockSender
         case .unsubscribe: return !settings.safeMode && canUnsubscribe
+        case .switchAccount: return inboxFolders.count >= 2
+        case .firstInbox: return inboxFolders.count >= 1
+        case .secondInbox: return inboxFolders.count >= 2
         case .goThrough: return goingThrough || !conversations.isEmpty
         case .fileSenderAlways: return !settings.safeMode && selectedConversation != nil && canFileSenderAlways
         default: return true

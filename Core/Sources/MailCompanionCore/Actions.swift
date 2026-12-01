@@ -11,6 +11,7 @@ public enum MailAction: String, Codable, CaseIterable, Sendable, Identifiable {
     case undo, toggleFolders, checkNow, loadPictures, everythingWithPerson, settings
     case goThrough, blockSender, unsubscribe, statistics      // new in 0.2
     case fileSenderAlways                                     // new in 0.3
+    case switchAccount, firstInbox, secondInbox               // new in 0.5
     public var id: String { rawValue }
 
     /// The word on the button — plain words, no mail jargon.
@@ -25,6 +26,7 @@ public enum MailAction: String, Codable, CaseIterable, Sendable, Identifiable {
         case .loadPictures: "Load pictures"; case .everythingWithPerson: "Everything with this person"; case .settings: "Settings"
         case .goThrough: "Go through"; case .blockSender: "Block sender"; case .unsubscribe: "Unsubscribe"; case .statistics: "Statistics"
         case .fileSenderAlways: "Always file this sender"
+        case .switchAccount: "Switch account"; case .firstInbox: "First account's Inbox"; case .secondInbox: "Second account's Inbox"
         }
     }
 
@@ -40,6 +42,7 @@ public enum MailAction: String, Codable, CaseIterable, Sendable, Identifiable {
         case .loadPictures: "photo"; case .everythingWithPerson: "person.crop.rectangle.stack"; case .settings: "gearshape"
         case .goThrough: "rectangle.stack"; case .blockSender: "hand.raised"; case .unsubscribe: "envelope.badge.shield.half.filled"; case .statistics: "chart.bar"
         case .fileSenderAlways: "folder.badge.plus"
+        case .switchAccount: "arrow.left.arrow.right"; case .firstInbox: "1.circle"; case .secondInbox: "2.circle"
         }
     }
 }
@@ -70,5 +73,6 @@ public extension MailAction {
         .everythingWithPerson: .init("e"), .settings: .init(",", command: true),
         .goThrough: .init("g", shift: true), .blockSender: .init("b"), .unsubscribe: .init("u", shift: true), .statistics: .init("s", shift: true),
         .fileSenderAlways: .init("m", shift: true),
+        .switchAccount: .init("i"), .firstInbox: .init("1", command: true), .secondInbox: .init("2", command: true),
     ]
 }
