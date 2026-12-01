@@ -19,6 +19,8 @@ enum GuideContent {
                 "Drag a divider between the columns to change a width; double-click it to go back to the start width.",
                 "The window opens at a size that fits your screen, and the Mac remembers the size you drag it to.",
                 "Press \(k(.toggleFolders)) to hide or show the folder column.",
+                "Each row in the list shows the sender, the subject in grey, and a light-grey line with the first words of the mail.",
+                "A filled dot in front of a row means not read yet; the sender's name is never bold.",
                 "Press \(k(.checkNow)) to check for new mail now: the button says \"Checking…\" while it runs and \"Checked just now\" when it went well; it also checks by itself every 5 minutes.",
                 "The down and up arrows (or \(k(.nextConversation)) and \(k(.previousConversation))) walk the mail list; each mail shows on the right at once.",
                 "Press \(k(.switchAccount)) to switch to the other account's Inbox, \(k(.firstInbox)) for the first account's and \(k(.secondInbox)) for the second's; the boxes sit beside the Inboxes.",

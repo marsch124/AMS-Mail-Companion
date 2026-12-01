@@ -196,6 +196,13 @@ private struct ConversationRow: View {
     @Environment(AppModel.self) private var model
     let conversation: Conversation
     let words: [String]
+    /// The grey line: the preview the server gave, else the first new words of the fetched text, on one line.
+    private func previewText(_ m: MailMessage?) -> String? {
+        guard let m else { return nil }
+        if !m.preview.isEmpty { return m.preview }
+        guard let b = model.bodies[m.id] else { return nil }
+        return PreviewRules.line(QuoteFolder.split(b.text).fresh)
+    }
     var body: some View {
         let c = conversation, last = c.newest
         let colour = last.flatMap { model.account($0.accountID) }.map { Color(hex: $0.colourHex) } ?? .secondary
@@ -206,19 +213,22 @@ private struct ConversationRow: View {
              .help("Filled dot: something not read yet. Ring: all read.")
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 4) {
-                    Text(c.people.map(\.display).joined(separator: ", ")).font(.callout.weight(c.hasUnread ? .bold : .regular)).lineLimit(1)
+                    Text(c.people.map(\.display).joined(separator: ", ")).font(.body).lineLimit(1)
                     Spacer(minLength: 2)
                     if c.messages.contains(where: \.hasAttachment) { Image(systemName: "paperclip").foregroundStyle(.secondary).help("Has a file") }
                     if c.messages.contains(where: \.isStarred) { Image(systemName: "star.fill").foregroundStyle(Theme.search).help("Starred") }
                     Text(last.map { MailTime.short($0.date) } ?? "").font(.caption).foregroundStyle(.secondary)
                 }
-                Text(highlightedText(c.subject, words: words)).font(.callout).lineLimit(1)
+                Text(highlightedText(c.subject, words: words)).font(.callout).foregroundStyle(.secondary).lineLimit(1)
                 if c.messages.count > 1 { Text(c.summary).font(.caption).foregroundStyle(.secondary) }
-                if let p = last?.preview, !p.isEmpty {
-                    Text(highlightedText(p, words: words)).font(.caption).foregroundStyle(.secondary).lineLimit(max(1, model.settings.previewLines))
+                if let p = previewText(last), !p.isEmpty {
+                    Text(highlightedText(p, words: words)).font(.caption).foregroundStyle(.tertiary).lineLimit(max(1, model.settings.previewLines))
+                        .accessibilityIdentifier("row-preview")
                 }
             }
-        }.padding(.vertical, 1)
+        }.padding(.vertical, 5)
+        // 0.6.1: real mail comes without a preview; fetch the newest text quietly so the grey line can show.
+        .onAppear { if let m = last, m.preview.isEmpty, model.bodies[m.id] == nil { BodyLoader.shared.want([m], first: false, model: model) } }
     }
 }
 

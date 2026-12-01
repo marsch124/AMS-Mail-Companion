@@ -7,6 +7,25 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.6.1", date: "1 Dec 2026", groups: [
+            WhatsNewGroup(title: "Read this first", lines: [
+                "This version answers what you chose on 1 Dec 2026: the \"Quiet\" look for the mail list, picked from three.",
+                "Only the rows of the mail list change. Nothing else moved.",
+                "Not tried on your real mail yet: it was built and tested with invented mail only, so tell me what you see.",
+            ]),
+            WhatsNewGroup(title: "Changed in the mail list", lines: [
+                "The sender's name is never bold now. Before, it was bold while a mail was not read. Now it is plain text in the normal size.",
+                "The filled dot alone says \"not read yet\", and the hollow ring says everything is read. That has not changed.",
+                "The subject is grey now. Before, it was dark.",
+                "The rows have more air: 5 points above and below each row. Before, it was 1 point.",
+            ]),
+            WhatsNewGroup(title: "New in the mail list", lines: [
+                "A light-grey line under the subject shows the first new words of the newest mail.",
+                "Before, real mail had no such line, because the mail server gave none.",
+                "Now the app quietly fetches the text of the newest mail for the rows that come into view, and the line fills in a moment later.",
+                "Settings › Look › \"Lines of preview\" still decides how many lines show (it can be set to none, 1 or 2).",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.6", date: "1 Dec 2026", groups: [
             WhatsNewGroup(title: "Read this first", lines: [
                 "This version answers what you chose on 1 Dec 2026: \"Move it into Companion\". Your separate menu bar app \"AMS Mail Menu\" is retired, and its job now lives inside AMS Mail Companion.",

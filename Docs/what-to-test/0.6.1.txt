@@ -1,0 +1,9 @@
+AMS Mail Companion 0.6.1 (13) - Mac only.
+
+Only the mail list rows changed. Not tried on your real mail yet. Please look:
+1. Is the sender's name plain, never bold, also for mail not read?
+2. Does the filled dot still mean not read, and the ring all read?
+3. Is the subject grey?
+4. Under the subject, a light-grey line with the first words of the mail: does it fill in a moment after the row comes into view?
+5. Are the rows airier, a little space above and below each one?
+6. Settings > Look > Lines of preview: do 0, 1 and 2 still change the line?
