@@ -21,6 +21,7 @@ enum GuideContent {
                 "Press \(k(.toggleFolders)) to hide or show the folder column.",
                 "Press \(k(.checkNow)) to check for new mail now: the button says \"Checking…\" while it runs and \"Checked just now\" when it went well; it also checks by itself every 5 minutes.",
                 "The down and up arrows (or \(k(.nextConversation)) and \(k(.previousConversation))) walk the mail list; each mail shows on the right at once.",
+                "Press \(k(.switchAccount)) to switch to the other account's Inbox, \(k(.firstInbox)) for the first account's and \(k(.secondInbox)) for the second's; the boxes sit beside the Inboxes.",
             ], spots: [(0.32, 0.045), (0.175, 0.5)]),
             GuidePart(slug: "conversations", title: "Conversations", symbol: "bubble.left.and.bubble.right", tint: Theme.conversation, lines: [
                 "A conversation reads like a chat: oldest mail first, each mail once.",
@@ -59,6 +60,7 @@ enum GuideContent {
                 "Every button shows its key in a small box beside it.",
                 "Press \(k(.commandBox)) to open Do anything, and type what you want.",
                 "Press \(k(.showKeys)) to see all keys.",
+                "Switch account has keys too: \(k(.switchAccount)), \(k(.firstInbox)) and \(k(.secondInbox)); they are also in the menu Go.",
                 "Change a key in Settings under Keys.",
             ]),
             GuidePart(slug: "write", title: "Write and send", symbol: "square.and.pencil", tint: Theme.list, lines: [
@@ -86,10 +88,12 @@ enum GuideContent {
                 "All of it is counted on this Mac only.",
             ]),
             GuidePart(slug: "looks", title: "Looks", symbol: "paintpalette", tint: Theme.folders, lines: [
-                "Settings under Look has seven looks: Classic, Calm, Playful, Candy, Bleached, Sunny and Sleepy.",
+                "Settings under Look has nine looks in a grid of three by three: Classic, Calm, Playful, Candy, Bleached, Sunny, Sleepy, iCloud and Gmail.",
+                "Each look has its own colours behind the three columns, its own mail cards, its own letters and its own corners.",
                 "The meaning of each colour stays the same in every look.",
+                "Switch on \"Each account its own look\" and the window takes the iCloud look on iCloud mail and the Gmail look on Gmail mail; a menu per account changes that.",
                 "Look, Safety, Filing, Blocked and Answers change only when you press Save; Done shows while nothing changed, and Esc is Cancel.",
-            ], spots: [(0.5, 0.13), (0.045, 0.355), (0.94, 0.955)]),
+            ]),
             GuidePart(slug: "safety", title: "Safety", symbol: "lock.shield", tint: Theme.conversation, lines: [
                 "Nothing is ever deleted for real; Trash only.",
                 "Safe mode in Settings makes the app read only; press Save there to switch it.",
@@ -191,7 +195,7 @@ private struct SignsSection: View {
             sign(AnyView(Capsule().fill(Theme.conversation).frame(width: 30, height: 2)), "Thin red line on the Undo bar: the time left to take it back.")
             sign(AnyView(Image(systemName: "lock.shield.fill").foregroundStyle(Theme.keys)), "Lock with a shield in Safety: always true, whatever you set.")
             sign(AnyView(Text("1").font(.system(size: 9, weight: .bold)).foregroundStyle(.white).frame(width: 15, height: 15).background(Circle().fill(Color.black.opacity(0.78)))), "Numbered black circle on a guide picture: the line with the same number under the picture.")
-            sign(AnyView(HStack(spacing: 2) { ForEach(0..<3) { Circle().fill(Theme.people[$0]).frame(width: 9, height: 9) } }), "Colour in a conversation: one colour per person — the whole card by day, the name and a thin bar at night; your own mails stand on the right.")
+            sign(AnyView(HStack(spacing: 2) { ForEach(0..<3) { Circle().fill(Theme.people[$0]).frame(width: 9, height: 9) } }), "Colour in a conversation: one colour per person — the whole card by day, the name and a thin bar at night; in Candy the card's outline, in Bleached, iCloud and Gmail the name; your own mails stand on the right.")
         }
         .accessibilityElement(children: .contain).accessibilityIdentifier("guide-signs")
     }
