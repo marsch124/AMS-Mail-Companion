@@ -1,0 +1,4 @@
+AMS Mail Companion 0.3.1 (8) - Mac only.
+
+New: the icon is blue now. Look at the app's page in TestFlight and at the Dock; TestFlight may need to be closed and opened again to show the new colour.
+Everything of 0.3 still waits to be tried on your real mail: filing with Shift-M, search by sentence, the faster Gmail check.

@@ -1,7 +1,7 @@
 import CoreGraphics
 import Foundation
 
-// Writes App/Resources/AppIcon.icon (the Mac's layered app icon, Icon Composer format): a flat calm warm-red tile with
+// Writes App/Resources/AppIcon.icon (the Mac's layered app icon, Icon Composer format): a flat bright blue tile with
 // the white hand-drawn envelope from the AMS Icon Library (hand-drawn icon "envelope").
 // The icon fills whatever shape it is given, so the drawn line is turned into one filled outline first.
 // Run from the repo:  swift Tools/make-icon.swift
@@ -30,8 +30,9 @@ let svg = "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"1024\" height=\"102
 let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath).appendingPathComponent("App/Resources/AppIcon.icon")
 try! FileManager.default.createDirectory(at: root.appendingPathComponent("Assets"), withIntermediateDirectories: true)
 try! svg.write(to: root.appendingPathComponent("Assets/mark.svg"), atomically: true, encoding: .utf8)
-// #C9502E, calm warm red (Apple Mail and Spark are blue); the same by day and night, every glass effect off.
-let bg = "srgb:0.78824,0.31373,0.18039,1.00000", white = "srgb:1.00000,1.00000,1.00000,1.00000"
+// #1F7AE8, bright blue — his pick "1 Bright blue" (1 Dec 2026; it was calm warm red #C9502E until 0.3). TestFlight takes its
+// page colour from this. The same by day and night, every glass effect off.
+let bg = "srgb:0.12157,0.47843,0.90980,1.00000", white = "srgb:1.00000,1.00000,1.00000,1.00000"
 let json = """
 {
   "fill-specializations": [ { "value": { "solid": "\(bg)" } }, { "appearance": "dark", "value": { "solid": "\(bg)" } } ],

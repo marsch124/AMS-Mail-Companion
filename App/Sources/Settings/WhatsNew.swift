@@ -7,6 +7,14 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.3.1", date: "1 Dec 2026", groups: [
+            WhatsNewGroup(title: "App icon", lines: [
+                "Before, the app's icon had a calm warm red background; now it is bright blue.",
+                "You see it on the app's page in TestFlight, in the Dock and in Finder.",
+                "The white hand-drawn envelope is the same, and nothing inside the app changes: its colours, keys and Gmail's warm red dot stay as they were.",
+                "It is your pick number 1 from the four blues, 1 Dec 2026.",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.3", date: "1 Dec 2026", groups: [
             WhatsNewGroup(title: "Read this first", lines: [
                 "Three big things are new: mail that files itself, search by typing a sentence, and a much faster check for mail with many folders.",

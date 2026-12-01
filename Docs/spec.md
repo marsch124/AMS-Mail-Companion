@@ -1,6 +1,6 @@
-# AMS Mail Companion 0.3 (build 7) — specification
+# AMS Mail Companion 0.3.1 (build 8) — specification
 
-Status: 1 Dec 2026, checked against the code of version 0.3 (build 7). Section 12b describes what 0.3 added; sections 4, 5, 6, 7, 10, 11, 13, 14 and 17 carry its changes. Where the code could not show a fact, it says "not verified". Version 0.3 was built and tested with invented mail only and has not been run on the user's real mail (0.2.x runs on it).
+Status: 1 Dec 2026, checked against the code of version 0.3.1 (build 8); 0.3.1 changed only the app icon's colour (section 15). Section 12b describes what 0.3 added; sections 4, 5, 6, 7, 10, 11, 13, 14 and 17 carry its changes. Where the code could not show a fact, it says "not verified". Version 0.3 was built and tested with invented mail only and has not been run on the user's real mail (0.2.x runs on it).
 
 ## 1. What the app is
 An own mail app for iCloud Mail and Gmail, for one non-technical user. Mac first (macOS 26, SwiftUI); the iPhone follows from the same code. Calm, plain words, English only. Nothing is ever deleted for real.
@@ -212,6 +212,7 @@ Signs: filled dot, hollow ring, dot colour, star, paper clip, "New", boxed lette
 
 ## 15. Look
 SF Symbols for all marks, no emoji, no glow, never teal. Compact (paddings 4–8), Apple text styles only. Main buttons full colour (`.borderedProminent` + tint). Works day and night. Every control has a kebab-case accessibility identifier.
+App icon: flat bright blue #1F7AE8 (warm red #C9502E until 0.3) with the white hand-drawn envelope; the same by day and night.
 
 ## 16. Not yet
 The iPhone version (not started); Gmail with Google's own sign-in screen (app passwords for now); iCloud sync of the settings (the code can use an iCloud folder, but the app has no iCloud entitlement yet); running on real mail (never done).
