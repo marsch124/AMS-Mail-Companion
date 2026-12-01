@@ -1,6 +1,6 @@
-# Rules for every lane helper — AMS Mail Companion 0.3
+# Rules for every lane helper — AMS Mail Companion 0.4
 
-You build ONE lane of version 0.3 of a Mac mail app (0.2.4 is released and runs on the user's real mail; keep everything that works), in your OWN working copy (a git worktree named in your brief).
+You build ONE lane of version 0.4 of a Mac mail app (0.3.1 is released and runs on the user's real mail: 2 accounts, 1,089 folders; keep everything that works), in your OWN working copy (a git worktree named in your brief).
 Other helpers build other lanes at the same time in their own copies. Read this file, then your brief.
 
 ## The app in five lines
@@ -14,12 +14,13 @@ Every action has a key, printed beside its button. Nothing is ever deleted for r
   `Actions.swift` (MailAction + keys), the rule files (Threading, MailRules, KeyRules, ComposeRules …), `Settings.swift`, `MemoryStore.swift`, `Demo.swift` (invented mail), `Sync.swift`.
 - `Core/Sources/MailEngine/` — talks to the servers (SwiftMail). `App/Sources/` — the screens. `AppModel.swift` is the one place
   where things happen: screens call `model.perform(.someAction)` and read its values.
-- `App/Sources/Views/Stubs.swift` holds an empty first form of what the 0.3 lanes write, under a comment naming each lane.
+- `App/Sources/Views/Stubs.swift` holds an empty first form of what the 0.4 lanes write, under a comment naming each lane.
   You REPLACE your stubs: delete YOUR lines from that file and write the real thing in the file your brief names. Touch nobody else's lines.
-- New in 0.3, already on main (read them): `MailAction.fileSenderAlways` ("Always file this sender", key ⇧M); `FilingRule` (Model.swift) and
-  `AppSettings.filingRules`; `AppModel.Sheet.fileAlways`, `AppModel.ruleOffer` (+ `RuleOffer`), `sentenceTyped`, `sentenceLine`, `sentenceBusy`;
-  `move()` calls `noteMoveForRuleOffer`, `sync()` calls `applyFiling()` right after `applyBlocks()`; Settings tab "Filing".
-  `App/Sources/Blocking.swift` + `Core/…/BlockRules.swift` are the model for anything that moves mail by itself.
+- New in 0.4, already on main: `AppLook` cases candy, bleached, sunny, sleepy (Model.swift; LookRules gives them the Classic colours until the looks lane fills them in);
+  `MailboxNames.readable` — `MailFolder.name` and `.parents` are now readable ("&A6k- Legacy" → "Ω Legacy"), `path` stays the server's;
+  `FilingRule.sender` may be "" (= anyone) when `subjectContains` is set; `SettingsButtons(changed:tint:cancel:save:)` = the bottom buttons of
+  EVERY Settings page from now on (nothing changed → "Done" closes Settings; changed → Cancel + Save). His Mac has 1,089 folders: never draw them all.
+  Filing: `App/Sources/Filing.swift`, `Core/…/FilingRules.swift`. Search: `App/Sources/Views/ListColumn.swift`, `App/Sources/SentenceSearch.swift`.
 - The words "Remove" (a line leaving a list) and never "Delete" unless it is really gone for good.
 
 ## Never

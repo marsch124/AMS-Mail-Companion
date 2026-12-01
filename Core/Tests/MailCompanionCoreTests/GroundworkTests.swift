@@ -23,4 +23,13 @@ final class GroundworkTests: XCTestCase {
         XCTAssertEqual(keys.count, MailAction.allCases.count)
         XCTAssertEqual(Set(keys).count, keys.count)
     }
+
+    func testFolderNamesAreReadable() {
+        XCTAssertEqual(MailboxNames.readable("&A6k- Legacy"), "Ω Legacy")
+        XCTAssertEqual(MailboxNames.readable("Kn&AOQ-ckebr&APY-d"), "Knäckebröd")
+        XCTAssertEqual(MailboxNames.readable("Tom &- Anna"), "Tom & Anna")
+        XCTAssertEqual(MailboxNames.readable("Plain/Travel 2027"), "Plain/Travel 2027")
+        XCTAssertEqual(MailFolder(accountID: "a", path: "01 Leisure/&A6k- Legacy").name, "Ω Legacy")
+        XCTAssertEqual(MailFolder(accountID: "a", path: "&A6k- Legacy/Old").parents, ["Ω Legacy"])
+    }
 }

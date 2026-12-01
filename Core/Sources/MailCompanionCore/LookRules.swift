@@ -35,16 +35,18 @@ public enum LookRules {
                                conversation: .init(day: "#F2552C", night: "#FF7A55"), search: .init(day: "#E8920A", night: "#FFBE3D"),
                                keys: .init(day: "#2FAE5A", night: "#4CD07A"),
                                personTwo: .init(day: "#9B5CF0", night: "#B98BFF"), personFive: .init(day: "#E0408A", night: "#FF74B0"))
+        case .candy, .bleached, .sunny, .sleepy:   // looks lane fills these in; until then the Classic colours
+            return palette(for: .classic)
         }
     }
 
     /// Corner radius of a card.
     public static func corner(for look: AppLook) -> Double {
-        switch look { case .classic: 8; case .calm: 8; case .playful: 14 }
+        switch look { case .classic: 8; case .calm: 8; case .playful: 14; default: 8 }
     }
     /// How strong the colour wash of a card is (0 to 1).
     public static func tintStrength(for look: AppLook) -> Double {
-        switch look { case .classic: 0.10; case .calm: 0.07; case .playful: 0.14 }
+        switch look { case .classic: 0.10; case .calm: 0.07; case .playful: 0.14; default: 0.10 }
     }
 
     /// The hue of a "#RRGGBB" colour in degrees (0 to 360); nil if it is not a colour.

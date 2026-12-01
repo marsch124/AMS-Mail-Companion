@@ -38,9 +38,10 @@ public struct MailFolder: Codable, Hashable, Sendable, Identifiable {
     public var role: FolderRole
     public var delimiter: String
     public var id: String { accountID + "|" + path }
-    public var name: String { path.components(separatedBy: delimiter).last ?? path }
-    /// The folders above this one, e.g. ["Leisure"].
-    public var parents: [String] { Array(path.components(separatedBy: delimiter).dropLast()) }
+    /// The name as people read it: the server writes letters outside plain English in its own code ("&A6k- Legacy" = "Ω Legacy").
+    public var name: String { MailboxNames.readable(path.components(separatedBy: delimiter).last ?? path) }
+    /// The folders above this one, e.g. ["Leisure"], readable.
+    public var parents: [String] { path.components(separatedBy: delimiter).dropLast().map(MailboxNames.readable) }
     public init(accountID: String, path: String, role: FolderRole = .other, delimiter: String = "/") {
         self.accountID = accountID; self.path = path; self.role = role; self.delimiter = delimiter
     }
@@ -167,7 +168,7 @@ public struct StandardAnswer: Codable, Hashable, Sendable, Identifiable {
 /// A filing rule (new in 0.3): mail from one sender goes to one folder by itself, each time the app checks for mail.
 public struct FilingRule: Codable, Hashable, Sendable, Identifiable {
     public var id: String
-    public var sender: String              // lower case: "news@example.com", or "@example.com" for everyone there
+    public var sender: String              // lower case: "news@example.com", "@example.com" for everyone there, or "" = anyone (0.4: then subjectContains is required)
     public var subjectContains: String?    // optional: only mails whose subject has these words
     public var folderID: String            // where the mail goes (MailFolder.id — the account is part of it)
     public init(id: String = UUID().uuidString, sender: String, subjectContains: String? = nil, folderID: String) {
@@ -178,6 +179,12 @@ public struct FilingRule: Codable, Hashable, Sendable, Identifiable {
 /// The looks to choose from in Settings. `classic` is the look of 0.1.
 public enum AppLook: String, Codable, Sendable, CaseIterable, Identifiable {
     case classic, calm, playful
+    case candy, bleached, sunny, sleepy      // new in 0.4 (his words: candy, bleached-out happy, sunny, sweet sleepy)
     public var id: String { rawValue }
-    public var title: String { switch self { case .classic: "Classic"; case .calm: "Calm"; case .playful: "Playful" } }
+    public var title: String {
+        switch self {
+        case .classic: "Classic"; case .calm: "Calm"; case .playful: "Playful"
+        case .candy: "Candy"; case .bleached: "Bleached"; case .sunny: "Sunny"; case .sleepy: "Sleepy"
+        }
+    }
 }
