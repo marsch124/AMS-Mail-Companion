@@ -1,6 +1,6 @@
-# Rules for every lane helper — AMS Mail Companion 0.4
+# Rules for every lane helper — AMS Mail Companion 0.5
 
-You build ONE lane of version 0.4 of a Mac mail app (0.3.1 is released and runs on the user's real mail: 2 accounts, 1,089 folders; keep everything that works), in your OWN working copy (a git worktree named in your brief).
+You build ONE lane of version 0.5 of a Mac mail app (0.3.1 is released and runs on the user's real mail: 2 accounts, 1,089 folders; keep everything that works), in your OWN working copy (a git worktree named in your brief).
 Other helpers build other lanes at the same time in their own copies. Read this file, then your brief.
 
 ## The app in five lines
