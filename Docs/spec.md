@@ -190,6 +190,19 @@ Never stored: passwords outside the Keychain, mail in iCloud Drive, remote pictu
 - The Settings window is 760 × 560 (section 13).
 - Version 0.3, build 7 (`project.yml`).
 
+### 12c. Late changes in 0.3 (after the fault check)
+- A move the app makes by itself (blocking, filing, the extra mails of an accepted offer) is "quiet": no Undo step, no offer, the open conversation stays selected, and the target folder is not noted as recently used.
+- A move the server refuses: the mails that the device copy had already put into the target (same Message-ID, a number above the folder's highest before the move) are removed there and the original records are saved back; the Undo step and the offer of that move are cleared; both folders are checked again.
+- `select(folderID:)` clears the search words, all search filters and the sentence values.
+- The remembered SELECT answer (3 seconds) is forgotten after every move and after the uid list of a check.
+- `Syncer.sync` returns whether the folder list was really read; only then does the 10-minute clock start again.
+- A late answer of the on-device model is applied only when the search words and filters are still exactly the ones the rules' reading left.
+- "last" + month or season, said while that month or season is under way, means the one a year earlier ("last winter" on 1 Dec 2026 = 1 Dec 2025 – 28 Feb 2026).
+- Settings › Answers keeps its unsaved copy while another Settings tab is looked at.
+- The offer "Always file <name> here": the user's own move stays the Undo step; Undo moves that mail back and removes the rule; other Inbox mail of the sender is filed quietly ("· n more filed" on the bottom line).
+- Under a conversation there are 9 buttons: Reply, Reply to all, Move, Put away, PARAGON task, Star, Trash, Always file this sender, Block sender (+ Unsubscribe when the mail offers it).
+- The "Understand ↩" button is full colour (amber) on its own line under the search field, with the words "turns your sentence into filters, on this Mac only".
+
 ## 13. Settings window
 Window 760 × 560 (0.3; was 680, widened for the ninth tab). Nine tabs in this order, each with a symbol and a word and a tag the model can select (`AppModel.settingsTab`: accounts, keys, look, safety, filing, blocked, answers, guide, whatsnew): Accounts, Keys (the key editor), Look (`paintpalette`), Safety (`lock.shield`), **Filing** (`folder.badge.plus`, new in 0.3), Blocked (`hand.raised`), Answers (`text.bubble`; now Cancel/Save, see section 7), How it works, What's new. The version "AMS Mail Companion 0.2 (2)" is read from the bundle and shown at the bottom of every tab. **Look** (three look tiles, each with its five colours as dots and its name; the chosen tile has a thick frame and a tick; "Changes the colours of the whole app. The meaning of each colour stays the same."; lines of preview 0/1/2, hide the folder column, seconds to undo 5/10/20/30) and **Safety** (Safe mode; "Always true": "Nothing is ever deleted for real — Trash only", "Pictures in mails stay blocked until you allow them", "Passwords stay in the Keychain", each with a green lock with a shield) now work on a draft with Cancel and Save at the bottom right (`DraftBar`): Save is the full-colour main button and is off until something changed; Esc or Cancel throws the draft away; Return or ⌘S saves. Before 0.2 both applied at once. A change that arrives from another device replaces an untouched draft. Sheets (sign-in, answer, enlarged picture) have Cancel/Done and Escape.
 
@@ -205,7 +218,7 @@ The iPhone version (not started); Gmail with Google's own sign-in screen (app pa
 
 ## 17. Tests
 Core rules: `swift test --package-path Core`. Settings: `SettingsTests` (empty, partial, unknown keys, wrong types, round trip, garbled file, `noteUse` keeps 12). Apple's run after each push is the safety net.
-Version 0.3 (99 Core tests in all) added `FilingRulesTests` (6 tests: fits by address, domain and subject; first rule wins; skips; own and shared-provider refusals; adding and removing; the quiet line), `SentenceRulesTests` (5 tests: time phrases, looks-like-a-sentence, read, merge, line) and three tests in `SyncTests` (the folder list is read only when asked and a failed listing uses the remembered folders; a first load with no known folders fails; `SyncWords.status`). Version 0.2 added data tests for the window rules, the look palettes, blocking, unsubscribing, go-through, statistics and the UIDVALIDITY reload (see `Core/Tests`); the exact list is not repeated here.
+Version 0.3 (100 Core tests in all) added `FilingRulesTests` (6 tests: fits by address, domain and subject; first rule wins; skips; own and shared-provider refusals; adding and removing; the quiet line), `SentenceRulesTests` (5 tests: time phrases, looks-like-a-sentence, read, merge, line) and three tests in `SyncTests` (the folder list is read only when asked and a failed listing uses the remembered folders; a first load with no known folders fails; `SyncWords.status`). Version 0.2 added data tests for the window rules, the look palettes, blocking, unsubscribing, go-through, statistics and the UIDVALIDITY reload (see `Core/Tests`); the exact list is not repeated here.
 
 **Fixes at the 0.2 fault check.** Unsubscribe by mail accepts exactly one plain address (no comma, semicolon, brackets, quotes or control characters) and strips control characters from subject and body (limits 200 / 2000 characters). Forwarded files are saved each in its own numbered folder, so two files with the same name both go along. The smallest window (900 wide) shows the conversation's buttons three to a row.
 

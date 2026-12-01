@@ -31,12 +31,12 @@ enum GuideContent {
             GuidePart(slug: "search", title: "Search", symbol: "magnifyingglass", tint: Theme.search, lines: [
                 "Press \(k(.search)) and type; results appear while you type.",
                 "Narrow it by sender, date, file or folder with the buttons under the search line.",
-                "Press \(k(.everythingWithPerson)) to see everything with the person of this conversation.",
-                "Type a whole sentence, such as \"the invoice from Harbour office last spring\", and press Return (or \"Understand ↩\"); it becomes filters.",
-                "The line \"Understood: …\" says what was made of it; \"Back to my words\" puts your sentence back as you typed it.",
+                "Or type a whole sentence, such as \"the invoice from Harbour office last spring\", and press Return: the line \"Understood: …\" says which filters it became.",
+                "\"Back to my words\" puts your sentence back as you typed it.",
                 "A sentence is read on this Mac only, in English only; nothing leaves the Mac.",
+                "Press \(k(.everythingWithPerson)) to see everything with the person of this conversation.",
                 "Press \(k(.back)) to leave the search.",
-            ]),
+            ], spots: [(0.252, 0.117), (0.252, 0.177), (0.252, 0.238), (0.705, 0.240)]),
             GuidePart(slug: "move", title: "Move and file", symbol: "folder", tint: Theme.folders, lines: [
                 "Press \(k(.move)), type a few letters of a folder, press \(k(.openConversation)).",
                 "Press \(k(.putAway)) to put a conversation away; \(k(.trash)) moves it to Trash.",
@@ -45,11 +45,11 @@ enum GuideContent {
             ]),
             GuidePart(slug: "filing", title: "Filing by itself", symbol: "folder.badge.plus", tint: Theme.folders, lines: [
                 "Press \(k(.fileSenderAlways)) on an open mail, pick a folder, and mail from that sender goes there by itself from now on.",
-                "After a move out of the Inbox, the Undo bar offers \"Always file <name> here\".",
+                "After you move a mail from the Inbox into one of your folders, the Undo bar offers \"Always file <name> here\".",
                 "It happens each time the app checks for mail; filed mail stays not read, and the bottom line says \"3 filed to Receipts\".",
                 "See, add or remove rules in Settings under Filing; Cancel and Save are at the bottom.",
                 "Nothing is filed while Safe mode is on, and a blocked sender is never filed.",
-            ]),
+            ], spots: [(0.572, 0.761), (0.735, 0.928)]),
             GuidePart(slug: "paragon", title: "PARAGON task", symbol: "checkmark.square", tint: Theme.keys, lines: [
                 "Press \(k(.paragonTask)) to send this conversation to PARAGON as a task.",
                 "The task carries a link that brings you back to the mail.",
