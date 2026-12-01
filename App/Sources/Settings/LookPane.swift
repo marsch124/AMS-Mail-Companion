@@ -1,7 +1,7 @@
 import SwiftUI
 import MailCompanionCore
 
-/// Look: three colour looks and a few list settings. Works on a draft: nothing changes until Save.
+/// Look: seven colour looks and a few list settings. Works on a draft: nothing changes until Save.
 struct LookPane: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var scheme
@@ -19,8 +19,18 @@ struct LookPane: View {
         VStack(spacing: 0) {
             Form {
                 Section {
-                    HStack(spacing: 8) {
-                        ForEach(AppLook.allCases) { look in tile(look, chosen: current.look == look) { d.wrappedValue.look = look } }
+                    Grid(horizontalSpacing: 8, verticalSpacing: 8) {
+                        ForEach(0..<2, id: \.self) { row in
+                            GridRow {
+                                ForEach(0..<4, id: \.self) { col in
+                                    let i = row * 4 + col
+                                    if i < AppLook.allCases.count {
+                                        let look = AppLook.allCases[i]
+                                        tile(look, chosen: current.look == look) { d.wrappedValue.look = look }
+                                    } else { Color.clear.frame(height: 1) }
+                                }
+                            }
+                        }
                     }
                     Text("Changes the colours of the whole app. The meaning of each colour stays the same.")
                         .font(.caption).foregroundStyle(.secondary)
@@ -41,11 +51,12 @@ struct LookPane: View {
             }
             .formStyle(.grouped)
             Divider()
-            DraftBar(changed: current != saved, idPrefix: "look", cancel: { draft = nil }, save: {
+            SettingsButtons(changed: current != saved, tint: Theme.color(LookRules.palette(for: current.look).list), cancel: { draft = nil }, save: {
                 model.settings.look = current.look; model.settings.previewLines = current.previewLines
                 model.settings.foldersHidden = current.foldersHidden; model.settings.undoSeconds = current.undoSeconds
                 draft = nil
-            })
+            }, idPrefix: "look")
+            .padding(.horizontal, 16).padding(.vertical, 8)
         }
         .onChange(of: saved) { old, new in if draft == nil || draft == old { draft = nil } }   // another device changed it
         .accessibilityElement(children: .contain).accessibilityIdentifier("settings-look")
@@ -56,13 +67,13 @@ struct LookPane: View {
         let p = LookRules.palette(for: look), dark = scheme == .dark
         let ring = Theme.color(p.list)
         return Button(action: pick) {
-            VStack(spacing: 8) {
-                HStack(spacing: 5) {
-                    ForEach(Array(p.parts.enumerated()), id: \.offset) { _, c in Circle().fill(Color(hex: c.hex(dark: dark))).frame(width: 16, height: 16) }
+            VStack(spacing: 6) {
+                HStack(spacing: 3) {
+                    ForEach(Array(p.parts.enumerated()), id: \.offset) { _, c in Circle().fill(Color(hex: c.hex(dark: dark))).frame(width: 11, height: 11) }
                 }
-                Text(look.title).font(.callout)
+                Text(look.title).font(.callout).lineLimit(1)
             }
-            .frame(maxWidth: .infinity, minHeight: 64, maxHeight: 64)
+            .frame(maxWidth: .infinity, minHeight: 52, maxHeight: 52)
             .background(RoundedRectangle(cornerRadius: LookRules.corner(for: look)).fill(.quaternary.opacity(0.5)))
             .overlay(RoundedRectangle(cornerRadius: LookRules.corner(for: look)).stroke(chosen ? ring : Color.secondary.opacity(0.25), lineWidth: chosen ? 3 : 1))
             .overlay(alignment: .topTrailing) {
