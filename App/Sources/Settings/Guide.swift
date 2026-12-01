@@ -88,10 +88,11 @@ enum GuideContent {
                 "All of it is counted on this Mac only.",
             ]),
             GuidePart(slug: "looks", title: "Looks", symbol: "paintpalette", tint: Theme.folders, lines: [
-                "Settings under Look has nine looks in a grid of three by three: Classic, Calm, Playful, Candy, Bleached, Sunny, Sleepy, iCloud and Gmail.",
+                "Settings under Look has 11 looks in 4 rows of 3 tiles: Classic, Calm, Playful, Candy, Bleached, Sunny, Sleepy, iCloud, Google, Apple Mail and Gmail.",
+                "Apple Mail looks very much like Apple's Mail; Gmail looks very much like Gmail on the web; Google is the look in Google's four colours.",
                 "Each look has its own colours behind the three columns, its own mail cards, its own letters and its own corners.",
                 "The meaning of each colour stays the same in every look.",
-                "Switch on \"Each account its own look\" and the window takes the iCloud look on iCloud mail and the Gmail look on Gmail mail; a menu per account changes that.",
+                "Switch on \"Each account its own look\" and the window takes the Apple Mail look on iCloud mail and the Gmail look on Gmail mail; a menu per account changes that.",
                 "Look, Safety, Filing, Blocked and Answers change only when you press Save; Done shows while nothing changed, and Esc is Cancel.",
             ]),
             GuidePart(slug: "safety", title: "Safety", symbol: "lock.shield", tint: Theme.conversation, lines: [

@@ -7,6 +7,33 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.5.1", date: "1 Dec 2026", groups: [
+            WhatsNewGroup(title: "Read this first", lines: [
+                "This version answers what you said right after 0.5: you wanted two more looks, one very much like Apple Mail and one very much like Gmail.",
+                "Not tried on your real mail yet: it was built and tested with invented mail only, so tell me what you see.",
+            ]),
+            WhatsNewGroup(title: "Two new looks", lines: [
+                "New look \"Apple Mail\": a grey side bar, a white list and white mail, blue for what you act on, black headings, grey for the quiet things, plain paper cards with small corners (6) and a grey search field.",
+                "In the Apple Mail look the folder you chose sits in a grey bar, the way Apple Mail shows it.",
+                "New look \"Gmail\": Gmail on the web, with a pale blue-grey page, white panels, navy headings in the side bar, Gmail's blue and red, rounded letters, round cards (16) and a pill-shaped search field (24).",
+                "In the Gmail look the folder you chose sits in a light-blue pill, the way Gmail shows it.",
+                "At night both looks use their own dark greys, and every colour still reads well on its page.",
+                "Settings › Look now has 11 looks instead of 9, in 4 rows of 3 tiles. Before, it was 3 rows of 3.",
+            ]),
+            WhatsNewGroup(title: "The old Gmail look is now called Google", lines: [
+                "Before, the look in Google's four colours was called \"Gmail\". Now it is called \"Google\", so the new Gmail look has the name that fits it.",
+                "Its side bar is now Google's light blue (#E8F0FE). Before, it was the pale blue-grey page (#F6F8FC), which now belongs to the new Gmail look.",
+                "If you had picked that look, you keep it under its new name.",
+            ]),
+            WhatsNewGroup(title: "Each account its own look", lines: [
+                "With \"Each account its own look\" on, your iCloud mail now starts in the Apple Mail look. Before, it started in the iCloud look.",
+                "Your Gmail mail now starts in the new Gmail look. Before, it started in Google's colours.",
+                "Each account can still be changed to any look from its menu, and a look you picked yourself stays as it was.",
+            ]),
+            WhatsNewGroup(title: "Fixed", lines: [
+                "The small \"New\" label on a mail was hard to read at night in looks with light night colours, such as Apple Mail. Its letters are now dark at night. Before, they were white.",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.5", date: "1 Dec 2026", groups: [
             WhatsNewGroup(title: "Read this first", lines: [
                 "This version answers what you said after trying 0.4: the looks must be much more distinct, and there should be a shortcut between Gmail and iCloud, and a look for each.",

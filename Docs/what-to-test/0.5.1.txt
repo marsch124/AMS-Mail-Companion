@@ -1,0 +1,8 @@
+AMS Mail Companion 0.5.1 (11) - Mac only.
+
+Honest word first: I could not sign in as you, so I never ran this version on your real mail. Please try:
+1. Settings > Look: 11 tiles in 4 rows of 3. Pick "Apple Mail": grey side bar, white mail, blue buttons, grey bar on the chosen folder. Right?
+2. Pick "Gmail": pale blue-grey page, rounded letters, pill search field, light-blue pill on the chosen folder. Right?
+3. The old Gmail look is now called "Google": do you still find it, with a light-blue side bar?
+4. Switch on "Each account its own look": does iCloud mail show Apple Mail and Gmail mail show Gmail?
+5. At night, in Apple Mail: is the small "New" label on a mail readable (dark letters)?
