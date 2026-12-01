@@ -67,6 +67,12 @@ enum GuideContent {
                 "Press \(k(.paragonTask)) to send this conversation to PARAGON as a task.",
                 "The task carries a link that brings you back to the mail.",
             ]),
+            GuidePart(slug: "calendar", title: "Add to calendar", symbol: "calendar.badge.plus", tint: .red, lines: [
+                "Press \(k(.addToCalendar)) or the button \"Add to calendar\" under a mail to make an event from it.",
+                "The name, the start time and the Join link are read from the mail; the time zone (\"1pm ET\") becomes your own time.",
+                "The grey line says which words the time came from; orange means no time was found, so check the start.",
+                "Pick the calendar, change what you like, then Save — or Cancel (Esc) and nothing is added.",
+            ]),
             GuidePart(slug: "keys", title: "Keys", symbol: "keyboard", tint: Theme.keys, lines: [
                 "Every button shows its key in a small box beside it.",
                 "Press \(k(.commandBox)) to open Do anything, and type what you want.",
@@ -197,6 +203,7 @@ private struct SignsSection: View {
             sign(AnyView(Image(systemName: "envelope.fill").foregroundStyle(Theme.list)), "Blue filled envelope with a number: that many mails are not read in your Inboxes.")
             sign(AnyView(Image(systemName: "envelope.badge").foregroundStyle(.orange)), "Orange envelope with !: a problem; rest the pointer on it to see what.")
             sign(AnyView(Image(systemName: "star.fill").foregroundStyle(Theme.search)), "Star: you starred it.")
+            sign(AnyView(Image(systemName: "video").foregroundStyle(.red)), "Red camera on the Add to calendar page: the mail has a video call link; it goes into the event.")
             sign(AnyView(Image(systemName: "paperclip")), "Paper clip: it has a file.")
             sign(AnyView(Text("New").font(.caption.weight(.semibold)).foregroundStyle(Theme.conversation)), "\"New\": it arrived since you last looked.")
             sign(AnyView(GuideKeyBox("R")), "Boxed letter beside a button: the key for that button.")

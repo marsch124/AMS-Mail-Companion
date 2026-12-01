@@ -1,0 +1,9 @@
+AMS Mail Companion 0.7 (14) - Mac only.
+
+New: Add to calendar. Not tried on your real mail and calendar yet. Please try:
+1. Open a mail with a meeting time and a Zoom link. Press the button "Add to calendar" (or Shift-C).
+2. The first time, the Mac asks to use your calendar - allow it.
+3. Are the name, the start (in your own time) and the Zoom link right? The grey line says which words the time came from.
+4. Pick a calendar and Save. Does the event appear in your calendar, with the Zoom link?
+5. Try a mail without a time: is the line orange and the start the next full hour?
+6. Cancel and Esc: nothing should be added.

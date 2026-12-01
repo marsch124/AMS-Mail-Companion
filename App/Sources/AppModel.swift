@@ -7,6 +7,7 @@ import MailCompanionCore
 final class AppModel {
     enum Sheet: Identifiable, Hashable {
         case move, goToFolder, commandBox, keys, statistics
+        case addToCalendar     // the "Add to calendar" page (0.7)
         case fileAlways        // the Move box asking "where should this sender's mail always go?" (filing lane)
         var id: Self { self }
     }
@@ -184,13 +185,14 @@ final class AppModel {
         case .switchAccount: if canPerform(.switchAccount) { switchAccount() }
         case .firstInbox: if canPerform(.firstInbox) { showInbox(number: 1) }
         case .secondInbox: if canPerform(.secondInbox) { showInbox(number: 2) }
+        case .addToCalendar: if selectedConversation != nil { sheet = .addToCalendar }
         }
     }
 
     /// True when the action makes sense right now — buttons and the Command-K box grey out the rest.
     func canPerform(_ action: MailAction) -> Bool {
         switch action {
-        case .move, .putAway, .trash, .paragonTask, .star, .markUnread, .reply, .replyAll, .forward, .loadPictures, .everythingWithPerson:
+        case .move, .putAway, .trash, .paragonTask, .addToCalendar, .star, .markUnread, .reply, .replyAll, .forward, .loadPictures, .everythingWithPerson:
             if settings.safeMode, [.move, .putAway, .trash, .star, .markUnread, .reply, .replyAll, .forward].contains(action) { return false }
             return selectedConversation != nil
         case .newMail: return !settings.safeMode && !accounts.isEmpty

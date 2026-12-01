@@ -13,8 +13,8 @@ settings:
     DEVELOPMENT_TEAM: D24ENP83QQ
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.6.1"
-    CURRENT_PROJECT_VERSION: "13"
+    MARKETING_VERSION: "0.7"
+    CURRENT_PROJECT_VERSION: "14"
 packages:
   MailCompanionCore:
     path: Core
@@ -36,6 +36,7 @@ targets:
         com.apple.security.app-sandbox: true
         com.apple.security.network.client: true
         com.apple.security.files.user-selected.read-write: true
+        com.apple.security.personal-information.calendars: true
     settings:
       base:
         PRODUCT_NAME: AMS Mail Companion
@@ -56,6 +57,7 @@ targets:
         LSApplicationCategoryType: public.app-category.productivity
         ITSAppUsesNonExemptEncryption: false
         NSHumanReadableCopyright: AMS Mail Companion
+        NSCalendarsFullAccessUsageDescription: AMS Mail Companion puts an event from a mail into your calendar when you press Add to calendar.
         # The link a PARAGON task carries back to its mail: amsmailcompanion://m?id=…
         CFBundleURLTypes:
           - CFBundleURLName: com.schabbauer.AMSMailCompanion

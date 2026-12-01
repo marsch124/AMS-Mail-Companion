@@ -52,6 +52,13 @@ enum PictureMode {
                                                 StandardAnswer(title: "Kind no", text: "Thank you for thinking of me. This time I have to say no.")]
             await shot("settings-answers-\(tag)", AnswersPane(), answers, 680, 420, night, dir)
             await shot("statistics-\(tag)", StatisticsView(), fresh(), 620, 900, night, dir)
+            // New in 0.7: Add to calendar (the invented pottery class mail, invented calendars).
+            let pottery = fresh()
+            if let c = pottery.conversations.first(where: { $0.subject.hasPrefix("Pottery") }) { pottery.selectedConversationID = c.id }
+            await shot("calendar-window-\(tag)", RootView(), pottery, 1200, 760, night, dir)
+            let invented = [CalendarAdder.Choice(id: "home", title: "Home", color: .blue, account: "iCloud"),
+                            CalendarAdder.Choice(id: "classes", title: "Classes", color: .orange, account: "iCloud")]
+            await shot("calendar-add-\(tag)", AddToCalendarView(pictureCalendars: invented), pottery, 460, 430, night, dir)
             // New in 0.3
             let filing = fresh()
             filing.settings.filingRules = [FilingRule(sender: "harbour-news@example.com", folderID: Demo.icloud.id + "|Receipts"),

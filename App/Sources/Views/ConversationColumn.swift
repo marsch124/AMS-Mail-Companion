@@ -48,7 +48,7 @@ struct ConversationColumn: View {
                             actionRow([.reply, .replyAll, .move, .putAway]); actionRow(Array(ConversationActions.all(model).dropFirst(4)))
                         }
                         VStack(alignment: .leading, spacing: 4) {
-                            actionRow([.reply, .replyAll, .move, .putAway]); actionRow([.paragonTask, .star, .trash]); actionRow(Array(ConversationActions.all(model).dropFirst(7)))
+                            actionRow([.reply, .replyAll, .move, .putAway]); actionRow([.paragonTask, .addToCalendar, .star, .trash]); actionRow(Array(ConversationActions.all(model).dropFirst(8)))
                         }
                         // The smallest window: three buttons a row.
                         VStack(alignment: .leading, spacing: 4) {
@@ -148,6 +148,6 @@ struct ConversationColumn: View {
 /// The buttons under a conversation (also used by Go through). Unsubscribe shows only on mail that offers it.
 @MainActor enum ConversationActions {
     static func all(_ model: AppModel) -> [MailAction] {
-        [.reply, .replyAll, .move, .putAway, .paragonTask, .star, .trash, .fileSenderAlways, .blockSender] + (model.canUnsubscribe ? [.unsubscribe] : [])
+        [.reply, .replyAll, .move, .putAway, .paragonTask, .addToCalendar, .star, .trash, .fileSenderAlways, .blockSender] + (model.canUnsubscribe ? [.unsubscribe] : [])
     }
 }

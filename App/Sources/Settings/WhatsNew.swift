@@ -7,6 +7,32 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.7", date: "1 Dec 2026", groups: [
+            WhatsNewGroup(title: "Read this first", lines: [
+                "This version answers your idea of 1 Dec 2026: an \"Add to calendar\" button inside AMS Mail Companion, so a mail with a meeting becomes an event in one go.",
+                "Before, you had to drag the mail onto the AMS Calendar Menu mark, or type the event by hand.",
+                "Not tried on your real mail and calendar yet: it was built and tested with an invented mail only, so tell me what you see.",
+            ]),
+            WhatsNewGroup(title: "New: Add to calendar", lines: [
+                "A new button \"Add to calendar\" sits under every conversation, between \"PARAGON task\" and \"Star\". Its key is Shift-C (⇧C). It is also in the Mail menu and in the Do anything box (⌘K).",
+                "It opens a small page with the event already filled in from the newest mail of the conversation.",
+                "Name: the mail's subject, without \"Re:\", emoji or \"starts at …\" words.",
+                "Starts: the time written in the mail. A time zone after it (\"1pm ET\", \"7:30 PM PST\", \"13:00 CET\") is turned into your own time. \"In 1 hour\" counts from when the mail was sent.",
+                "Ends: one hour later, unless the mail gives an end (\"1-2:30pm ET\"). Moving the start moves the end along.",
+                "A grey line says which words the time was read from. When the mail has no time, the line is orange and the start is the next full hour — check it.",
+                "Calendar: every calendar you can write to, your usual one chosen first.",
+                "Join link: a Zoom, Teams, Meet, FaceTime, Webex or similar link is found — also one hidden behind a newsletter's counting link — and goes into the event's place and link, so the calendar shows a Join button.",
+                "Notes: who sent the mail and its subject, plus the link.",
+                "Save (red) puts it into your calendar; the line at the bottom of the window then says \"Added to your calendar: …\". Cancel or Esc adds nothing.",
+                "The first time, the Mac asks once whether AMS Mail Companion may use your calendar. If you say no, the page says where to allow it.",
+                "The rules that read the time and the link are the same as AMS Calendar Menu's, so both apps read a mail the same way.",
+            ]),
+            WhatsNewGroup(title: "Also", lines: [
+                "How it works has a new part \"Add to calendar\" with its picture, and Signs in this app explains the red camera.",
+                "The invented mail you see before adding an account has a new pottery class mail to try the button on.",
+                "The 10-minute reminder with a Join button is in AMS Calendar Menu 0.7, so it works for every call in your calendar, not only those made from a mail.",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.6.1", date: "1 Dec 2026", groups: [
             WhatsNewGroup(title: "Read this first", lines: [
                 "This version answers what you chose on 1 Dec 2026: the \"Quiet\" look for the mail list, picked from three.",

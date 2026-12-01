@@ -36,7 +36,7 @@ struct MailCommands: Commands {
         CommandMenu("Mail") {
             item(.newMail); item(.reply); item(.replyAll); item(.forward)
             Divider()
-            item(.move); item(.putAway); item(.trash); item(.paragonTask)
+            item(.move); item(.putAway); item(.trash); item(.paragonTask); item(.addToCalendar)
             Divider()
             item(.star); item(.markUnread)
             Divider()

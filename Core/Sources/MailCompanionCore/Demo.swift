@@ -36,6 +36,8 @@ public enum Demo {
             m(icloud, 4, "<b4@example.com>", "Re: Boat trip in June", anna, 3, "Lovely. Can you also book the return at 17?\n\n> Good. I book the tickets.", reply: "<b3@example.com>", read: false),
             m(gmail, 1, "<r1@example.org>", "Your ticket", Person(name: "Nordic Rail", address: "tickets@nordicrail.example"), 5, "Thank you for travelling with us. Your ticket is attached.", read: false, file: true),
             m(icloud, 5, "<h1@example.com>", "Invoice 114", Person(name: "Harbour office", address: "office@harbour.example"), 20, "Please find the invoice for the berth attached.", file: true),
+            m(icloud, 10, "<p1@example.com>", "Pottery class starts at 1pm ET", Person(name: "Clay studio", address: "hello@claystudio.example"), 2,
+              "Hi! Our online class is today at 1pm ET.\nJoin on Zoom: https://zoom.us/j/1234567890\nBring clay and a towel.", read: false),
             m(icloud, 6, "<c1@example.com>", "Next meeting", Person(name: "Book club", address: "club@books.example"), 44, "We meet on the 14th at Anna's. Bring the book."),
             m(gmail, 2, "<g1@example.org>", "Order sent", Person(name: "Garden shop", address: "shop@garden.example"), 50, "Your seeds are on the way."),
             m(icloud, 7, "<n1@example.com>", "Harbour Weekly", harbourNews, 24 * 17, "News from the harbour: the new pontoon opens in May.", unsub: newsletterHeader),

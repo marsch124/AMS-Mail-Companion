@@ -32,6 +32,7 @@ struct RootView: View {
             case .keys: KeysSheet()
             case .statistics: StatisticsView()
             case .fileAlways: FileAlwaysBox()
+            case .addToCalendar: AddToCalendarView()
             }
         }
     }
