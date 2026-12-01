@@ -154,7 +154,7 @@ public struct SearchQuery: Hashable, Sendable {
     public var folderID: String?
     public var accountID: String?
     public init(words: String = "") { self.words = words }
-    public var isEmpty: Bool { words.trimmingCharacters(in: .whitespaces).isEmpty && from == nil && after == nil && before == nil && !hasAttachment && folderID == nil }
+    public var isEmpty: Bool { words.trimmingCharacters(in: .whitespaces).isEmpty && from == nil && after == nil && before == nil && !hasAttachment && folderID == nil && accountID == nil }
 }
 
 /// A saved reply text ("standard answer"): a short name and the words.

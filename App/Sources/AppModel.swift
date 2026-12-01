@@ -96,6 +96,7 @@ final class AppModel {
             var q = SearchQuery.parse(searchText)
             q.from = q.from ?? searchFilters.from; q.after = q.after ?? searchFilters.after; q.before = q.before ?? searchFilters.before
             q.hasAttachment = q.hasAttachment || searchFilters.hasAttachment; q.folderID = q.folderID ?? searchFilters.folderID
+            q.accountID = q.accountID ?? searchFilters.accountID
             messages = (try? store.search(q, limit: 500)) ?? []
         } else { messages = selectedFolderID.flatMap { try? store.messages(inFolder: $0) } ?? [] }
         var seen = Set<String>(); var list: [Conversation] = []

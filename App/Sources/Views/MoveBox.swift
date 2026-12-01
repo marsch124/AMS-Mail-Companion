@@ -8,7 +8,8 @@ struct MoveBox: View {
     @Environment(AppModel.self) private var model
     @State private var typed: String
     /// `startTyped` is for picture mode: the letters already typed when the box opens.
-    init(purpose: Purpose, startTyped: String = "") { self.purpose = purpose; _typed = State(initialValue: startTyped) }
+    /// `startTyped` / `startSubject` are for picture mode: letters already typed, the "Subject has the words" choice already made.
+    init(purpose: Purpose, startTyped: String = "", startSubject: Bool = false) { self.purpose = purpose; _typed = State(initialValue: startTyped); _bySubject = State(initialValue: startSubject) }
     @State private var highlight = 0
     @State private var everyone = false
     @State private var bySubject = false

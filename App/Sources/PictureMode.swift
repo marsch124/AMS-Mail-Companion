@@ -62,7 +62,7 @@ enum PictureMode {
             sentence.sentenceTyped = "the boat trip mail from Anna"
             var understood = SearchQuery(); understood.from = "Anna"
             sentence.searchFilters = understood; sentence.searchText = "boat trip"
-            sentence.sentenceLine = "Understood: from Anna · words: boat trip"
+            sentence.sentenceLine = "Looking for: mail from Anna · with the words “boat trip”"
             await shot("sentence-\(tag)", RootView(), sentence, 1200, 760, night, dir)
             let offered = fresh()
             if let c = offered.conversations.first(where: { $0.subject == "Invoice 114" }), let target = offered.folders.first(where: { $0.path == "Receipts" }) {
@@ -70,6 +70,10 @@ enum PictureMode {
             }
             try? await Task.sleep(for: .milliseconds(400))
             await shot("rule-offer-\(tag)", RootView(), offered, 1200, 760, night, dir)
+            await shot("file-subject-\(tag)", MoveBox(purpose: .rule, startTyped: "rec", startSubject: true), fresh(), 460, 520, night, dir)
+            let scoped = fresh(); scoped.searchText = "invoice"; scoped.searchFilters.accountID = Demo.icloud.id
+            scoped.searchFilters.folderID = Demo.icloud.id + "|Receipts"
+            await shot("search-scope-\(tag)", RootView(), scoped, 1200, 760, night, dir)
             let checking = fresh(); checking.isSyncing = true
             await shot("check-busy-\(tag)", FolderColumn(), checking, 300, 520, night, dir)
             await shot("settings-safety-done-\(tag)", SafetyPane(), fresh(), 760, 360, night, dir)
