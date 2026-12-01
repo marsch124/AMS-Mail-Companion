@@ -23,6 +23,7 @@ struct ConversationColumn: View {
     @State private var showAllEarlier = false
     @State private var showQuoted: Set<String> = []
     @State private var original: MailMessage?
+    @Environment(\.colorScheme) private var scheme     // the "New" label: dark letters on the light night colours
 
     private func actionRow(_ actions: [MailAction]) -> some View {
         HStack(spacing: 6) { ForEach(actions) { ActionButton(action: $0, tint: Theme.conversation) } }.fixedSize()
@@ -97,7 +98,7 @@ struct ConversationColumn: View {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
                     Text("\(m.from.display) · \(stamp(m.date))").font(.callout.bold()).foregroundStyle(colour)
-                    if marks.ids.contains(m.id) { Text("New").font(.caption.bold()).foregroundStyle(.white).padding(.horizontal, 5).background(Capsule().fill(Theme.conversation)) }
+                    if marks.ids.contains(m.id) { Text("New").font(.caption.bold()).foregroundStyle(scheme == .dark ? Color.black : Color.white).padding(.horizontal, 5).background(Capsule().fill(Theme.conversation)) }
                     Spacer(minLength: 0)
                     Button("Show original") { original = m }.buttonStyle(.link).font(.caption).accessibilityIdentifier("show-original")
                 }
