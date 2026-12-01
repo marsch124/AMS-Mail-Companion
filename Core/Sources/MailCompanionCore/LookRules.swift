@@ -58,6 +58,22 @@ public enum LookRules {
         }
     }
 
+    /// The soft colour behind the whole window (new in 0.4), so a look is felt and not only seen in small words.
+    /// One colour for each of the three columns: folders, mail list, conversation. nil = the Mac's own background (the first three looks).
+    public static func page(for look: AppLook) -> (folders: LookColor, list: LookColor, conversation: LookColor)? {
+        switch look {
+        case .classic, .calm, .playful: return nil
+        case .candy:     // pink, lilac and mint, like a sweet shop
+            return (.init(day: "#F6E6FF", night: "#2E2238"), .init(day: "#FFE8F2", night: "#36202B"), .init(day: "#FFF6FA", night: "#2A2127"))
+        case .bleached:  // washed-out happy: sand, faded sky, faded rose
+            return (.init(day: "#EEF1F0", night: "#25292A"), .init(day: "#F6F2EA", night: "#2B2824"), .init(day: "#FBF9F5", night: "#262422"))
+        case .sunny:     // warm sunshine: butter, apricot, cream
+            return (.init(day: "#FFF1CC", night: "#352A14"), .init(day: "#FFF6E0", night: "#30261A"), .init(day: "#FFFBF0", night: "#2A241A"))
+        case .sleepy:    // dusk: lavender, twilight blue, a soft rose
+            return (.init(day: "#ECE8F7", night: "#24212F"), .init(day: "#EEF0F8", night: "#22242F"), .init(day: "#F8F4F7", night: "#272229"))
+        }
+    }
+
     /// Corner radius of a card.
     public static func corner(for look: AppLook) -> Double {
         switch look { case .classic: 8; case .calm: 8; case .playful: 14; case .candy: 14; case .bleached: 12; case .sunny: 10; case .sleepy: 12 }

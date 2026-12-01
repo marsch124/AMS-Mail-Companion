@@ -40,7 +40,7 @@ struct ThreeColumns: View {
                                              available: available, foldersHidden: hidden)
             HStack(spacing: 0) {
                 if !hidden {
-                    FolderColumn().frame(width: w.folder)
+                    FolderColumn().lookPage(Theme.folderPage).frame(width: w.folder)
                     ColumnDivider(id: "divider-folders",
                         onDrag: { d in
                             let s = folderAtStart ?? w.folder; folderAtStart = s
@@ -49,7 +49,7 @@ struct ThreeColumns: View {
                         onEnd: { if let v = folderLive { model.settings.folderColumnWidth = v }; folderLive = nil; folderAtStart = nil },
                         onReset: { folderLive = nil; model.settings.folderColumnWidth = WindowRules.folderStart })
                 }
-                ListColumn().frame(width: w.list)
+                ListColumn().lookPage(Theme.listPage).frame(width: w.list)
                 ColumnDivider(id: "divider-list",
                     onDrag: { d in
                         let s = listAtStart ?? w.list; listAtStart = s
@@ -57,7 +57,7 @@ struct ThreeColumns: View {
                     },
                     onEnd: { if let v = listLive { model.settings.listColumnWidth = v }; listLive = nil; listAtStart = nil },
                     onReset: { listLive = nil; model.settings.listColumnWidth = WindowRules.listStart })
-                ConversationColumn().frame(maxWidth: .infinity, maxHeight: .infinity)
+                ConversationColumn().lookPage(Theme.conversationPage).frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
     }

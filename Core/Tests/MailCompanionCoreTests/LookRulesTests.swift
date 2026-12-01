@@ -68,4 +68,11 @@ final class LookRulesTests: XCTestCase {
         XCTAssertGreaterThan(LookRules.corner(for: .playful), LookRules.corner(for: .classic))
         XCTAssertLessThan(LookRules.tintStrength(for: .calm), LookRules.tintStrength(for: .classic))
     }
+
+    func testTheFourNewLooksHaveTheirOwnPageColours() {
+        for look in [AppLook.candy, .bleached, .sunny, .sleepy] { XCTAssertNotNil(LookRules.page(for: look)) }
+        for look in [AppLook.classic, .calm, .playful] { XCTAssertNil(LookRules.page(for: look)) }
+        let pages = [AppLook.candy, .bleached, .sunny, .sleepy].compactMap { LookRules.page(for: $0)?.list.day }
+        XCTAssertEqual(Set(pages).count, 4)
+    }
 }

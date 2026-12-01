@@ -12,6 +12,10 @@ enum Theme {
     static var conversation: Color { Self.color(palette.conversation) } // warm red / clay: the conversation
     static var search: Color { Self.color(palette.search) }            // amber: search
     static var keys: Color { Self.color(palette.keys) }                // green: keys and the Command-K box
+    /// The soft background of each column in the looks that have one (Candy, Bleached, Sunny, Sleepy); nil = the Mac's own.
+    static var folderPage: Color? { LookRules.page(for: look).map { color($0.folders) } }
+    static var listPage: Color? { LookRules.page(for: look).map { color($0.list) } }
+    static var conversationPage: Color? { LookRules.page(for: look).map { color($0.conversation) } }
     /// Card corner radius of the look (for screens that take it up).
     static var corner: CGFloat { CGFloat(LookRules.corner(for: look)) }
     /// How strong a card's colour wash is, 0 to 1 (use as `.opacity(Theme.tintStrength)`).
@@ -82,3 +86,11 @@ struct MailCard: View {
         }
     }
 }
+
+extension View {
+    /// Paints a look's column background (and lets a List show it); does nothing in the looks without one.
+    @ViewBuilder func lookPage(_ colour: Color?) -> some View {
+        if let colour { self.scrollContentBackground(.hidden).background(colour) } else { self }
+    }
+}
+
