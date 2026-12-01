@@ -185,7 +185,7 @@ public enum SentenceRules {
 
     public static func line(for plan: SentencePlan, calendar: Calendar = .current) -> String {
         var parts: [String] = []
-        if let f = plan.from { parts.append("from \(f)") }
+        if let f = plan.from { parts.append("mail from \(f)") }
         if let a = plan.after, let b = plan.before {
             let last = calendar.date(byAdding: .day, value: -1, to: b) ?? b
             let sameDay = calendar.isDate(a, inSameDayAs: last)
@@ -196,8 +196,8 @@ public enum SentenceRules {
         } else if let a = plan.after { parts.append("since " + day(a, calendar, year: true)) }
         else if let b = plan.before { parts.append("before " + day(b, calendar, year: true)) }
         if plan.hasAttachment { parts.append("with a file") }
-        if !plan.words.isEmpty { parts.append("words: \(plan.words)") }
-        return parts.isEmpty ? "Understood: nothing to filter" : "Understood: " + parts.joined(separator: " · ")
+        if !plan.words.isEmpty { parts.append("with the words “\(plan.words)”") }
+        return parts.isEmpty ? "Looking for: nothing to filter" : "Looking for: " + parts.joined(separator: " · ")
     }
 
     private static func day(_ d: Date, _ cal: Calendar, year: Bool) -> String {

@@ -40,6 +40,13 @@ extension AppModel {
         makeRule(sender: sender, label: label, folder: folder)
     }
 
+    /// ⇧M, "Subject has the words": mail from anyone whose subject has these words goes to the folder.
+    func makeSubjectRule(words: String, in folder: MailFolder) {
+        let w = words.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard FilingRules.subjectRefusal(w) == nil else { return }
+        makeRule(sender: "", subject: w, label: "", folder: folder)
+    }
+
     /// The button "Always file <sender> here" on the Undo bar.
     func acceptRuleOffer() {
         guard let o = ruleOffer, !settings.safeMode, let f = folders.first(where: { $0.id == o.folderID }) else { ruleOffer = nil; return }
@@ -48,11 +55,13 @@ extension AppModel {
     }
 
     /// `keepStep` (the offer on the Undo bar): the user's own move stays the thing Undo takes back — together with the rule.
-    private func makeRule(sender: String, label: String, folder: MailFolder, keepStep: Bool = false) {
+    private func makeRule(sender: String, subject: String? = nil, label: String, folder: MailFolder, keepStep: Bool = false) {
         guard !settings.safeMode, FilingRules.refusal(of: sender, own: ownAddresses) == nil, FilingRules.isFilable(folder) else { return }
-        let rule = FilingRule(sender: sender, folderID: folder.id)
+        if sender.isEmpty, FilingRules.subjectRefusal(subject ?? "") != nil { return }
+        let rule = FilingRule(sender: sender, subjectContains: subject, folderID: folder.id)
         settings.filingRules = FilingRules.adding(rule, to: settings.filingRules)
-        let line = "Rule made: mail from \(label) goes to \(folder.name)"
+        let line = sender.isEmpty ? "Rule made: mail with “\(subject ?? "")” in the subject goes to \(folder.name)"
+                                  : "Rule made: mail from \(label) goes to \(folder.name)"
         let plan = FilingRules.plan(inbox: inboxMail(), rules: [rule], folders: folders, blocked: settings.blockedSenders, own: ownAddresses)
         var filed = 0
         let before = undoStep

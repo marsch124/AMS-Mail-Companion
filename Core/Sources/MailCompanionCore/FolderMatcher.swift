@@ -45,6 +45,11 @@ public enum FolderMatcher {
         ([accountName] + folder.parents).joined(separator: " · ")
     }
 
+    /// "iCloud · 03 Home · 02 IT · SW": the account, the folders above, and the folder itself.
+    public static func fullPathLabel(_ folder: MailFolder, accountName: String) -> String {
+        ([accountName] + folder.parents + [folder.name]).filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
     /// rank 0 = word start in the name, 1 = word start in a parent, 2 = inside a word of the name, 3 = inside a parent word.
     private static func match(_ typed: String, in f: MailFolder) -> (rank: Int, range: Range<String.Index>?)? {
         let name = f.name

@@ -34,7 +34,7 @@ struct FilingPane: View {
             }
             .listStyle(.inset).frame(minHeight: 120).accessibilityIdentifier("filing-list")
             HStack(spacing: 8) {
-                TextField("Address or @domain", text: $sender).textFieldStyle(.roundedBorder).accessibilityIdentifier("filing-sender")
+                TextField("Address or @domain (empty: anyone)", text: $sender).textFieldStyle(.roundedBorder).accessibilityIdentifier("filing-sender")
                 TextField("Subject has (optional)", text: $subject).textFieldStyle(.roundedBorder).accessibilityIdentifier("filing-subject")
             }
             HStack(spacing: 8) {
@@ -42,7 +42,7 @@ struct FilingPane: View {
                     .onChange(of: typed) { if let p = picked, p.name != typed { picked = nil } }
                 Button { add() } label: { Label("Add", systemImage: "plus") }
                     .buttonStyle(.borderedProminent).tint(Theme.folders)
-                    .disabled(sender.trimmingCharacters(in: .whitespaces).isEmpty || picked == nil)
+                    .disabled((sender.trimmingCharacters(in: .whitespaces).isEmpty && subject.trimmingCharacters(in: .whitespaces).isEmpty) || picked == nil)
                     .accessibilityIdentifier("filing-add")
             }
             if !hits.isEmpty {
@@ -64,20 +64,15 @@ struct FilingPane: View {
                     .accessibilityIdentifier("filing-picked")
             }
             if !why.isEmpty { Text(why).font(.caption).foregroundStyle(Theme.folders).accessibilityIdentifier("filing-refused") }
-            HStack {
-                Spacer()
-                Button("Cancel") { draft = model.settings.filingRules; start = draft; clearFields() }
-                    .keyboardShortcut(.cancelAction).disabled(!changed).accessibilityIdentifier("filing-cancel")
-                Button("Save") {
-                    // Only what was added or removed here is applied, so a rule made meanwhile with the key is kept.
-                    var now = model.settings.filingRules.filter { r in draft.contains { $0.id == r.id } || !start.contains { $0.id == r.id } }
-                    for r in draft where !now.contains(where: { $0.id == r.id }) { now.append(r) }
-                    model.settings.filingRules = now; draft = now; start = now
-                    Task { if let l = await model.applyFiling() { model.status = l } }
-                }
-                .buttonStyle(.borderedProminent).tint(Theme.list).keyboardShortcut(.defaultAction)
-                .disabled(!changed).accessibilityIdentifier("filing-save")
-            }
+            SettingsButtons(changed: changed, tint: Theme.folders, cancel: {
+                draft = model.settings.filingRules; start = draft; clearFields()
+            }, save: {
+                // Only what was added or removed here is applied, so a rule made meanwhile with the key is kept.
+                var now = model.settings.filingRules.filter { r in draft.contains { $0.id == r.id } || !start.contains { $0.id == r.id } }
+                for r in draft where !now.contains(where: { $0.id == r.id }) { now.append(r) }
+                model.settings.filingRules = now; draft = now; start = now
+                Task { if let l = await model.applyFiling() { model.status = l } }
+            }, idPrefix: "filing")
         }
         .padding(12)
         .onAppear { draft = model.settings.filingRules; start = draft }
@@ -90,11 +85,14 @@ struct FilingPane: View {
         let accountID = folder?.accountID ?? String(rule.folderID.split(separator: "|", maxSplits: 1).first ?? "")
         let account = model.account(accountID)?.name ?? ""
         return HStack(spacing: 8) {
-            Image(systemName: rule.sender.hasPrefix("@") ? "building.2" : "person.crop.circle").foregroundStyle(Theme.folders)
+            Image(systemName: rule.sender.isEmpty ? "text.bubble" : rule.sender.hasPrefix("@") ? "building.2" : "person.crop.circle").foregroundStyle(Theme.folders)
             VStack(alignment: .leading, spacing: 0) {
-                Text(FilingRules.title(of: rule)).font(.body)
-                if let s = rule.subjectContains?.trimmingCharacters(in: .whitespaces), !s.isEmpty {
-                    Text("subject has “\(s)”").font(.caption).foregroundStyle(.secondary)
+                let s = rule.subjectContains?.trimmingCharacters(in: .whitespaces) ?? ""
+                if rule.sender.isEmpty {
+                    Text("Any sender · subject has “\(s)”").font(.body)
+                } else {
+                    Text(FilingRules.title(of: rule)).font(.body)
+                    if !s.isEmpty { Text("subject has “\(s)”").font(.caption).foregroundStyle(.secondary) }
                 }
             }
             // The folder stands right beside its sender: the two belong together.
@@ -111,10 +109,16 @@ struct FilingPane: View {
     }
 
     private func add() {
-        guard let entry = BlockRules.normalise(sender) else { why = "That is not an address or a domain."; return }
-        if let no = FilingRules.refusal(of: entry, own: own) { why = no; return }
-        guard let f = picked else { return }
         let words = subject.trimmingCharacters(in: .whitespacesAndNewlines)
+        var entry = ""
+        if sender.trimmingCharacters(in: .whitespaces).isEmpty {
+            if let no = FilingRules.subjectRefusal(words) { why = no; return }          // anyone: the subject words must say enough
+        } else {
+            guard let e = BlockRules.normalise(sender) else { why = "That is not an address or a domain."; return }
+            if let no = FilingRules.refusal(of: e, own: own) { why = no; return }
+            entry = e
+        }
+        guard let f = picked else { return }
         draft = FilingRules.adding(FilingRule(sender: entry, subjectContains: words.isEmpty ? nil : words, folderID: f.id), to: draft)
         clearFields()
     }

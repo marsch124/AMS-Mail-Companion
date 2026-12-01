@@ -66,4 +66,40 @@ final class FilingRulesTests: XCTestCase {
         XCTAssertEqual(FilingRules.line(for: one + [(folder: travel, mails: [mail("b@example.com", uid: 4)])]), "3 filed to Receipts, 1 to Travel 2027")
         XCTAssertNil(FilingRules.line(for: []))
     }
+    func testSubjectOnlyRule() {
+        let r = FilingRule(sender: "", subjectContains: "Boat trip", folderID: travel.id)
+        XCTAssertTrue(FilingRules.fits(r, mail("anyone@example.com", "Re: BOAT TRIP in May")))
+        XCTAssertTrue(FilingRules.fits(r, mail("other@example.org", "boat trip")))
+        XCTAssertFalse(FilingRules.fits(r, mail("anyone@example.com", "Boat sale")))
+        XCTAssertEqual(FilingRules.title(of: r), "Any sender")
+        let p = FilingRules.plan(inbox: [mail("anyone@example.com", "Boat trip", uid: 1), mail("me@example.com", "Boat trip", uid: 2)],
+                                 rules: [r], folders: folders, blocked: [], own: ["me@example.com"])
+        XCTAssertEqual(p.map(\.mails.count), [1])                    // never your own mail
+        XCTAssertEqual(p.first?.mails.first?.from.address, "anyone@example.com")
+        // a subject rule without enough words files nothing
+        let thin = FilingRule(sender: "", subjectContains: "re: a", folderID: travel.id)
+        XCTAssertFalse(FilingRules.fits(thin, mail("anyone@example.com", "re: a")))
+        XCTAssertTrue(FilingRules.plan(inbox: [mail("anyone@example.com", "re: a")], rules: [thin], folders: folders, blocked: [], own: []).isEmpty)
+        XCTAssertFalse(FilingRules.fits(FilingRule(sender: "", folderID: travel.id), mail("anyone@example.com", "Hello")))
+    }
+    func testSubjectRefusalAndAdding() {
+        let no = "Type a few more words of the subject — this would catch too much mail."
+        XCTAssertEqual(FilingRules.subjectRefusal(""), no)
+        XCTAssertEqual(FilingRules.subjectRefusal("Re: Fwd:"), no)
+        XCTAssertEqual(FilingRules.subjectRefusal("the and for you"), no)
+        XCTAssertEqual(FilingRules.subjectRefusal("Re: ok"), no)             // 2 letters
+        XCTAssertNil(FilingRules.subjectRefusal("Re: Invoice"))
+        XCTAssertNil(FilingRules.subjectRefusal("Weekly report"))
+        XCTAssertEqual(FilingRules.cleanSubject("Re: Fwd: Weekly report"), "Weekly report")
+        let a = FilingRule(sender: "", subjectContains: "Weekly report", folderID: receipts.id)
+        let b = FilingRule(sender: "", subjectContains: "weekly report ", folderID: travel.id)
+        let c = FilingRule(sender: "", subjectContains: "Invoice", folderID: travel.id)
+        XCTAssertEqual(FilingRules.adding(b, to: FilingRules.adding(a, to: [])), [b])
+        XCTAssertEqual(FilingRules.adding(c, to: [a]).count, 2)
+        XCTAssertFalse(FilingRules.hasRule(for: "shop@example.com", in: [a]))
+    }
+    func testFullPathIncludesTheFolder() {
+        let f = MailFolder(accountID: "a", path: "03 Home/02 IT/SW")
+        XCTAssertEqual(FolderMatcher.fullPathLabel(f, accountName: "iCloud"), "iCloud · 03 Home · 02 IT · SW")
+    }
 }
