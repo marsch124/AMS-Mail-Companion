@@ -1,0 +1,14 @@
+AMS Mail Companion 0.4 (9) - Mac only.
+
+Honest word first: I could not sign in as you, so I never ran this version on your real mail. Please try these and tell me the numbers:
+1. Reading: click a few mails; does the text come faster, even while Check for mail runs? (notes 1, 6, 13)
+2. Gmail: click a Gmail folder and check the mail on screen shows quickly. (note 13)
+3. Look: open Settings > Look; there are 7 looks now. Try Candy, Bleached, Sunny and Sleepy by day and by night. (note 3)
+4. Settings: a page you did not change says "Done"; change something and it says "Cancel" and "Save". (note 4)
+5. Press C: the button shows "Checking…", then a tick and "Checked". (note 5)
+6. Press C twice quickly: the second check should run right after the first. (note 5)
+7. Search: type a sentence; button "Read my sentence ↩", then "Looking for:", then "Search my exact words instead". (notes 7, 8, 9)
+8. Folder with a Greek or other special letter: it should read "Ω Legacy", not "&A6k- Legacy". (note 10)
+9. Search: try "All accounts" and "In folder…" together. (note 11)
+10. The grey line under a folder should end with the folder itself. (note 12)
+11. Press Shift-M on a mail, choose "Subject has the words:", pick a folder; try one word of 2 letters, it should refuse. (note 14)
