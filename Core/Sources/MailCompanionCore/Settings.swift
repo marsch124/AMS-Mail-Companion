@@ -19,6 +19,9 @@ public struct AppSettings: Codable, Hashable, Sendable {
     public var listColumnWidth: Double = 340
     // New in 0.3
     public var filingRules: [FilingRule] = []          // the first rule that fits a mail wins
+    // New in 0.5
+    public var lookPerAccount = false                  // on: the window takes each account's own look
+    public var accountLooks: [String: AppLook] = [:]   // account id → its look (unset: iCloud → iCloud look, Gmail → Gmail look)
     public init() {}
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -36,6 +39,8 @@ public struct AppSettings: Codable, Hashable, Sendable {
         folderColumnWidth = (try? c.decode(Double.self, forKey: .folderColumnWidth)) ?? 210
         listColumnWidth = (try? c.decode(Double.self, forKey: .listColumnWidth)) ?? 340
         filingRules = (try? c.decode([FilingRule].self, forKey: .filingRules)) ?? []
+        lookPerAccount = (try? c.decode(Bool.self, forKey: .lookPerAccount)) ?? false
+        accountLooks = (try? c.decode([String: AppLook].self, forKey: .accountLooks)) ?? [:]
     }
     public func key(for action: MailAction) -> KeyStroke? { keys[action.rawValue] ?? MailAction.defaultKeys[action] }
     public mutating func noteUse(of folderID: String) {

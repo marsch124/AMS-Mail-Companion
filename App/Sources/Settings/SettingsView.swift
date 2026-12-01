@@ -17,7 +17,7 @@ struct SettingsView: View {
             page(GuideView()).tabItem { Label("How it works", systemImage: "questionmark.circle") }.tag("guide")
             page(WhatsNewView()).tabItem { Label("What's new", systemImage: "sparkles") }.tag("whatsnew")
         }
-        .id(model.settings.look)   // a new look redraws Settings too
+        .id(model.effectiveLook)   // a new look redraws Settings too
         .frame(width: 760, height: 560)
     }
 

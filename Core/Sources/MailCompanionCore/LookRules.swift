@@ -123,6 +123,16 @@ public enum LookRules {
         switch look { case .gmail: 18; case .candy: 14; case .sleepy: 12; case .bleached: 2; default: 6 }
     }
 
+    /// The look of the window right now (0.5): with "Each account its own look" on, the look of the account being looked at
+    /// (its own pick, or iCloud → the iCloud look, Gmail → the Gmail look); otherwise the one chosen look.
+    public static func look(account: MailAccount?, settings: AppSettings) -> AppLook {
+        guard settings.lookPerAccount, let a = account else { return settings.look }
+        return settings.accountLooks[a.id] ?? defaultLook(for: a.kind, otherwise: settings.look)
+    }
+    public static func defaultLook(for kind: AccountKind, otherwise: AppLook) -> AppLook {
+        switch kind { case .icloud: .icloud; case .gmail: .gmail; case .other: otherwise }
+    }
+
     /// Corner radius of a card.
     public static func corner(for look: AppLook) -> Double {
         switch look { case .classic: 8; case .calm: 8; case .playful: 14; case .candy: 18; case .bleached: 3; case .sunny: 12; case .sleepy: 16; case .icloud: 10; case .gmail: 16 }

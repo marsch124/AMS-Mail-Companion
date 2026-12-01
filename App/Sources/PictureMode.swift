@@ -89,6 +89,13 @@ enum PictureMode {
                 await shot("look-\(look.rawValue)-\(tag)", RootView(), m, 1200, 760, night, dir)
             }
             Theme.look = .classic
+            let perAccount = fresh(); perAccount.settings.lookPerAccount = true
+            if let g = perAccount.folder(.inbox, account: Demo.gmail.id) { perAccount.selectedFolderID = g.id; perAccount.reload() }
+            await shot("look-per-account-gmail-\(tag)", RootView(), perAccount, 1200, 760, night, dir)
+            Theme.look = .classic
+            let lookPage = fresh(); lookPage.settings.lookPerAccount = true
+            await shot("settings-look-per-account-\(tag)", LookPane(), lookPage, 760, 640, night, dir)
+            Theme.look = .classic
             await shot("settings-guide-\(tag)", GuideView(), fresh(), 600, 1500, night, dir)
             await shot("settings-whatsnew-\(tag)", WhatsNewView(), fresh(), 600, 1100, night, dir)
         }

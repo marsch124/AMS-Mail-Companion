@@ -5,12 +5,12 @@ import MailCompanionCore
 struct LookPane: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var scheme
-    private struct Draft: Equatable { var look: AppLook; var previewLines: Int; var foldersHidden: Bool; var undoSeconds: Int }
+    private struct Draft: Equatable { var look: AppLook; var previewLines: Int; var foldersHidden: Bool; var undoSeconds: Int; var perAccount: Bool; var accountLooks: [String: AppLook] }
     @State private var draft: Draft?
 
     private var saved: Draft {
         let s = model.settings
-        return Draft(look: s.look, previewLines: s.previewLines, foldersHidden: s.foldersHidden, undoSeconds: s.undoSeconds)
+        return Draft(look: s.look, previewLines: s.previewLines, foldersHidden: s.foldersHidden, undoSeconds: s.undoSeconds, perAccount: s.lookPerAccount, accountLooks: s.accountLooks)
     }
 
     var body: some View {
@@ -34,6 +34,20 @@ struct LookPane: View {
                     }
                     Text("Changes the colours, cards and letters of the whole app. What each colour stands for stays the same.")
                         .font(.caption).foregroundStyle(.secondary)
+                    Toggle("Each account its own look", isOn: d.perAccount).accessibilityIdentifier("look-per-account")
+                    if current.perAccount {
+                        ForEach(model.accounts) { a in
+                            Picker(a.name, selection: Binding(
+                                get: { d.wrappedValue.accountLooks[a.id] ?? LookRules.defaultLook(for: a.kind, otherwise: d.wrappedValue.look) },
+                                set: { d.wrappedValue.accountLooks[a.id] = $0 })) {
+                                ForEach(AppLook.allCases) { Text($0.title).tag($0) }
+                            }
+                            .accessibilityIdentifier("look-account-\(a.name)")
+                        }
+                    }
+                    Text(current.perAccount ? "The window changes look when you look at another account's mail. The tile above is used when this is off."
+                                            : "Off: the look above is used for every account.")
+                        .font(.caption).foregroundStyle(.secondary)
                 } header: { Text("Look").font(.headline).foregroundStyle(Theme.color(LookRules.palette(for: current.look).list)) }
                 Section {
                     Picker("Lines of preview in the list", selection: d.previewLines) {
@@ -54,6 +68,7 @@ struct LookPane: View {
             SettingsButtons(changed: current != saved, tint: Theme.color(LookRules.palette(for: current.look).list), cancel: { draft = nil }, save: {
                 model.settings.look = current.look; model.settings.previewLines = current.previewLines
                 model.settings.foldersHidden = current.foldersHidden; model.settings.undoSeconds = current.undoSeconds
+                model.settings.lookPerAccount = current.perAccount; model.settings.accountLooks = current.accountLooks
                 draft = nil
             }, idPrefix: "look")
             .padding(.horizontal, 16).padding(.vertical, 8)

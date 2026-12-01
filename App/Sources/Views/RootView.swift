@@ -8,6 +8,8 @@ struct RootView: View {
     @Environment(\.openSettings) private var openSettings
     var body: some View {
         @Bindable var model = model
+        let look = model.effectiveLook
+        let _ = Theme.apply(look)      // before anything below draws
         VStack(spacing: 0) {
             DemoBanner()
             if model.goingThrough { GoThroughView() } else {
@@ -15,7 +17,7 @@ struct RootView: View {
             }
             UndoBar()
         }
-        .id(model.settings.look)   // a new look redraws the whole window
+        .id(look)   // a new look (or another account's look) redraws the whole window
         .fontDesign(Theme.fontDesign)
         .onChange(of: model.drafts.map(\.id)) { old, new in for id in new where !old.contains(id) { openWindow(id: "compose", value: id) } }
         .onChange(of: model.wantsSettings) { _, wants in if wants { model.wantsSettings = false; openSettings() } }

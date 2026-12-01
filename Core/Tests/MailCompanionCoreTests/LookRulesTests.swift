@@ -88,4 +88,16 @@ final class LookRulesTests: XCTestCase {
         let pages = [AppLook.candy, .bleached, .sunny, .sleepy].compactMap { LookRules.page(for: $0)?.folders.day }
         XCTAssertEqual(Set(pages).count, 4)
     }
+
+    func testEachAccountItsOwnLook() {
+        var s = AppSettings(); s.look = .sunny
+        let icloud = MailAccount.icloud(address: "me@example.com"), gmail = MailAccount.gmail(address: "me@example.org")
+        XCTAssertEqual(LookRules.look(account: gmail, settings: s), .sunny)            // off: the one look
+        s.lookPerAccount = true
+        XCTAssertEqual(LookRules.look(account: icloud, settings: s), .icloud)
+        XCTAssertEqual(LookRules.look(account: gmail, settings: s), .gmail)
+        s.accountLooks[gmail.id] = .candy
+        XCTAssertEqual(LookRules.look(account: gmail, settings: s), .candy)
+        XCTAssertEqual(LookRules.look(account: nil, settings: s), .sunny)
+    }
 }
