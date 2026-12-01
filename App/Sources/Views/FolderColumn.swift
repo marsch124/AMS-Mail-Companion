@@ -95,7 +95,7 @@ private struct FolderRow: View {
                 if let inboxAction { KeyHint(action: inboxAction) }
             }
             .padding(.vertical, 1).padding(.horizontal, 4)
-            .background(RoundedRectangle(cornerRadius: 5).fill(targeted ? Theme.folders.opacity(0.35) : selected ? Theme.folders.opacity(0.18) : .clear))
+            .background(RoundedRectangle(cornerRadius: Theme.folderSelection?.corner ?? 5).fill(targeted ? Theme.folders.opacity(0.35) : selected ? (Theme.folderSelection?.fill ?? Theme.folders.opacity(0.18)) : .clear))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

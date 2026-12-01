@@ -21,6 +21,7 @@ enum Theme {
         switch LookRules.letters(for: look) { case .standard: .default; case .rounded: .rounded; case .serif: .serif }
     }
     static var cardStyle: LookRules.CardStyle { LookRules.card(for: look) }
+    static var folderSelection: (fill: Color, corner: CGFloat)? { LookRules.folderSelection(for: look).map { (color($0.fill), CGFloat($0.corner)) } }
     static var searchCorner: CGFloat { CGFloat(LookRules.searchCorner(for: look)) }
     static var searchFill: Color { LookRules.searchFill(for: look).map { color($0) } ?? search.opacity(0.14) }
     /// Card corner radius of the look (for screens that take it up).

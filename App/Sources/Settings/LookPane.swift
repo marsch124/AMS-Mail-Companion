@@ -20,7 +20,7 @@ struct LookPane: View {
             Form {
                 Section {
                     Grid(horizontalSpacing: 8, verticalSpacing: 8) {
-                        ForEach(0..<3, id: \.self) { row in
+                        ForEach(0..<4, id: \.self) { row in
                             GridRow {
                                 ForEach(0..<3, id: \.self) { col in
                                     let i = row * 3 + col

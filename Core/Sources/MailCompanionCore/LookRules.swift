@@ -65,6 +65,16 @@ public enum LookRules {
                                conversation: .init(day: "#C5221F", night: "#F28B82"), search: .init(day: "#B06000", night: "#FDD663"),
                                keys: .init(day: "#8430CE", night: "#D7AEFB"),
                                personTwo: .init(day: "#1A73E8", night: "#8AB4F8"), personFive: .init(day: "#D01884", night: "#FF8BCB"))
+        case .appleMail:   // Apple Mail on the Mac: blue for everything you act on, black headings, grey for the quiet things
+            return LookPalette(folders: .init(day: "#0064D2", night: "#409CFF"), list: .init(day: "#007AFF", night: "#0A84FF"),
+                               conversation: .init(day: "#3A3A3C", night: "#E5E5EA"), search: .init(day: "#6E6E73", night: "#AEAEB2"),
+                               keys: .init(day: "#248A3D", night: "#30D158"),
+                               personTwo: .init(day: "#5856D6", night: "#5E5CE6"), personFive: .init(day: "#AF52DE", night: "#BF5AF2"))
+        case .gmailWeb:   // Gmail on the web (2022 on): navy side bar, Gmail blue, Gmail red, grey-black headings
+            return LookPalette(folders: .init(day: "#041E49", night: "#D3E3FD"), list: .init(day: "#0B57D0", night: "#A8C7FA"),
+                               conversation: .init(day: "#B3261E", night: "#F2B8B5"), search: .init(day: "#8C5000", night: "#FFB870"),
+                               keys: .init(day: "#146C2E", night: "#6DD58C"),
+                               personTwo: .init(day: "#0842A0", night: "#7CACF8"), personFive: .init(day: "#7B1FA2", night: "#CE93D8"))
         }
     }
 
@@ -83,8 +93,12 @@ public enum LookRules {
             return (.init(day: "#CFC7EA", night: "#1B1A33"), .init(day: "#E4E1F3", night: "#201F38"), .init(day: "#EFEDF7", night: "#24233B"))
         case .icloud:    // Apple's light grey sidebar and white mail; at night Apple's dark greys
             return (.init(day: "#F2F2F7", night: "#1C1C1E"), .init(day: "#FFFFFF", night: "#232325"), .init(day: "#FFFFFF", night: "#1E1E1E"))
-        case .gmail:     // Gmail's pale blue-grey page with white panels; at night its dark grey
-            return (.init(day: "#F6F8FC", night: "#1B1C1E"), .init(day: "#FFFFFF", night: "#28292C"), .init(day: "#FFFFFF", night: "#28292C"))
+        case .gmail:     // "Google": Google's light blue beside white; at night Google's dark grey
+            return (.init(day: "#E8F0FE", night: "#202124"), .init(day: "#FFFFFF", night: "#28292C"), .init(day: "#FFFFFF", night: "#28292C"))
+        case .appleMail: // Apple Mail: a grey side bar, white list and mail; at night Apple's dark greys
+            return (.init(day: "#E8E8ED", night: "#2A2A2D"), .init(day: "#FFFFFF", night: "#1E1E1E"), .init(day: "#FFFFFF", night: "#1E1E1E"))
+        case .gmailWeb:  // Gmail on the web: the pale blue-grey page, white rounded panels; at night its dark grey
+            return (.init(day: "#F6F8FC", night: "#1F1F1F"), .init(day: "#FFFFFF", night: "#2D2E30"), .init(day: "#FFFFFF", night: "#2D2E30"))
         }
     }
 
@@ -94,7 +108,7 @@ public enum LookRules {
         switch look {
         case .classic, .calm, .playful, .sunny, .sleepy: return .wash
         case .candy: return .outline
-        case .bleached, .icloud, .gmail: return .paper
+        case .bleached, .icloud, .gmail, .appleMail, .gmailWeb: return .paper
         }
     }
 
@@ -102,7 +116,7 @@ public enum LookRules {
     public enum LetterStyle: String, Sendable { case standard, rounded, serif }
     public static func letters(for look: AppLook) -> LetterStyle {
         switch look {
-        case .candy, .sleepy: return .rounded
+        case .candy, .sleepy, .gmailWeb: return .rounded
         case .bleached: return .serif
         default: return .standard
         }
@@ -114,13 +128,24 @@ public enum LookRules {
         case .gmail: return .init(day: "#EAF1FB", night: "#3C4043")
         case .icloud: return .init(day: "#E5E5EA", night: "#2C2C2E")
         case .bleached: return .init(day: "#EAE3D3", night: "#36322B")
+        case .appleMail: return .init(day: "#E3E3E8", night: "#3A3A3C")
+        case .gmailWeb: return .init(day: "#E9EEF6", night: "#303134")
+        default: return nil
+        }
+    }
+
+    /// The highlight of the chosen folder in the folder column (0.5.1): Apple Mail's grey bar, Gmail's blue pill; nil = the folder colour, faint.
+    public static func folderSelection(for look: AppLook) -> (fill: LookColor, corner: Double)? {
+        switch look {
+        case .appleMail: return (.init(day: "#D6D6DB", night: "#3A3A3D"), 6)
+        case .gmailWeb: return (.init(day: "#D3E3FD", night: "#004A77"), 14)
         default: return nil
         }
     }
 
     /// Corner of the search field (0.5): Gmail's is a pill.
     public static func searchCorner(for look: AppLook) -> Double {
-        switch look { case .gmail: 18; case .candy: 14; case .sleepy: 12; case .bleached: 2; default: 6 }
+        switch look { case .gmail: 18; case .gmailWeb: 24; case .appleMail: 6; case .candy: 14; case .sleepy: 12; case .bleached: 2; default: 6 }
     }
 
     /// The look of the window right now (0.5): with "Each account its own look" on, the look of the account being looked at
@@ -130,16 +155,16 @@ public enum LookRules {
         return settings.accountLooks[a.id] ?? defaultLook(for: a.kind, otherwise: settings.look)
     }
     public static func defaultLook(for kind: AccountKind, otherwise: AppLook) -> AppLook {
-        switch kind { case .icloud: .icloud; case .gmail: .gmail; case .other: otherwise }
+        switch kind { case .icloud: .appleMail; case .gmail: .gmailWeb; case .other: otherwise }   // 0.5.1: the two very close ones
     }
 
     /// Corner radius of a card.
     public static func corner(for look: AppLook) -> Double {
-        switch look { case .classic: 8; case .calm: 8; case .playful: 14; case .candy: 18; case .bleached: 3; case .sunny: 12; case .sleepy: 16; case .icloud: 10; case .gmail: 16 }
+        switch look { case .classic: 8; case .calm: 8; case .playful: 14; case .candy: 18; case .bleached: 3; case .sunny: 12; case .sleepy: 16; case .icloud: 10; case .gmail: 16; case .appleMail: 6; case .gmailWeb: 16 }
     }
     /// How strong the colour wash of a card is (0 to 1).
     public static func tintStrength(for look: AppLook) -> Double {
-        switch look { case .classic: 0.10; case .calm: 0.07; case .playful: 0.14; case .candy: 0; case .bleached: 0; case .sunny: 0.22; case .sleepy: 0.12; case .icloud: 0; case .gmail: 0 }
+        switch look { case .classic: 0.10; case .calm: 0.07; case .playful: 0.14; case .candy: 0; case .bleached: 0; case .sunny: 0.22; case .sleepy: 0.12; case .icloud: 0; case .gmail: 0; case .appleMail: 0; case .gmailWeb: 0 }
     }
 
     /// The hue of a "#RRGGBB" colour in degrees (0 to 360); nil if it is not a colour.

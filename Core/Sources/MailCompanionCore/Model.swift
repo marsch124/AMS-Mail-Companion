@@ -180,13 +180,15 @@ public struct FilingRule: Codable, Hashable, Sendable, Identifiable {
 public enum AppLook: String, Codable, Sendable, CaseIterable, Identifiable {
     case classic, calm, playful
     case candy, bleached, sunny, sleepy      // new in 0.4 (his words: candy, bleached-out happy, sunny, sweet sleepy)
-    case icloud, gmail                       // new in 0.5: in the manner of Apple's iCloud Mail and of Gmail
+    case icloud, gmail                       // new in 0.5: Apple's system colours (iCloud) and Google's colours (shown as "Google")
+    case appleMail, gmailWeb                 // new in 0.5.1: very much like Apple Mail and like Gmail on the web
     public var id: String { rawValue }
     public var title: String {
         switch self {
         case .classic: "Classic"; case .calm: "Calm"; case .playful: "Playful"
         case .candy: "Candy"; case .bleached: "Bleached"; case .sunny: "Sunny"; case .sleepy: "Sleepy"
-        case .icloud: "iCloud"; case .gmail: "Gmail"
+        case .icloud: "iCloud"; case .gmail: "Google"
+        case .appleMail: "Apple Mail"; case .gmailWeb: "Gmail"
         }
     }
 }

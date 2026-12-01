@@ -25,7 +25,7 @@ final class LookRulesTests: XCTestCase {
         }
     }
     func testNewLooksAreReadableAsText() {   // 3:1 against white by day, against #1E1E1E by night
-        for look in [AppLook.candy, .bleached, .sunny, .sleepy, .icloud, .gmail] {
+        for look in [AppLook.candy, .bleached, .sunny, .sleepy, .icloud, .gmail, .appleMail, .gmailWeb] {
             for c in LookRules.palette(for: look).all {
                 XCTAssertGreaterThanOrEqual(contrast(c.day, "#FFFFFF"), 3.0, "\(look) day \(c.day)")
                 XCTAssertGreaterThanOrEqual(contrast(c.night, "#1E1E1E"), 3.0, "\(look) night \(c.night)")
@@ -94,8 +94,8 @@ final class LookRulesTests: XCTestCase {
         let icloud = MailAccount.icloud(address: "me@example.com"), gmail = MailAccount.gmail(address: "me@example.org")
         XCTAssertEqual(LookRules.look(account: gmail, settings: s), .sunny)            // off: the one look
         s.lookPerAccount = true
-        XCTAssertEqual(LookRules.look(account: icloud, settings: s), .icloud)
-        XCTAssertEqual(LookRules.look(account: gmail, settings: s), .gmail)
+        XCTAssertEqual(LookRules.look(account: icloud, settings: s), .appleMail)
+        XCTAssertEqual(LookRules.look(account: gmail, settings: s), .gmailWeb)
         s.accountLooks[gmail.id] = .candy
         XCTAssertEqual(LookRules.look(account: gmail, settings: s), .candy)
         XCTAssertEqual(LookRules.look(account: nil, settings: s), .sunny)
