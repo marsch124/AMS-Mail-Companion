@@ -38,11 +38,8 @@ struct AnswersPane: View {
                 Button { isNew = true; editing = StandardAnswer(title: "", text: "") } label: { Label("Add answer", systemImage: "plus") }
                     .buttonStyle(.bordered).tint(Theme.keys).accessibilityIdentifier("answers-add")
                 Spacer()
-                Button("Cancel") { draft = model.settings.standardAnswers }
-                    .keyboardShortcut(.cancelAction).disabled(!changed).accessibilityIdentifier("answers-cancel")
-                Button("Save") { model.settings.standardAnswers = draft }
-                    .buttonStyle(.borderedProminent).tint(Theme.keys).keyboardShortcut(.defaultAction)
-                    .disabled(!changed).accessibilityIdentifier("answers-save")
+                SettingsButtons(changed: changed, tint: Theme.keys, cancel: { draft = model.settings.standardAnswers },
+                                save: { model.settings.standardAnswers = draft }, idPrefix: "answers").fixedSize()
             }
         }
         .padding(12)

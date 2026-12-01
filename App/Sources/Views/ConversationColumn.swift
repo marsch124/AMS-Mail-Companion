@@ -29,6 +29,7 @@ struct ConversationColumn: View {
     }
 
     var body: some View {
+        let _ = model.bodyStamp          // redraw when a text of this conversation arrives
         Group {
             if let c = model.selectedConversation {
                 VStack(spacing: 0) {

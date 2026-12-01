@@ -41,13 +41,13 @@ import MailCompanionCore
         defer { workers.remove(account) }
         while let m = next(for: account) {
             if model.bodies[m.id] != nil { continue }
-            if let b = try? model.store.body(for: m.id) { model.bodies[m.id] = b; continue }
+            if let b = try? model.store.body(for: m.id) { model.bodies[m.id] = b; stamp(m, model); continue }
             if let when = failed[m.id], Date().timeIntervalSince(when) < 30 { continue }
             guard let t = model.transport(for: m.accountID) else { continue }
             busy.insert(m.id)
             do {
                 let b = try await t.body(of: m)
-                try? model.store.save(body: b, for: m.id); model.bodies[m.id] = b; failed[m.id] = nil
+                try? model.store.save(body: b, for: m.id); model.bodies[m.id] = b; failed[m.id] = nil; stamp(m, model)
             } catch {
                 failed[m.id] = Date()
                 if model.selectedConversation?.messages.contains(where: { $0.id == m.id }) == true {
@@ -56,5 +56,10 @@ import MailCompanionCore
             }
             busy.remove(m.id)
         }
+    }
+
+    /// Only a text of the conversation on screen redraws it.
+    private func stamp(_ m: MailMessage, _ model: AppModel) {
+        if model.selectedConversation?.messages.contains(where: { $0.id == m.id }) == true { model.bodyStamp &+= 1 }
     }
 }

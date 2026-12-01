@@ -24,11 +24,13 @@ final class FakeServer: MailTransport, MailUIDListing, @unchecked Sendable {
         return folderList
     }
     func summaries(in folder: MailFolder, afterUID: UInt32?, limit: Int) async throws -> [MailMessage] {
+        if afterUID == nil { wholeWindowFetches += 1 }
         let all = (mails[folder.path] ?? []).sorted { $0.uid < $1.uid }
         guard let after = afterUID else { return Array(all.suffix(limit)) }
         return all.filter { $0.uid > after }
     }
     func uids(in folder: MailFolder) async throws -> [UInt32] { (mails[folder.path] ?? []).map(\.uid) }
+    var wholeWindowFetches = 0
     func body(of message: MailMessage) async throws -> MailBody { MailBody(text: "") }
     func move(_ messages: [MailMessage], to folder: MailFolder) async throws {}
     func setRead(_ read: Bool, _ messages: [MailMessage]) async throws {}
@@ -194,3 +196,42 @@ final class ValidityServer: MailTransport, MailUIDListing, @unchecked Sendable {
     func saveDraft(_ mail: OutgoingMail, from account: MailAccount) async throws { moved += 1 }
     func attachmentData(_ attachment: MailAttachment, of message: MailMessage) async throws -> Data { Data() }
 }
+
+/// The same fake server, able to hand over only the flags (like IMAPTransport since 0.4).
+final class FlagServer: MailFlagListing, MailUIDListing, @unchecked Sendable {
+    let inner: FakeServer
+    init(_ inner: FakeServer) { self.inner = inner }
+    func flags(in folder: MailFolder, newest: Int) async throws -> [UInt32: MailFlags] {
+        var out: [UInt32: MailFlags] = [:]
+        for m in (inner.mails[folder.path] ?? []).sorted(by: { $0.uid < $1.uid }).suffix(newest) { out[m.uid] = MailFlags(isRead: m.isRead, isStarred: m.isStarred, isAnswered: m.isAnswered) }
+        return out
+    }
+    func uids(in folder: MailFolder) async throws -> [UInt32] { try await inner.uids(in: folder) }
+    func folders() async throws -> [MailFolder] { try await inner.folders() }
+    func summaries(in folder: MailFolder, afterUID: UInt32?, limit: Int) async throws -> [MailMessage] { try await inner.summaries(in: folder, afterUID: afterUID, limit: limit) }
+    func body(of message: MailMessage) async throws -> MailBody { MailBody(text: "") }
+    func move(_ messages: [MailMessage], to folder: MailFolder) async throws {}
+    func setRead(_ read: Bool, _ messages: [MailMessage]) async throws {}
+    func setStarred(_ starred: Bool, _ messages: [MailMessage]) async throws {}
+    func send(_ mail: OutgoingMail, from account: MailAccount) async throws {}
+    func saveDraft(_ mail: OutgoingMail, from account: MailAccount) async throws {}
+    func attachmentData(_ attachment: MailAttachment, of message: MailMessage) async throws -> Data { Data() }
+}
+
+final class FlagSyncTests: XCTestCase {
+    func testAfterTheFirstLoadOnlyNewMailIsFetchedWholeAndFlagsStillUpdate() async throws {
+        let account = MailAccount.icloud(address: "me@example.com")
+        let fake = FakeServer(account: account); let server = FlagServer(fake); let store = MemoryStore()
+        fake.add("INBOX", uid: 1, id: "<a@example.com>"); fake.add("INBOX", uid: 2, id: "<b@example.com>")
+        try await Syncer.sync(account: account, transport: server, store: store)
+        XCTAssertEqual(fake.wholeWindowFetches, 1)                         // the first load fetches the window once
+        fake.mails["INBOX"]![0].isRead = true                              // read on the iPhone meanwhile
+        fake.add("INBOX", uid: 3, id: "<c@example.com>")
+        try await Syncer.sync(account: account, transport: server, store: store)
+        XCTAssertEqual(fake.wholeWindowFetches, 1)                         // no second whole window
+        let inbox = try store.messages(inFolder: account.id + "|INBOX")
+        XCTAssertEqual(inbox.count, 3)
+        XCTAssertEqual(inbox.first { $0.uid == 1 }?.isRead, true)
+    }
+}
+

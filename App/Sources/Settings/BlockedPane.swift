@@ -9,6 +9,7 @@ struct BlockedPane: View {
     @State private var wrong = false
     @State private var why = ""
     @State private var start: [String] = []          // the list as it was when the draft began
+    @State private var seeded = false
 
     private var changed: Bool { draft != model.settings.blockedSenders }
 
@@ -43,21 +44,17 @@ struct BlockedPane: View {
             if wrong { Text("That is not an address or a domain.").font(.caption).foregroundStyle(Theme.conversation) }
             HStack {
                 Spacer()
-                Button("Cancel") { draft = model.settings.blockedSenders; start = draft; field = ""; wrong = false; why = "" }
-                    .keyboardShortcut(.cancelAction).disabled(!changed).accessibilityIdentifier("blocked-cancel")
-                Button("Save") {
+                SettingsButtons(changed: changed, cancel: { draft = model.settings.blockedSenders; start = draft; field = ""; wrong = false; why = "" }, save: {
                     // Only what was added or removed here is applied, so a block made meanwhile with the key B is kept.
                     var now = model.settings.blockedSenders.filter { draft.contains($0) || !start.contains($0) }
                     for e in draft where !now.contains(e) { now.append(e) }
                     model.settings.blockedSenders = now; draft = now; start = now
                     Task { await model.applyBlocks() }
-                }
-                .buttonStyle(.borderedProminent).tint(Theme.list).keyboardShortcut(.defaultAction)
-                .disabled(!changed).accessibilityIdentifier("blocked-save")
+                }, idPrefix: "blocked").fixedSize()
             }
         }
         .padding(12)
-        .onAppear { draft = model.settings.blockedSenders; start = draft }
+        .onAppear { if !seeded { draft = model.settings.blockedSenders; start = draft; seeded = true } }   // a visit to another tab keeps unsaved changes
         .onChange(of: model.settings.blockedSenders) { old, new in if draft == old { draft = new; start = new } }
         .accessibilityElement(children: .contain).accessibilityIdentifier("settings-blocked")
     }

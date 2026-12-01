@@ -28,7 +28,10 @@ final class AppModel {
     var selectedFolderID: String?
     var conversations: [Conversation] = []            // of the selected folder (or the search), newest first
     var selectedConversationID: String?
-    var bodies: [String: MailBody] = [:]              // message id → text, filled as conversations open
+    /// Message id → text, filled as conversations open. Not watched by the screens (a text fetched ahead must not redraw
+    /// the conversation on screen): `bodyStamp` changes when a text of the OPEN conversation arrives.
+    @ObservationIgnored var bodies: [String: MailBody] = [:]
+    var bodyStamp = 0
     var sheet: Sheet?
     var drafts: [OutgoingMail] = []                   // open Write windows (compose lane)
     var searchText = "" { didSet { if searchText != oldValue { reload() } } }
@@ -39,6 +42,9 @@ final class AppModel {
     var picturesAllowed: Set<String> = []             // conversation ids whose remote pictures may load
     var status = ""                                   // "Up to date · checked 14:02", or what went wrong, in plain words
     var isSyncing = false
+    var checkFinished: Date?                          // when the last check for mail ended (the button shows "Checked")
+    var waitingCounts: [String: Int] = [:]            // Inbox folder id → mails not read yet
+    @ObservationIgnored var pendingSync: (ids: Set<String>?, list: Bool)?   // asked for while a check ran: runs right after
     var wantsSettings = false
     var goingThrough = false                          // "Go through": one conversation at a time (go-through lane)
     var blockUndo: (step: UUID, entry: String)?       // Undo of "Block sender" also takes the block away
@@ -79,7 +85,8 @@ final class AppModel {
     }
     var isSearching: Bool { !searchText.trimmingCharacters(in: .whitespaces).isEmpty || !searchFilters.isEmpty || personFilter != nil }
 
-    func reloadFolders() { folders = (try? store.folders()) ?? [] }
+    /// Only replaced when it really changed: every screen that shows folders redraws on a change (1,089 folders on his Mac).
+    func reloadFolders() { let f = (try? store.folders()) ?? []; if f != folders { folders = f } }
 
     /// Rebuilds the list from the device copy: the folder's conversations, or the search's.
     func reload() {
@@ -96,14 +103,17 @@ final class AppModel {
             // In a folder the row counts the whole conversation, wherever its mails are filed.
             list.append((try? store.conversation(threadID: m.threadID)) ?? Conversation(id: m.threadID, messages: [m]))
         }
-        conversations = list
+        if list != conversations { conversations = list }
+        var waiting: [String: Int] = [:]
+        for f in folders where f.role == .inbox { waiting[f.id] = ((try? store.messages(inFolder: f.id)) ?? []).filter { !$0.isRead }.count }
+        if waiting != waitingCounts { waitingCounts = waiting }
         if selectedConversationID == nil || !list.contains(where: { $0.id == selectedConversationID }) { selectedConversationID = list.first?.id }
         loadBodies()
         // The top of the list is fetched ahead, quietly.
         if !isDemo { BodyLoader.shared.want(list.prefix(15).flatMap(\.messages), first: false, model: self) }
     }
 
-    func select(folderID: String) { personFilter = nil; searchFilters = SearchQuery(); sentenceTyped = nil; sentenceLine = nil; sentenceBusy = false; searchText = ""; selectedFolderID = folderID; settings.noteUse(of: folderID); reload(); Task { await sync() } }
+    func select(folderID: String) { personFilter = nil; searchFilters = SearchQuery(); sentenceTyped = nil; sentenceLine = nil; sentenceBusy = false; searchText = ""; selectedFolderID = folderID; settings.noteUse(of: folderID); reload(); Task { await sync(folderIDs: [folderID]) } }
     func select(conversationID: String) {
         selectedConversationID = conversationID; loadBodies()
         // Marked as read once it has been on screen for a moment — walking past with the arrows leaves a mail waiting.
@@ -152,7 +162,7 @@ final class AppModel {
         case .back: if sheet != nil { sheet = nil } else if goingThrough { toggleGoThrough() } else if isSearching { searchText = ""; searchFilters = SearchQuery(); personFilter = nil; reload() }
         case .undo: undo()
         case .toggleFolders: settings.foldersHidden.toggle()
-        case .checkNow: firstLoadTries = 0; Task { await sync(listFolders: true) }
+        case .checkNow: firstLoadTries = 0; Task { await sync(listFolders: true) }   // a check already running: this one follows it
         case .loadPictures: if let id = selectedConversationID { picturesAllowed.insert(id) }
         case .everythingWithPerson: if let p = selectedConversation?.newest?.from { personFilter = p; reload() }
         case .settings: wantsSettings = true
@@ -271,16 +281,30 @@ final class AppModel {
 
     /// `listFolders: true` ("Check for mail now") reads the folder list from the server even when it was read a moment ago.
     func sync(folderIDs: [String]? = nil, listFolders force: Bool = false) async {
-        guard !isDemo, !isSyncing else { return }
-        isSyncing = true; defer { isSyncing = false }
+        guard !isDemo else { return }
+        if isSyncing {
+            // Before 0.4 a check asked for while another ran was dropped (pressing C then did nothing). Now it follows.
+            let ids = folderIDs.map(Set.init)
+            let before = pendingSync
+            pendingSync = (ids: before == nil ? ids : (before!.ids == nil || ids == nil ? nil : before!.ids!.union(ids!)), list: force || (before?.list ?? false))
+            return
+        }
+        isSyncing = true
+        defer {
+            isSyncing = false; checkFinished = Date()
+            if let next = pendingSync { pendingSync = nil; Task { await self.sync(folderIDs: next.ids.map(Array.init), listFolders: next.list) } }
+        }
         var problems: [String] = [], stillLoading: [String] = []
         for a in accounts {
             guard let t = transport(for: a.id) else { continue }
+            // Only the accounts the asked-for folders belong to (a click on a Gmail folder never checks iCloud).
+            let mine = folderIDs.map { ids in ids.filter { $0.hasPrefix(a.id + "|") } }
+            if let mine, mine.isEmpty { continue }
             let first = !folders.contains { $0.accountID == a.id }
             // The folder list is read at most every 10 minutes: with hundreds of folders it is the slow part of a check.
             let list = first || force || (folderIDs == nil && Date().timeIntervalSince(lastFolderCheck[a.id] ?? .distantPast) > 600)
             if first { status = "Loading \(a.name) for the first time…" }
-            let wanted = folderIDs ?? [folder(.inbox, account: a.id)?.id, selectedFolderID].compactMap { $0 }
+            let wanted = mine ?? [folder(.inbox, account: a.id)?.id, selectedFolderID].compactMap { $0 }.filter { $0.hasPrefix(a.id + "|") }
             do {
                 let listed = try await Syncer.sync(account: a, transport: t, store: store, folderIDs: wanted.isEmpty ? nil : wanted, listFolders: list)
                 if listed { lastFolderCheck[a.id] = Date() }

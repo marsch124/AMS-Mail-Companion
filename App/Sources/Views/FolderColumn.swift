@@ -56,14 +56,14 @@ struct FolderColumn: View {
                 if !model.status.isEmpty {
                     Text(model.status).font(.caption).foregroundStyle(.secondary).lineLimit(3).accessibilityIdentifier("sync-status")
                 }
-                ActionButton(action: .checkNow, tint: Theme.folders).controlSize(.small)
+                CheckNowButton().controlSize(.small)
             }.frame(maxWidth: .infinity, alignment: .leading).padding(8)
         }
     }
 
     private func head(_ s: String) -> some View { Text(s).font(.caption.bold()).foregroundStyle(Theme.folders) }
     private func dot(_ f: MailFolder) -> Color { model.account(f.accountID).map { Color(hex: $0.colourHex) } ?? .secondary }
-    private func waiting(_ f: MailFolder) -> Int { ((try? model.store.messages(inFolder: f.id)) ?? []).filter { !$0.isRead }.count }
+    private func waiting(_ f: MailFolder) -> Int { model.waitingCounts[f.id] ?? 0 }
 }
 
 private struct FolderRow: View {
@@ -105,5 +105,29 @@ private struct FolderRow: View {
         if first.accountID != folder.accountID { model.status = "A mail cannot move to another account's folder"; return false }
         model.move(all, to: folder)
         return true
+    }
+}
+
+/// "Check for mail now" that shows what it does (his note: "no indication in the button itself"): a turning wheel and
+/// "Checking…" while it runs, a tick and "Checked" for a moment when it is done.
+struct CheckNowButton: View {
+    @Environment(AppModel.self) private var model
+    @State private var justDone = false
+    var body: some View {
+        Button { model.perform(.checkNow) } label: {
+            HStack(spacing: 4) {
+                if model.isSyncing { ProgressView().controlSize(.mini); Text("Checking…") }
+                else if justDone { Image(systemName: "checkmark"); Text("Checked") }
+                else { Image(systemName: MailAction.checkNow.symbol); Text(MailAction.checkNow.title) }
+                KeyHint(action: .checkNow)
+            }
+        }
+        .buttonStyle(.bordered).tint(Theme.folders)
+        .accessibilityIdentifier("action-checkNow")
+        .onChange(of: model.checkFinished) { _, new in
+            guard new != nil else { return }
+            justDone = true
+            Task { try? await Task.sleep(for: .seconds(2.5)); justDone = false }
+        }
     }
 }

@@ -12,6 +12,7 @@ struct OriginalMailView: View {
 
     private var allowed: Bool { model.picturesAllowed.contains(conversationID) }
     private var html: String {
+        _ = model.bodyStamp
         let b = model.bodies[message.id]
         if let h = b?.html, !h.isEmpty { return h }
         let t = (b?.text ?? "").replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;")

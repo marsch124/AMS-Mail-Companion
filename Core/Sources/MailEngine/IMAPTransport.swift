@@ -5,7 +5,7 @@ import SwiftMail
 /// Talks to one mail account over IMAP (reading, moving, flags) and SMTP (sending).
 /// Connects when first needed, with TLS; logs in with the user name and the app password; reconnects once when the line dropped;
 /// runs one command at a time. The password is asked for at each connect and never kept in a log or in an error.
-public final class IMAPTransport: MailTransport, MailUIDListing, @unchecked Sendable {
+public final class IMAPTransport: MailTransport, MailUIDListing, MailFlagListing, @unchecked Sendable {
 
     /// Ways to deviate from the real servers — for tests against a local throwaway server only.
     public struct Options: Sendable {
@@ -25,18 +25,35 @@ public final class IMAPTransport: MailTransport, MailUIDListing, @unchecked Send
     let password: @Sendable () -> String?
     let options: Options
     let session: IMAPSession
+    /// A second connection only for reading mail texts and files (new in 0.4): a check for mail on the first
+    /// connection never makes the mail on screen wait, and reading never holds up a check.
+    let reader: IMAPSession
     /// Which mailbox is open on which connection, so reading several mails of one folder opens it only once.
     private let open = OpenMailbox()
+    private let readerOpen = OpenMailbox()
 
     public init(account: MailAccount, password: @escaping @Sendable () -> String?, options: Options = Options()) {
         self.account = account; self.password = password; self.options = options
         self.session = IMAPSession(account: account, password: password, options: options)
+        self.reader = IMAPSession(account: account, password: password, options: options)
     }
 
     private var service: String { account.name }
     private func run<T: Sendable>(idempotent: Bool = true, _ work: @escaping @Sendable (IMAPServer) async throws -> T) async throws -> T {
         do { return try await session.perform(idempotent: idempotent, work) }
         catch { open.clear(); throw MailProblem.from(error, service: service) }
+    }
+
+    /// Runs on the reading connection (mail texts, files).
+    private func read<T: Sendable>(_ work: @escaping @Sendable (IMAPServer) async throws -> T) async throws -> T {
+        do { return try await reader.perform(idempotent: true, work) }
+        catch { readerOpen.clear(); throw MailProblem.from(error, service: service) }
+    }
+    private func useForReading(_ path: String, on server: IMAPServer) async throws {
+        if readerOpen.isOpen(path, on: server) { return }
+        readerOpen.clear()
+        _ = try await server.selectMailbox(path)
+        readerOpen.set(path, on: server)
     }
 
     /// Opens the mailbox and says what is in it. Asked again within 3 seconds for the mailbox that is still open (one check asks
@@ -103,9 +120,21 @@ public final class IMAPTransport: MailTransport, MailUIDListing, @unchecked Send
         }
     }
 
-    public func body(of message: MailMessage) async throws -> MailBody {
+    /// Only the flags (read, starred, answered) of the newest mails — a few bytes each, instead of their whole details.
+    public func flags(in folder: MailFolder, newest: Int) async throws -> [UInt32: MailFlags] {
         try await run { server in
-            try await self.use(message.folderPath, on: server)
+            let selection = try await self.select(folder.path, on: server)
+            guard selection.messageCount > 0, let set = selection.latest(max(newest, 1)) else { return [:] }
+            let infos = try await server.fetchMessageInfosBulk(using: set, options: [.flags])
+            var out: [UInt32: MailFlags] = [:]
+            for i in infos { if let uid = i.uid?.value { out[uid] = MailFlags(isRead: i.flags.contains(.seen), isStarred: i.flags.contains(.flagged), isAnswered: i.flags.contains(.answered)) } }
+            return out
+        }
+    }
+
+    public func body(of message: MailMessage) async throws -> MailBody {
+        try await read { server in
+            try await self.useForReading(message.folderPath, on: server)
             let uid = UID(message.uid)
             let parts = try await server.fetchStructure(uid)
             var text: String?; var html: String?; var attachments: [MailAttachment] = []
@@ -129,8 +158,8 @@ public final class IMAPTransport: MailTransport, MailUIDListing, @unchecked Send
     }
 
     public func attachmentData(_ attachment: MailAttachment, of message: MailMessage) async throws -> Data {
-        try await run { server in
-            try await self.use(message.folderPath, on: server)
+        try await read { server in
+            try await self.useForReading(message.folderPath, on: server)
             let uid = UID(message.uid)
             let parts = try await server.fetchStructure(uid)
             guard var part = parts.first(where: { $0.section.description == attachment.id }) else { throw MailProblem.noFolder("attachment") }

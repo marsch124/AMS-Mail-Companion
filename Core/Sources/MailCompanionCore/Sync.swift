@@ -6,6 +6,17 @@ public protocol MailUIDListing: MailTransport {
     func uids(in folder: MailFolder) async throws -> [UInt32]
 }
 
+/// Read, starred, answered — what can change on a mail that is already on this Mac.
+public struct MailFlags: Hashable, Sendable {
+    public var isRead, isStarred, isAnswered: Bool
+    public init(isRead: Bool, isStarred: Bool, isAnswered: Bool) { self.isRead = isRead; self.isStarred = isStarred; self.isAnswered = isAnswered }
+}
+
+/// A transport that can hand over only the flags of the newest mails of a folder (new in 0.4). `IMAPTransport` fits.
+public protocol MailFlagListing: MailTransport {
+    func flags(in folder: MailFolder, newest: Int) async throws -> [UInt32: MailFlags]
+}
+
 /// Brings the device copy up to date with one account's server.
 public enum Syncer {
     /// How many of the newest mails get their flags (read, starred) looked at again on every sync.
@@ -53,16 +64,25 @@ public enum Syncer {
                 try store.setUIDValidity(now, forFolder: folder.id)
             }
             let top = try store.highestUID(inFolder: folder.id)
-            // The newest window: it carries the new mails (when fewer than a window are new) and the current flags.
-            let recent = try await transport.summaries(in: folder, afterUID: nil, limit: max(firstLoad, recentWindow))
-            var incoming = recent
-            if let top, let lowest = recent.map(\.uid).min(), lowest > top + 1, recent.count >= max(firstLoad, recentWindow) {
-                // More than a window of new mails since last time: fetch the whole gap as well.
-                incoming += try await transport.summaries(in: folder, afterUID: top, limit: firstLoad).filter { $0.uid > top }
+            var incoming: [MailMessage]
+            var flagsOnly: [UInt32: MailFlags] = [:]
+            if let top, let lister = transport as? MailFlagListing {
+                // Known folder (new in 0.4): the whole details only of mail that is new, and just the flags of the newest —
+                // before, every check fetched the whole details of the newest 200 mails again.
+                incoming = try await transport.summaries(in: folder, afterUID: top, limit: firstLoad).filter { $0.uid > top }
+                flagsOnly = try await lister.flags(in: folder, newest: recentWindow)
+            } else {
+                // The newest window: it carries the new mails (when fewer than a window are new) and the current flags.
+                let recent = try await transport.summaries(in: folder, afterUID: nil, limit: max(firstLoad, recentWindow))
+                incoming = recent
+                if let top, let lowest = recent.map(\.uid).min(), lowest > top + 1, recent.count >= max(firstLoad, recentWindow) {
+                    // More than a window of new mails since last time: fetch the whole gap as well.
+                    incoming += try await transport.summaries(in: folder, afterUID: top, limit: firstLoad).filter { $0.uid > top }
+                }
             }
             var byUID: [UInt32: MailMessage] = [:]
             for m in incoming { byUID[m.uid] = m }
-            let stored = Dictionary(uniqueKeysWithValues: try store.messages(inFolder: folder.id).map { ($0.uid, $0) })
+            let stored = Dictionary(try store.messages(inFolder: folder.id).map { ($0.uid, $0) }, uniquingKeysWith: { a, _ in a })
             let fresh = byUID.values.filter { stored[$0.uid] == nil && (top == nil || $0.uid > top!) }
             var toSave: [MailMessage] = []
             if !fresh.isEmpty {
@@ -78,6 +98,11 @@ public enum Syncer {
                         || (old.unsubscribe == nil && m.unsubscribe != nil) else { continue }
                 var u = old; u.isRead = m.isRead; u.isStarred = m.isStarred; u.isAnswered = m.isAnswered
                 if old.unsubscribe == nil { u.unsubscribe = m.unsubscribe; u.unsubscribeOneClick = m.unsubscribeOneClick }
+                toSave.append(u)
+            }
+            for (uid, f) in flagsOnly {
+                guard let old = stored[uid], byUID[uid] == nil, old.isRead != f.isRead || old.isStarred != f.isStarred || old.isAnswered != f.isAnswered else { continue }
+                var u = old; u.isRead = f.isRead; u.isStarred = f.isStarred; u.isAnswered = f.isAnswered
                 toSave.append(u)
             }
             if !toSave.isEmpty { try store.save(messages: toSave) }
