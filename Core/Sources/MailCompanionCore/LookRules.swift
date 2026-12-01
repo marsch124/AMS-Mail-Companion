@@ -35,18 +35,36 @@ public enum LookRules {
                                conversation: .init(day: "#F2552C", night: "#FF7A55"), search: .init(day: "#E8920A", night: "#FFBE3D"),
                                keys: .init(day: "#2FAE5A", night: "#4CD07A"),
                                personTwo: .init(day: "#9B5CF0", night: "#B98BFF"), personFive: .init(day: "#E0408A", night: "#FF74B0"))
-        case .candy, .bleached, .sunny, .sleepy:   // looks lane fills these in; until then the Classic colours
-            return palette(for: .classic)
+        case .candy:   // saturated sweet-shop colours: grape, sky blue, bubble-gum, lemon, mint-apple; bright but solid
+            return LookPalette(folders: .init(day: "#8F3FD6", night: "#C39BFF"), list: .init(day: "#2D80E6", night: "#7DB6FF"),
+                               conversation: .init(day: "#E83F5B", night: "#FF8497"), search: .init(day: "#B98A00", night: "#FFD23F"),
+                               keys: .init(day: "#2F9E4E", night: "#7FDC8B"),
+                               personTwo: .init(day: "#A845D8", night: "#D79BFF"), personFive: .init(day: "#E0388A", night: "#FF86C0"))
+        case .bleached:   // sun-bleached, washed-out pastels with a little grey, like a faded beach towel
+            return LookPalette(folders: .init(day: "#837AB8", night: "#B9B1E6"), list: .init(day: "#5A8CC0", night: "#9EC3EA"),
+                               conversation: .init(day: "#C9705F", night: "#EBA595"), search: .init(day: "#A8883E", night: "#DCC585"),
+                               keys: .init(day: "#5E9370", night: "#A5CDB1"),
+                               personTwo: .init(day: "#9275B5", night: "#C5ADE0"), personFive: .init(day: "#BC6A92", night: "#E3A7C4"))
+        case .sunny:   // warm sunshine: golden, orange-coral, warm sky blue, leafy green
+            return LookPalette(folders: .init(day: "#8A5BC4", night: "#BE9AF0"), list: .init(day: "#2F7FC8", night: "#6FB4F0"),
+                               conversation: .init(day: "#E0572A", night: "#FF9068"), search: .init(day: "#B8860B", night: "#FFD048"),
+                               keys: .init(day: "#4A8F2A", night: "#8CD060"),
+                               personTwo: .init(day: "#9A58BE", night: "#D09CF0"), personFive: .init(day: "#D2486A", night: "#FF8FA6"))
+        case .sleepy:   // sweet and drowsy: dusky lavender, twilight blue, muted rose, honey, sage
+            return LookPalette(folders: .init(day: "#7A6BB0", night: "#B3A6E0"), list: .init(day: "#5878B0", night: "#98B4E0"),
+                               conversation: .init(day: "#B0646E", night: "#DE9AA2"), search: .init(day: "#A98233", night: "#DDB866"),
+                               keys: .init(day: "#5F8A66", night: "#A0C8A6"),
+                               personTwo: .init(day: "#8A6BA8", night: "#BFA3D8"), personFive: .init(day: "#A8588A", night: "#D697BC"))
         }
     }
 
     /// Corner radius of a card.
     public static func corner(for look: AppLook) -> Double {
-        switch look { case .classic: 8; case .calm: 8; case .playful: 14; default: 8 }
+        switch look { case .classic: 8; case .calm: 8; case .playful: 14; case .candy: 14; case .bleached: 12; case .sunny: 10; case .sleepy: 12 }
     }
     /// How strong the colour wash of a card is (0 to 1).
     public static func tintStrength(for look: AppLook) -> Double {
-        switch look { case .classic: 0.10; case .calm: 0.07; case .playful: 0.14; default: 0.10 }
+        switch look { case .classic: 0.10; case .calm: 0.07; case .playful: 0.14; case .candy: 0.16; case .bleached: 0.08; case .sunny: 0.12; case .sleepy: 0.07 }
     }
 
     /// The hue of a "#RRGGBB" colour in degrees (0 to 360); nil if it is not a colour.
