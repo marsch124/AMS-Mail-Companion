@@ -19,7 +19,7 @@ enum GuideContent {
                 "Drag a divider between the columns to change a width; double-click it to go back to the start width.",
                 "The window opens at a size that fits your screen, and the Mac remembers the size you drag it to.",
                 "Press \(k(.toggleFolders)) to hide or show the folder column.",
-                "Press \(k(.checkNow)) to check for new mail now: the button says \"Checking…\" while it runs and \"Checked\" with a tick when it is done; it also checks by itself every 5 minutes.",
+                "Press \(k(.checkNow)) to check for new mail now: the button says \"Checking…\" while it runs and \"Checked just now\" when it went well; it also checks by itself every 5 minutes.",
                 "The down and up arrows (or \(k(.nextConversation)) and \(k(.previousConversation))) walk the mail list; each mail shows on the right at once.",
             ], spots: [(0.32, 0.045), (0.175, 0.5)]),
             GuidePart(slug: "conversations", title: "Conversations", symbol: "bubble.left.and.bubble.right", tint: Theme.conversation, lines: [
@@ -186,7 +186,6 @@ private struct SignsSection: View {
             sign(AnyView(Image(systemName: "hand.raised").foregroundStyle(Theme.conversation)), "Raised hand: Block sender, and the Blocked list of Settings.")
             sign(AnyView(Image(systemName: "folder.badge.plus").foregroundStyle(Theme.folders)), "Folder with a plus: a filing rule (Always file this sender, and the Filing list of Settings).")
             sign(AnyView((Text("Looking for:").bold().foregroundStyle(Theme.search)).font(.caption)), "\"Looking for:\" in amber under the search: what was picked out of your typed sentence.")
-            sign(AnyView(Image(systemName: "checkmark").foregroundStyle(Theme.folders)), "Tick with \"Checked\" on Check for mail: the check has just finished.")
             sign(AnyView(Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.list)), "Ring with a tick on a look tile: the look you chose.")
             sign(AnyView(Capsule().fill(Theme.list).frame(width: 30, height: 3)), "Thin blue bar in Go through: how far you are through the list.")
             sign(AnyView(Capsule().fill(Theme.conversation).frame(width: 30, height: 2)), "Thin red line on the Undo bar: the time left to take it back.")

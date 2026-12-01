@@ -21,6 +21,8 @@ public protocol MailFlagListing: MailTransport {
 public enum Syncer {
     /// How many of the newest mails get their flags (read, starred) looked at again on every sync.
     public static let recentWindow = 200
+    /// Numbers from here up are stand-ins on this Mac for mails just moved (the server's own come with the next check).
+    public static let standInBase: UInt32 = 0xFF00_0000
 
     /// Folder list; then for each wanted folder (nil = Inbox only): what is new above the highest known uid, the flags of the
     /// newest `recentWindow` mails, and — when the transport can list uids — mails that left the folder on the server.

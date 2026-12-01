@@ -273,16 +273,16 @@ public final class IMAPTransport: MailTransport, MailUIDListing, MailFlagListing
 final class OpenMailbox: @unchecked Sendable {
     private let lock = NSLock()
     private var path: String?
-    private var connection: ObjectIdentifier?
+    private var connection: IMAPServer?          // held, so a new connection can never be taken for the old one
     private var selection: Mailbox.Selection?
     private var selectedAt = Date.distantPast
-    func isOpen(_ p: String, on server: IMAPServer) -> Bool { lock.withLock { path == p && connection == ObjectIdentifier(server) } }
+    func isOpen(_ p: String, on server: IMAPServer) -> Bool { lock.withLock { path == p && connection === server } }
     func set(_ p: String, on server: IMAPServer, selection s: Mailbox.Selection? = nil) {
-        lock.withLock { path = p; connection = ObjectIdentifier(server); selection = s; selectedAt = s == nil ? .distantPast : Date() }
+        lock.withLock { path = p; connection = server; selection = s; selectedAt = s == nil ? .distantPast : Date() }
     }
     /// What the server said when this mailbox was opened, when that was at most `seconds` ago and it is still the open one.
     func recent(_ p: String, on server: IMAPServer, within seconds: TimeInterval) -> Mailbox.Selection? {
-        lock.withLock { path == p && connection == ObjectIdentifier(server) && Date().timeIntervalSince(selectedAt) <= seconds ? selection : nil }
+        lock.withLock { path == p && connection === server && Date().timeIntervalSince(selectedAt) <= seconds ? selection : nil }
     }
     /// The mailbox stays open, but what the server said about it is no longer trusted.
     func forgetAnswer() { lock.withLock { selection = nil; selectedAt = .distantPast } }

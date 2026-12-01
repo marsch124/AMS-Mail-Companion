@@ -12,7 +12,8 @@ struct FilingPane: View {
     @State private var picked: MailFolder?
     @State private var why = ""
 
-    private var changed: Bool { draft != model.settings.filingRules }
+    /// Half-typed words count too: Done (and Return / Escape) must never throw them away unasked.
+    private var changed: Bool { draft != model.settings.filingRules || !sender.isEmpty || !subject.isEmpty || !typed.isEmpty }
     private var own: [String] { model.accounts.flatMap { [$0.address, $0.username] } }
     private var hits: [FolderMatcher.Hit] {
         guard picked == nil, !typed.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }

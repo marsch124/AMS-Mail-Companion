@@ -233,5 +233,16 @@ final class FlagSyncTests: XCTestCase {
         XCTAssertEqual(inbox.count, 3)
         XCTAssertEqual(inbox.first { $0.uid == 1 }?.isRead, true)
     }
-}
 
+    func testAMovedMailsStandInNumberNeverHidesARealNewMail() async throws {
+        let account = MailAccount.icloud(address: "me@example.com")
+        let fake = FakeServer(account: account); let server = FlagServer(fake); let store = MemoryStore()
+        fake.add("INBOX", uid: 5, id: "<a@example.com>")
+        try await Syncer.sync(account: account, transport: server, store: store)
+        let inbox = try store.messages(inFolder: account.id + "|INBOX")
+        // Moved on this Mac into Archive (empty on this Mac): it gets a stand-in number, not 1.
+        try await DemoTransport(store: store, account: account).move(inbox, to: MailFolder(accountID: account.id, path: "Archive", role: .archive))
+        XCTAssertNil(try store.highestUID(inFolder: account.id + "|Archive"))
+        XCTAssertGreaterThan(try store.messages(inFolder: account.id + "|Archive")[0].uid, Syncer.standInBase)
+    }
+}

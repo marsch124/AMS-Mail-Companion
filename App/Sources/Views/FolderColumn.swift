@@ -117,7 +117,7 @@ struct CheckNowButton: View {
         Button { model.perform(.checkNow) } label: {
             HStack(spacing: 4) {
                 if model.isSyncing { ProgressView().controlSize(.mini); Text("Checking…") }
-                else if justDone { Image(systemName: "checkmark"); Text("Checked") }
+                else if justDone { Image(systemName: MailAction.checkNow.symbol); Text("Checked just now") }
                 else { Image(systemName: MailAction.checkNow.symbol); Text(MailAction.checkNow.title) }
                 KeyHint(action: .checkNow)
             }

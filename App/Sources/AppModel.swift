@@ -105,8 +105,8 @@ final class AppModel {
             list.append((try? store.conversation(threadID: m.threadID)) ?? Conversation(id: m.threadID, messages: [m]))
         }
         if list != conversations { conversations = list }
-        var waiting: [String: Int] = [:]
-        for f in folders where f.role == .inbox { waiting[f.id] = ((try? store.messages(inFolder: f.id)) ?? []).filter { !$0.isRead }.count }
+        var waiting: [String: Int] = waitingCounts
+        if !isSearching || waitingCounts.isEmpty { waiting = [:]; for f in folders where f.role == .inbox { waiting[f.id] = ((try? store.messages(inFolder: f.id)) ?? []).filter { !$0.isRead }.count } }
         if waiting != waitingCounts { waitingCounts = waiting }
         if selectedConversationID == nil || !list.contains(where: { $0.id == selectedConversationID }) { selectedConversationID = list.first?.id }
         loadBodies()
@@ -292,7 +292,7 @@ final class AppModel {
         }
         isSyncing = true
         defer {
-            isSyncing = false; checkFinished = Date()
+            isSyncing = false
             if let next = pendingSync { pendingSync = nil; Task { await self.sync(folderIDs: next.ids.map(Array.init), listFolders: next.list) } }
         }
         var problems: [String] = [], stillLoading: [String] = []
@@ -322,6 +322,7 @@ final class AppModel {
         let line = SyncWords.status(problems: problems, stillLoading: stillLoading, tries: firstLoadTries + 1, filed: filed,
                                     time: Date().formatted(date: .omitted, time: .shortened), checkKey: settings.key(for: .checkNow)?.label)
         status = line
+        if problems.isEmpty && stillLoading.isEmpty && folderIDs == nil { checkFinished = Date() }   // only a whole check that went well
         firstLoadRetry?.cancel(); firstLoadRetry = nil
         if stillLoading.isEmpty { firstLoadTries = 0 }
         else if firstLoadTries < SyncWords.firstLoadTries - 1 {

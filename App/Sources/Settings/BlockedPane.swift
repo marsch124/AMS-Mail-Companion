@@ -11,7 +11,8 @@ struct BlockedPane: View {
     @State private var start: [String] = []          // the list as it was when the draft began
     @State private var seeded = false
 
-    private var changed: Bool { draft != model.settings.blockedSenders }
+    /// Half-typed words count too: Done (and Return / Escape) must never throw them away unasked.
+    private var changed: Bool { draft != model.settings.blockedSenders || !field.trimmingCharacters(in: .whitespaces).isEmpty }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {

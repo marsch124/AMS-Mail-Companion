@@ -25,7 +25,7 @@ public final class MemoryStore: MailStoring, @unchecked Sendable {
     public func messages(fromAddress address: String) throws -> [MailMessage] {
         locked { all.values.filter { $0.from.address.caseInsensitiveCompare(address) == .orderedSame || $0.to.contains { $0.address.caseInsensitiveCompare(address) == .orderedSame } }.sorted { $0.date > $1.date } }
     }
-    public func highestUID(inFolder folderID: String) throws -> UInt32? { locked { all.values.filter { $0.folderID == folderID }.map(\.uid).max() } }
+    public func highestUID(inFolder folderID: String) throws -> UInt32? { locked { all.values.filter { $0.folderID == folderID && $0.uid < Syncer.standInBase }.map(\.uid).max() } }
     public func save(body: MailBody, for messageID: String) throws { locked { bodies[messageID] = body } }
     public func body(for messageID: String) throws -> MailBody? { locked { bodies[messageID] } }
     public func search(_ query: SearchQuery, limit: Int) throws -> [MailMessage] {

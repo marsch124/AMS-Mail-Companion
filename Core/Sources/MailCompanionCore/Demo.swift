@@ -63,7 +63,10 @@ public final class DemoTransport: MailTransport, @unchecked Sendable {
     public func summaries(in folder: MailFolder, afterUID: UInt32?, limit: Int) async throws -> [MailMessage] { [] }
     public func body(of message: MailMessage) async throws -> MailBody { try store.body(for: message.id) ?? MailBody(text: "") }
     public func move(_ messages: [MailMessage], to folder: MailFolder) async throws {
-        let top = (try store.highestUID(inFolder: folder.id)) ?? 0
+        // A moved mail gets a stand-in number from a range the servers never reach, so it can never take the place of a real
+        // new mail's number; the next check swaps it for the server's own (0.4 — before, it was "highest + 1").
+        let base = Syncer.standInBase
+        let top = (try store.messages(inFolder: folder.id)).map(\.uid).filter { $0 >= base }.max() ?? base
         for (i, m) in messages.enumerated() {
             var moved = m; moved.folderPath = folder.path; moved.uid = top + UInt32(i) + 1
             let body = try store.body(for: m.id)

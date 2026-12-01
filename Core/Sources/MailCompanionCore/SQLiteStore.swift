@@ -226,7 +226,7 @@ public final class SQLiteStore: MailStoring, @unchecked Sendable {
 
     public func highestUID(inFolder folderID: String) throws -> UInt32? {
         try db.read { db in
-            try Int64.fetchOne(db, sql: "SELECT MAX(uid) FROM messages WHERE folderID = ?", arguments: [folderID]).map { UInt32(truncatingIfNeeded: $0) }
+            try Int64.fetchOne(db, sql: "SELECT MAX(uid) FROM messages WHERE folderID = ? AND uid < ?", arguments: [folderID, Int64(Syncer.standInBase)]).map { UInt32(truncatingIfNeeded: $0) }
         }
     }
 

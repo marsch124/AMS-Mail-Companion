@@ -10,7 +10,8 @@ public enum FilingRules {
         guard let at = a.lastIndex(of: "@") else { return false }
         let words = (rule.subjectContains ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         if rule.sender.isEmpty {                       // "anyone": only with subject words that are not too thin
-            return subjectRefusal(words) == nil && mail.subject.range(of: words, options: opts) != nil
+            // Whole words only ("app" never catches "happy" or "Apple"): the words in this order, each a whole word of the subject.
+            return subjectRefusal(words) == nil && wholeWords(words, in: mail.subject)
         }
         guard rule.sender == a || rule.sender == String(a[at...]) else { return false }
         return words.isEmpty || mail.subject.range(of: words, options: opts) != nil
@@ -34,7 +35,17 @@ public enum FilingRules {
         let tokens = words.lowercased().split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init)
         let meaningful = tokens.filter { !fillerWords.contains($0) }
         let letters = meaningful.reduce(0) { $0 + $1.filter(\.isLetter).count }
-        return meaningful.isEmpty || letters < 3 ? "Type a few more words of the subject — this would catch too much mail." : nil
+        return meaningful.isEmpty || letters < 4 ? "Type a few more words of the subject — this would catch too much mail." : nil
+    }
+
+    /// True when the words appear one after the other as whole words of the subject (capitals and accents do not matter).
+    static func wholeWords(_ words: String, in subject: String) -> Bool {
+        func tokens(_ s: String) -> [String] {
+            s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).split(whereSeparator: { !$0.isLetter && !$0.isNumber }).map(String.init)
+        }
+        let w = tokens(words), s = tokens(subject)
+        guard !w.isEmpty, s.count >= w.count else { return false }
+        return (0...(s.count - w.count)).contains { i in Array(s[i..<(i + w.count)]) == w }
     }
 
     /// A mail's subject without "Re:" / "Fwd:" in front, to start from when making a subject rule.

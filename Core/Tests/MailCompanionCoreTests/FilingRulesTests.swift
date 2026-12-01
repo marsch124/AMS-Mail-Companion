@@ -102,4 +102,13 @@ final class FilingRulesTests: XCTestCase {
         let f = MailFolder(accountID: "a", path: "03 Home/02 IT/SW")
         XCTAssertEqual(FolderMatcher.fullPathLabel(f, accountName: "iCloud"), "iCloud · 03 Home · 02 IT · SW")
     }
+
+    func testSubjectOnlyRulesMatchWholeWordsAndNeedFourLetters() {
+        XCTAssertTrue(FilingRules.wholeWords("tax return", in: "Re: Your TAX return 2026"))
+        XCTAssertFalse(FilingRules.wholeWords("app", in: "Happy news from Apple"))
+        XCTAssertFalse(FilingRules.wholeWords("tax", in: "Taxi booked"))
+        XCTAssertFalse(FilingRules.wholeWords("return tax", in: "tax return"))
+        XCTAssertNotNil(FilingRules.subjectRefusal("app"))
+        XCTAssertNil(FilingRules.subjectRefusal("berth"))
+    }
 }
