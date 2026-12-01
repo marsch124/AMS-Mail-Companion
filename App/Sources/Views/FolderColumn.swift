@@ -25,7 +25,12 @@ struct FolderColumn: View {
             List {
                 Section {
                     ForEach(inboxes, id: \.1.id) { a, f in
-                        FolderRow(folder: f, title: a.name, dot: Color(hex: a.colourHex), waiting: waiting(f))
+                        FolderRow(folder: f, title: a.name, dot: Color(hex: a.colourHex), waiting: waiting(f), inboxAction: inboxAction(f))
+                    }
+                    if inboxes.count >= 2 {
+                        HStack(spacing: 4) {
+                            Text("Switch account:"); KeyHint(action: .switchAccount)
+                        }.font(.caption).foregroundStyle(.secondary).accessibilityIdentifier("switch-account-caption")
                     }
                 } header: { head("Inboxes") }
                 if !favourites.isEmpty {
@@ -61,6 +66,9 @@ struct FolderColumn: View {
         }
     }
 
+    private func inboxAction(_ f: MailFolder) -> MailAction? {
+        switch inboxes.firstIndex(where: { $0.1.id == f.id }) { case 0: .firstInbox; case 1: .secondInbox; default: nil }
+    }
     private func head(_ s: String) -> some View { Text(s).font(.caption.bold()).foregroundStyle(Theme.folders) }
     private func dot(_ f: MailFolder) -> Color { model.account(f.accountID).map { Color(hex: $0.colourHex) } ?? .secondary }
     private func waiting(_ f: MailFolder) -> Int { model.waitingCounts[f.id] ?? 0 }
@@ -72,6 +80,7 @@ private struct FolderRow: View {
     let title: String
     let dot: Color
     let waiting: Int
+    var inboxAction: MailAction? = nil
     @State private var targeted = false
 
     var body: some View {
@@ -83,6 +92,7 @@ private struct FolderRow: View {
                 Text(title).fontWeight(selected ? .semibold : .regular).lineLimit(1)
                 Spacer(minLength: 2)
                 if waiting > 0 { Text("\(waiting) waiting").font(.caption).foregroundStyle(.secondary) }
+                if let inboxAction { KeyHint(action: inboxAction) }
             }
             .padding(.vertical, 1).padding(.horizontal, 4)
             .background(RoundedRectangle(cornerRadius: 5).fill(targeted ? Theme.folders.opacity(0.35) : selected ? Theme.folders.opacity(0.18) : .clear))

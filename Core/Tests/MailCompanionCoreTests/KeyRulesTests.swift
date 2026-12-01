@@ -108,4 +108,12 @@ final class ArrowKeyTests: XCTestCase {
         XCTAssertNil(KeyRules.arrowAction(for: KeyStroke("down", shift: true)))
         XCTAssertNil(KeyRules.arrowAction(for: KeyStroke("j")))
     }
+
+    func testAccountSwitchKeys() {
+        XCTAssertEqual(MailAction.defaultKeys[.switchAccount], KeyStroke("i"))
+        XCTAssertEqual(MailAction.defaultKeys[.firstInbox], KeyStroke("1", command: true))
+        XCTAssertEqual(MailAction.defaultKeys[.secondInbox], KeyStroke("2", command: true))
+        XCTAssertTrue(KeyRules.clashes(in: AppSettings()).isEmpty)
+        for p in KeyPreset.allCases { var s = AppSettings(); KeyRules.apply(p, in: &s); XCTAssertEqual(s.keys[MailAction.switchAccount.rawValue], nil) }
+    }
 }
