@@ -105,21 +105,11 @@ struct ListColumn: View {
                         ConversationRow(conversation: c, words: words).tag(c.id)
                             .accessibilityIdentifier("conversation-row-\(n)")
                             .draggable(MailDrag(ids: dragIDs(c)))
-                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                Button { model.act(.putAway, on: c) } label: { Label("Archive", systemImage: MailAction.putAway.symbol) }
-                                    .tint(Theme.folders).disabled(model.settings.safeMode)
-                                Button { model.act(.trash, on: c) } label: { Label("Trash", systemImage: MailAction.trash.symbol) }
-                                    .tint(.red).disabled(model.settings.safeMode)
-                            }
-                            .swipeActions(edge: .leading, allowsFullSwipe: true) {
-                                Button { model.setRead(c.hasUnread, conversations: [c]) } label: {
-                                    Label(c.hasUnread ? "Read" : "Not read", systemImage: c.hasUnread ? "envelope.open" : "envelope.badge")
-                                }.tint(Theme.list).disabled(model.settings.safeMode)
-                            }
+                            .mailSwipes(c)
                             .contextMenu { rowMenu(c) }
                     }
                 }
-                .listStyle(.inset).accessibilityIdentifier("conversation-list")
+                .listStyle(.inset).accessibilityIdentifier("conversation-list").trashQuestion()
             }
             Divider()
             HStack {

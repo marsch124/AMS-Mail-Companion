@@ -11,9 +11,9 @@ ASC="${ASC_PY:-/Users/martinschabbauer/Documents/01 Leisure/30 App Development/A
 ISSUER=$(python3 -c "import importlib.util,sys; s=importlib.util.spec_from_file_location('asc','$ASC'); m=importlib.util.module_from_spec(s); sys.argv=['x']; s.loader.exec_module(m); print(m.issuer())")
 OUT="${TMPDIR:-/tmp}/AMSMailCompanion-release"; mkdir -p "$OUT"
 xcodegen generate >/dev/null
-one() {   # one <name> <destination>
+one() {   # one <name> <destination> [scheme]
   echo "== archive $1 build $BUILD"
-  xcodebuild archive -project AMSMailCompanion.xcodeproj -scheme AMSMailCompanion -destination "$2" \
+  xcodebuild archive -project AMSMailCompanion.xcodeproj -scheme "${3:-AMSMailCompanion}" -destination "$2" \
     -archivePath "$OUT/$1.xcarchive" -derivedDataPath "$OUT/dd-$1" CURRENT_PROJECT_VERSION="$BUILD" \
     -allowProvisioningUpdates -authenticationKeyPath "$KEY" -authenticationKeyID 63M2792NNV -authenticationKeyIssuerID "$ISSUER" \
     2>&1 | grep -E "error:|warning: .*provision|ARCHIVE (SUCCEEDED|FAILED)" | sort -u
@@ -25,3 +25,4 @@ one() {   # one <name> <destination>
 }
 
 if [ "$WHICH" != "ios" ]; then one mac "generic/platform=macOS"; fi
+if [ "$WHICH" != "mac" ]; then one ios "generic/platform=iOS" AMSMailCompanionMobile; fi

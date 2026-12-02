@@ -20,7 +20,7 @@ final class CalendarAdder {
 
     var calendars: [Choice] {
         store.calendars(for: .event).filter(\.allowsContentModifications)
-            .map { Choice(id: $0.calendarIdentifier, title: $0.title, color: Color(nsColor: $0.color), account: $0.source.title) }
+            .map { Choice(id: $0.calendarIdentifier, title: $0.title, color: Color(cgColor: $0.cgColor), account: $0.source.title) }
             .sorted { ($0.account, $0.title) < ($1.account, $1.title) }
     }
 
@@ -76,8 +76,10 @@ struct AddToCalendarView: View {
                     .accessibilityIdentifier("calendar-save")
             }
         }
-        .padding(12).frame(width: 460)
+        .padding(12).frame(maxWidth: 460)
+        #if os(macOS)
         .onExitCommand { model.sheet = nil }
+        #endif
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("add-to-calendar-sheet")
         .task { await start() }
@@ -109,7 +111,11 @@ struct AddToCalendarView: View {
             TextField("Notes", text: $draft.notes, axis: .vertical).lineLimit(2...4).accessibilityIdentifier("calendar-notes")
             Toggle(isOn: $paragonTask) {
                 Text("Also a PARAGON task to prepare").foregroundStyle(Theme.keys)
-            }.toggleStyle(.checkbox).accessibilityIdentifier("calendar-paragon")
+            }
+            #if os(macOS)
+            .toggleStyle(.checkbox)
+            #endif
+            .accessibilityIdentifier("calendar-paragon")
             if paragonTask {
                 Picker("Task due", selection: $dayBefore) {
                     Text("The day before").tag(true); Text("On the day").tag(false)

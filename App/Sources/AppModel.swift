@@ -72,6 +72,8 @@ final class AppModel {
     var chosenIDs: Set<String> = []
     /// The other moves of one Archive of several chosen mails (one per account and folder): Undo takes them back too.
     var undoAlso: [UndoableStep] = []
+    // New in 0.10
+    var trashAsk: Conversation?                       // a long swipe to the left asks before the Trash
 
     init(demo: Bool) {
         isDemo = demo
@@ -254,7 +256,11 @@ final class AppModel {
         perform(action)
     }
 
+    #if os(macOS)
     var openURL: (URL) -> Void = { NSWorkspace.shared.open($0) }
+    #else
+    var openURL: (URL) -> Void = { UIApplication.shared.open($0) }
+    #endif
 
     private func step(_ by: Int) {
         guard let i = conversations.firstIndex(where: { $0.id == selectedConversationID }) else { selectedConversationID = conversations.first?.id; return }

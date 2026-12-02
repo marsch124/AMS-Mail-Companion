@@ -1,0 +1,12 @@
+AMS Mail Companion 0.10 (19) - iPhone and iPad.
+
+New: the app now runs on iPhone and iPad. Not tried on your real mail yet. Please try:
+1. Open the app. Does it open on the list (All Inboxes with two accounts)? Open Settings: does each account say "Signed in"? If one says "Needs sign-in", type its app password once.
+2. Open a mail. Does it show, with Reply, Archive, Move, Calendar and PARAGON at the bottom?
+3. Swipe a mail from left to right. A short swipe: Move and Archive. A long swipe: Archive. Does the bar say "Archived - Undo"?
+4. Swipe a mail from right to left. A short swipe: Read/Unread and Trash. A long swipe: does it ask "Move this mail to the Trash?" Does Undo bring it back?
+5. Pull the list down. Does it check for mail?
+6. Press Move and type a few letters. Does the folder appear, and does the mail move?
+7. Search for a word in the field above the list. Does it find mail in all folders?
+8. Press PARAGON on a mail. Does a task arrive in PARAGON's Inbox with a link back?
+9. On an iPad: do you see three columns, folders, list and mail?

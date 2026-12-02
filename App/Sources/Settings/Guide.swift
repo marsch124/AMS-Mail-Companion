@@ -26,9 +26,10 @@ enum GuideContent {
                 "Press \(k(.switchAccount)) to switch to the other account's Inbox, \(k(.firstInbox)) for the first account's and \(k(.secondInbox)) for the second's; the boxes sit beside the Inboxes.",
             ], spots: [(0.32, 0.045), (0.175, 0.5)]),
             GuidePart(slug: "list-swipe", title: "The mail list", symbol: "hand.draw", tint: Theme.list, lines: [
-                "Swipe a mail to the left with two fingers: Archive and Move to Trash; a full swipe archives it at once.",
-                "Swipe a mail to the right: Mark read, or Mark not read when it is read already.",
-                "A right-click on a row gives the same three.",
+                "Swipe a mail from left to right: a short swipe uncovers Move and Archive, and a long swipe archives it.",
+                "Swipe a mail from right to left: a short swipe uncovers Read or Unread and Trash, and a long swipe moves it to the Trash.",
+                "The Trash always asks first: \"Move this mail to the Trash?\"; Undo brings it back.",
+                "A right-click on a row gives the same choices.",
                 "The small menu \"Sort by\" above the list has Newest first, Oldest first, Sender A\u{2013}Z, Subject A\u{2013}Z and Not read first; it is remembered.",
             ]),
             GuidePart(slug: "list-chosen", title: "Several mails", symbol: "checklist", tint: Theme.list, lines: [
@@ -143,11 +144,19 @@ enum GuideContent {
                 "Switch on \"Each account its own look\" and the window takes the Apple Mail look on iCloud mail and the Gmail look on Gmail mail; a menu per account changes that.",
                 "Look, Safety, Filing, Blocked and Answers change only when you press Save; Done shows while nothing changed, and Esc is Cancel.",
             ]),
+            GuidePart(slug: "iphone", title: "On iPhone and iPad", symbol: "iphone", tint: Theme.list, lines: [
+                "The iPad shows three columns like the Mac; the iPhone shows one at a time: folders, list, mail.",
+                "Pull the list down to check for mail; the app also checks every 5 minutes while it is open.",
+                "The four swipes work as on the Mac.",
+                "At the bottom of a mail: Reply, Archive, Move, Calendar and PARAGON.",
+                "Filing rules, blocking, statistics, sentence search, keys and looks stay on the Mac.",
+                "Settings and passwords come over through iCloud; if \"Needs sign-in\" shows in Settings, type the app password once.",
+            ]),
             GuidePart(slug: "safety", title: "Safety", symbol: "lock.shield", tint: Theme.conversation, lines: [
                 "Nothing is ever deleted for real; Trash only.",
                 "Safe mode in Settings makes the app read only; press Save there to switch it.",
                 "Pictures stay blocked until you allow them.",
-                "Passwords stay in the Keychain of this Mac.",
+                "Passwords stay in your iCloud Keychain.",
             ]),
         ]
     }
@@ -195,23 +204,34 @@ private struct LinesView: View {
 
 /// The picture of a part, found by name in the bundle. Missing → nothing. A click shows it bigger.
 struct GuidePicture: View {
+    #if os(macOS)
+    static func picture(_ i: NSImage) -> Image { Image(nsImage: i) }
+    #else
+    static func picture(_ i: UIImage) -> Image { Image(uiImage: i) }
+    #endif
     let slug: String
     var spots: [(Double, Double)] = []
     @Environment(\.colorScheme) private var scheme
     @State private var big = false
+    #if os(macOS)
     private var image: NSImage? {
         NSImage(named: "guide-\(slug)-\(scheme == .dark ? "night" : "day")") ?? NSImage(named: "guide-\(slug)")
     }
+    #else
+    private var image: UIImage? {
+        UIImage(named: "guide-\(slug)-\(scheme == .dark ? "night" : "day")") ?? UIImage(named: "guide-\(slug)")
+    }
+    #endif
     var body: some View {
         if let image {
             Button { big = true } label: {
-                Image(nsImage: image).resizable().scaledToFit().overlay { GuideSpots(spots: spots, size: 15) }.frame(maxHeight: 170)
+                Self.picture(image).resizable().scaledToFit().overlay { GuideSpots(spots: spots, size: 15) }.frame(maxHeight: 170)
                     .clipShape(RoundedRectangle(cornerRadius: 6)).overlay(RoundedRectangle(cornerRadius: 6).stroke(.secondary.opacity(0.3)))
             }
             .buttonStyle(.plain).help("Click to see it bigger").accessibilityIdentifier("guide-picture-\(slug)")
             .sheet(isPresented: $big) {
                 VStack(spacing: 8) {
-                    Image(nsImage: image).resizable().scaledToFit().overlay { GuideSpots(spots: spots, size: 24) }
+                    Self.picture(image).resizable().scaledToFit().overlay { GuideSpots(spots: spots, size: 24) }
                     HStack { Spacer(); Button("Done") { big = false }.buttonStyle(.borderedProminent).tint(Theme.list).keyboardShortcut(.cancelAction).accessibilityIdentifier("guide-picture-done") }
                 }
                 .padding(12).frame(minWidth: 640, minHeight: 420)
@@ -252,7 +272,7 @@ private struct SignsSection: View {
             sign(AnyView(Capsule().fill(Theme.list).frame(width: 30, height: 3)), "Thin blue bar in Go through: how far you are through the list.")
             sign(AnyView(Capsule().fill(Theme.conversation).frame(width: 30, height: 2)), "Thin red line on the Undo bar: the time left to take it back.")
             sign(AnyView(Image(systemName: "lock.shield.fill").foregroundStyle(Theme.keys)), "Lock with a shield in Safety: always true, whatever you set.")
-            sign(AnyView(HStack(spacing: 2) { Rectangle().fill(Theme.folders).frame(width: 14, height: 10); Rectangle().fill(Theme.list).frame(width: 14, height: 10); Rectangle().fill(.red).frame(width: 14, height: 10) }), "On a swipe: violet = Archive, blue = Mark read or not read, red = Move to Trash.")
+            sign(AnyView(HStack(spacing: 2) { Rectangle().fill(Theme.folders).frame(width: 14, height: 10); Rectangle().fill(Theme.list).frame(width: 14, height: 10); Rectangle().fill(.red).frame(width: 14, height: 10) }), "On a swipe: violet = Archive, lighter violet = Move, blue = Read or Unread, red = Trash (it asks \"Move this mail to the Trash?\" first).")
             sign(AnyView(Text("example.so \u{2197}").font(.caption).foregroundStyle(Theme.list)), "\"example.so \u{2197}\": a link to a web page; click it to open.")
             sign(AnyView(Text("3 chosen").font(.caption.weight(.semibold)).foregroundStyle(Theme.list)), "\"3 chosen\" on the right: that many mails are picked; the buttons act on all of them.")
             sign(AnyView(Text("1").font(.system(size: 9, weight: .bold)).foregroundStyle(.white).frame(width: 15, height: 15).background(Circle().fill(Color.black.opacity(0.78)))), "Numbered black circle on a guide picture: the line with the same number under the picture.")

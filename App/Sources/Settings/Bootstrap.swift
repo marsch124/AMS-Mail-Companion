@@ -4,7 +4,19 @@ import MailCompanionCore
 /// The start-up, and the switch between invented mail and the user's own.
 extension AppModel {
     /// Holds the 5-minute repeat so it runs once.
-    @MainActor private enum Loop { static var task: Task<Void, Never>?; static var iCloudTask: Task<Void, Never>? }
+    @MainActor private enum Loop { static var task: Task<Void, Never>?; static var iCloudTask: Task<Void, Never>?; static var cloud: SettingsCloud? }
+
+    /// True for pictures and tests (`--demo`): nothing travels to or from iCloud.
+    var isDemoOnly: Bool { CommandLine.arguments.contains("--demo") }
+
+    /// 0.10: settings that came from another device through iCloud. Accounts that arrive here leave the invented mail.
+    func takeSettingsFromCloud(_ s: AppSettings) {
+        let wasDemo = isDemo && !isDemoOnly
+        settings = s
+        if wasDemo, !s.accounts.isEmpty { becomeReal() }
+        else if !isDemo { accounts = s.accounts }
+        status = "Settings came over from your other device"
+    }
 
     /// Used at launch. `--demo` or no account → invented mail, nothing leaves the Mac. `--demo` also keeps to a scratch
     /// settings file, so pictures never show (or change) the user's real settings.
@@ -27,6 +39,7 @@ extension AppModel {
             model.useRealMailIfAvailable()
         }
         model.hookSettings(store)
+        if !demoFlag { Loop.cloud = SettingsCloud(model: model) }
         if let first = pending.last { model.status = first }
         pending = []
         if !demo { model.startRepeatingSync(firstNow: true) }
@@ -47,6 +60,7 @@ extension AppModel {
         settingsChanged = { [weak self] s in
             Theme.look = self?.effectiveLook ?? s.look
             store.settingsDidChange(s)
+            Loop.cloud?.localChange()
             if let self, !self.isDemo, self.accounts != s.accounts { self.accounts = s.accounts }
         }
     }

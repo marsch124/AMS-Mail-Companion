@@ -6,3 +6,5 @@ DerivedData/
 .swiftpm/
 *.xcarchive
 build-look/
+build-ios/
+build-ios-test/

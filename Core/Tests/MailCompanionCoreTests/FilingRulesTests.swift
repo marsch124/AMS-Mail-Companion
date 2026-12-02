@@ -155,3 +155,23 @@ final class FilingRulesTests: XCTestCase {
         XCTAssertEqual(p.first?.mails.count, 1)
     }
 }
+
+final class SettingsSyncTests: XCTestCase {
+    func testDeviceThingsStayAndWhoIsNewer() {
+        var mac = AppSettings(); mac.accounts = [Demo.icloud]
+        mac.listColumnWidth = 400; mac.menuBarOn = false
+        var phone = AppSettings(); phone.listColumnWidth = 300
+        let got = SettingsSync.applying(mac, onto: phone)
+        XCTAssertEqual(got.accounts.count, 1); XCTAssertEqual(got.listColumnWidth, 300); XCTAssertTrue(got.menuBarOn)
+        let t = Date()
+        XCTAssertEqual(SettingsSync.step(local: phone, localStamp: nil, remote: mac, remoteStamp: t), .takeRemote)          // new iPhone
+        XCTAssertEqual(SettingsSync.step(local: mac, localStamp: t, remote: nil, remoteStamp: nil), .sendLocal)             // first Mac
+        XCTAssertEqual(SettingsSync.step(local: phone, localStamp: nil, remote: nil, remoteStamp: nil), .nothing)           // empty never sent
+        XCTAssertEqual(SettingsSync.step(local: phone, localStamp: t.addingTimeInterval(9), remote: mac, remoteStamp: t), .takeRemote)  // no accounts here
+        var newer = mac; newer.filingRules = [FilingRule(sender: "a@b.example", folderID: "a|R")]
+        XCTAssertEqual(SettingsSync.step(local: newer, localStamp: t.addingTimeInterval(5), remote: mac, remoteStamp: t), .sendLocal)
+        XCTAssertEqual(SettingsSync.step(local: mac, localStamp: t, remote: newer, remoteStamp: t.addingTimeInterval(5)), .takeRemote)
+        var onlyWidth = mac; onlyWidth.listColumnWidth = 999
+        XCTAssertEqual(SettingsSync.step(local: onlyWidth, localStamp: t, remote: mac, remoteStamp: t.addingTimeInterval(5)), .nothing)
+    }
+}

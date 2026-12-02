@@ -7,6 +7,63 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.10", date: "2 Dec 2026", groups: [
+            WhatsNewGroup(title: "Read this first", lines: [
+                "Mail Companion now runs on your iPhone and iPad too. It is the same app, with the same name and the same TestFlight app.",
+                "The swipes changed on the Mac as well, and now work the same everywhere.",
+                "Your settings and passwords now travel through iCloud, so a new device is ready after one sign-in at most.",
+                "Not tried on your real mail and your real devices yet.",
+            ]),
+            WhatsNewGroup(title: "New: the iPhone and iPad app", lines: [
+                "On the iPad you see three columns like on the Mac: folders, the mail list, and the mail.",
+                "On the iPhone you see one column at a time: folders, then the list, then the mail.",
+                "The app opens on the list. With two accounts it opens on All Inboxes.",
+                "You can read, reply, reply to all, forward, and write a new mail. The \"Answers\" menu gives your standard answers.",
+                "All Inboxes shows the Inboxes of both accounts in one list.",
+                "Search is the plain search: the field above the list looks in all folders. There is no sentence search and no \"Search in\" here.",
+                "Go through takes one conversation at a time, with Archive, Move, Skip, Back and Stop.",
+                "PARAGON task sends the conversation to the Inbox of PARAGON, with a link back to the mail.",
+                "Add to calendar makes an event from the mail.",
+                "Move has a folder search: type a few letters and the folder appears.",
+                "After a move a bar says, for example, \"Archived \u{00B7} Undo\".",
+                "At the bottom of a mail there are five buttons: Reply, Archive, Move, Calendar and PARAGON.",
+                "Pull the list down to check for mail.",
+                "The app checks by itself every 5 minutes while it is open, and when you come back to it.",
+                "There are no notices and no number on the app icon. That was your choice.",
+            ]),
+            WhatsNewGroup(title: "iPhone Settings", lines: [
+                "Accounts: each account shows \"Signed in\" or \"Needs sign-in\".",
+                "Below the accounts: How it works, What's new, and the version number.",
+            ]),
+            WhatsNewGroup(title: "Only on the Mac", lines: [
+                "Filing rules, blocking, unsubscribe, statistics, search by sentence, \"Search in\", keys, looks and the menu bar stay on the Mac.",
+                "Filing rules keep filing your mail whenever the Mac checks.",
+            ]),
+            WhatsNewGroup(title: "Changed: the four swipes, on the Mac and on iPhone and iPad", lines: [
+                "Before, on the Mac: a swipe from right to left uncovered Archive and Move to Trash, and a long swipe archived. A swipe from left to right marked the mail read or not read.",
+                "Now, from left to right: a short swipe uncovers Move and Archive, and you press one. A long swipe archives.",
+                "Now, from right to left: a short swipe uncovers Read or Unread and Trash, and you press one. A long swipe moves the mail to the Trash.",
+                "Trash always asks first: \"Move this mail to the Trash?\" with \"Move to Trash\" and \"Cancel\".",
+                "Undo brings a mail back from the Trash.",
+                "Colours: Archive is violet, Move is a lighter violet, Read or Unread is blue, Trash is red.",
+                "Move to Trash is no longer one swipe away without a question.",
+            ]),
+            WhatsNewGroup(title: "New: settings travel through iCloud", lines: [
+                "These go between your Mac, iPhone and iPad: accounts, filing rules, blocked senders, standard answers, favourites, looks and keys.",
+                "The newer setting wins.",
+                "Each device keeps its own: column widths, hidden folders, the menu bar, Safe mode and \"Search in\".",
+            ]),
+            WhatsNewGroup(title: "New: passwords travel through iCloud Keychain", lines: [
+                "The iPhone and iPad sign in by themselves with the password from iCloud Keychain.",
+                "A password kept by an older Mac version is copied into iCloud Keychain the first time the Mac reads it.",
+                "If a password has not come over yet, Settings on the iPhone shows \"Needs sign-in\" with a field. Type the app password there once.",
+            ]),
+            WhatsNewGroup(title: "How it works", lines: [
+                "New part \"On iPhone and iPad\".",
+                "\"The mail list\" and \"Signs in this app\" tell about the four swipes, their colours and the Trash question.",
+                "\"Safety\" now says passwords stay in your iCloud Keychain.",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.9", date: "2 Dec 2026", groups: [
             WhatsNewGroup(title: "Read this first", lines: [
                 "A filing rule can now have several lines. Before, a rule looked at one thing: the sender, or the subject words. Now it can look at the sender, the receiver, the subject and the mail text together.",

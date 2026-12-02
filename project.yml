@@ -7,14 +7,15 @@ options:
   bundleIdPrefix: com.schabbauer
   deploymentTarget:
     macOS: "26.0"
+    iOS: "26.0"
   createIntermediateGroups: true
 settings:
   base:
     DEVELOPMENT_TEAM: D24ENP83QQ
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.9"
-    CURRENT_PROJECT_VERSION: "18"
+    MARKETING_VERSION: "0.10"
+    CURRENT_PROJECT_VERSION: "19"
 packages:
   MailCompanionCore:
     path: Core
@@ -37,6 +38,7 @@ targets:
         com.apple.security.network.client: true
         com.apple.security.files.user-selected.read-write: true
         com.apple.security.personal-information.calendars: true
+        com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(CFBundleIdentifier)
     settings:
       base:
         PRODUCT_NAME: AMS Mail Companion
@@ -62,6 +64,83 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLName: com.schabbauer.AMSMailCompanion
             CFBundleURLSchemes: [amsmailcompanion]
+  # 0.10: the iPhone and iPad app — the same engine and rules, its own screens in App/iOS (same bundle id = one app with Apple).
+  AMSMailCompanionMobile:
+    type: application
+    platform: iOS
+    sources:
+      - path: App/Sources
+        excludes:
+          - MailCompanionApp.swift
+          - PictureMode.swift
+          - SentenceSearch.swift
+          - Views/**
+          - MenuBar/**
+          - Keys/KeyEditorView.swift
+          - Keys/KeyHandling.swift
+          - Keys/KeysSheet.swift
+          - Keys/CommandBox.swift
+          - Compose/ComposeView.swift
+          - Settings/AccountsPane.swift
+          - Settings/AnswersPane.swift
+          - Settings/BlockedPane.swift
+          - Settings/FilingPane.swift
+          - Settings/LookPane.swift
+          - Settings/MenuBarPane.swift
+          - Settings/SafetyPane.swift
+          - Settings/SettingsButtons.swift
+          - Settings/SettingsView.swift
+          - Settings/DemoBanner.swift
+          - Settings/DraftBar.swift
+      - path: App/iOS
+      - path: App/Resources
+    dependencies:
+      - package: MailCompanionCore
+        product: MailCompanionCore
+      - package: MailCompanionCore
+        product: MailEngine
+    entitlements:
+      path: App/Config/Mobile.entitlements
+      properties:
+        com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(CFBundleIdentifier)
+    settings:
+      base:
+        PRODUCT_NAME: AMS Mail Companion
+        PRODUCT_BUNDLE_IDENTIFIER: com.schabbauer.AMSMailCompanion
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_FILE: App/Config/Mobile-Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1,2"
+    info:
+      path: App/Config/Mobile-Info.plist
+      properties:
+        CFBundleDisplayName: AMS Mail Companion
+        CFBundleName: AMS Mail Companion
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleIconName: AppIcon
+        ITSAppUsesNonExemptEncryption: false
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSCalendarsFullAccessUsageDescription: AMS Mail Companion puts an event from a mail into your calendar when you press Add to calendar.
+        LSApplicationQueriesSchemes: [amspara]
+        CFBundleURLTypes:
+          - CFBundleURLName: com.schabbauer.AMSMailCompanion
+            CFBundleURLSchemes: [amsmailcompanion]
+  AMSMailCompanionMobileUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: UITestsMobile
+    dependencies:
+      - target: AMSMailCompanionMobile
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: AMSMailCompanionMobile
   AMSMailCompanionUITests:
     type: bundle.ui-testing
     platform: macOS
@@ -74,6 +153,13 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         TEST_TARGET_NAME: AMSMailCompanion
 schemes:
+  AMSMailCompanionMobile:
+    build:
+      targets:
+        AMSMailCompanionMobile: all
+        AMSMailCompanionMobileUITests: [test]
+    test:
+      targets: [AMSMailCompanionMobileUITests]
   AMSMailCompanion:
     build:
       targets:

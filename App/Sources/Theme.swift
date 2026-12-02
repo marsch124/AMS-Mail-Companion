@@ -9,6 +9,7 @@ enum Theme {
 
     static var folders: Color { Self.color(palette.folders) }          // violet family: the folder column
     static var list: Color { Self.color(palette.list) }                // blue: the mail list and the main button
+    static var moveTint: Color { .indigo }                              // 0.10: Move (swipe and buttons), indigo beside Archive's violet
     static var conversation: Color { Self.color(palette.conversation) } // warm red / clay: the conversation
     static var search: Color { Self.color(palette.search) }            // amber: search
     static var keys: Color { Self.color(palette.keys) }                // green: keys and the Command-K box
@@ -33,10 +34,14 @@ enum Theme {
 
     /// A colour of a look: one value by day, one by night, switching with the Mac's appearance.
     static func color(_ c: LookColor) -> Color {
+        #if os(macOS)
         Color(nsColor: NSColor(name: nil) { appearance in
             let dark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
             return NSColor(Color(hex: c.hex(dark: dark)))
         })
+        #else
+        Color(uiColor: UIColor { traits in UIColor(Color(hex: c.hex(dark: traits.userInterfaceStyle == .dark))) })
+        #endif
     }
     static func person(_ p: Person, in c: Conversation) -> Color {
         let others = c.people.filter { $0.address.lowercased() != "" }

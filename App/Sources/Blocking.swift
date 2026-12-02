@@ -120,9 +120,13 @@ extension AppModel {
     }
 
     private func confirm(title: String, text: String, ok: String) -> Bool {
+        #if os(macOS)
         let alert = NSAlert()
         alert.messageText = title; alert.informativeText = text
         alert.addButton(withTitle: ok); alert.addButton(withTitle: "Cancel")
         return alert.runModal() == .alertFirstButtonReturn
+        #else
+        return false          // blocking and unsubscribing are on the Mac only (not in the iPhone version)
+        #endif
     }
 }

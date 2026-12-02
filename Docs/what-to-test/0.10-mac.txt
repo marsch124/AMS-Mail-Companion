@@ -1,0 +1,10 @@
+AMS Mail Companion 0.10 (19) - Mac.
+
+New: four swipes, and settings and passwords now travel through iCloud. Not tried on your real mail yet. Please try:
+1. Swipe a mail from left to right a little. Do Move and Archive show? Press Archive: is it archived, and does the bar say "Archived"?
+2. Swipe a mail from left to right all the way. Is it archived at once?
+3. Swipe a mail from right to left a little. Do Read/Unread and Trash show? Press Read/Unread: does the dot change?
+4. Swipe a mail from right to left all the way. Does it ask "Move this mail to the Trash?" Press Cancel: does the mail stay? Try again, press "Move to Trash", then Undo: is it back?
+5. Are the colours right: Archive violet, Move lighter violet, Read/Unread blue, Trash red?
+6. Change a standard answer in Settings. Does it show on your other device after a short while?
+7. Open How it works. Does "The mail list" tell the new swipes?
