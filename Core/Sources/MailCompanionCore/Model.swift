@@ -191,13 +191,67 @@ public struct StandardAnswer: Codable, Hashable, Sendable, Identifiable {
 }
 
 /// A filing rule (new in 0.3): mail from one sender goes to one folder by itself, each time the app checks for mail.
+/// 0.9: a rule can have several lines (From, To or Cc, Subject, Body) and must fit all of them or any one of them.
+/// A rule made by ⇧M or the Undo-bar offer still uses `sender` + `subjectContains`; `lines` gives both kinds the same way.
 public struct FilingRule: Codable, Hashable, Sendable, Identifiable {
     public var id: String
     public var sender: String              // lower case: "news@example.com", "@example.com" for everyone there, or "" = anyone (0.4: then subjectContains is required)
     public var subjectContains: String?    // optional: only mails whose subject has these words
     public var folderID: String            // where the mail goes (MailFolder.id — the account is part of it)
+    public var match: RuleMatch = .all     // 0.9: all lines must fit, or any one is enough
+    public var conditions: [RuleCondition] = []   // 0.9: when not empty, these lines count and `sender`/`subjectContains` are empty
     public init(id: String = UUID().uuidString, sender: String, subjectContains: String? = nil, folderID: String) {
         self.id = id; self.sender = sender; self.subjectContains = subjectContains; self.folderID = folderID
+    }
+    public init(id: String = UUID().uuidString, match: RuleMatch, conditions: [RuleCondition], folderID: String) {
+        self.id = id; self.sender = ""; self.subjectContains = nil; self.folderID = folderID; self.match = match; self.conditions = conditions
+    }
+    enum CodingKeys: String, CodingKey { case id, sender, subjectContains, folderID, match, conditions }
+    public init(from decoder: Decoder) throws {          // rules saved before 0.9 have no match or lines
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id); sender = try c.decode(String.self, forKey: .sender)
+        subjectContains = try c.decodeIfPresent(String.self, forKey: .subjectContains); folderID = try c.decode(String.self, forKey: .folderID)
+        match = (try? c.decodeIfPresent(RuleMatch.self, forKey: .match)) ?? .all
+        conditions = (try? c.decodeIfPresent([RuleCondition].self, forKey: .conditions)) ?? []
+    }
+    /// The rule's lines, for both kinds: a ⇧M rule becomes "From is …" (+ "Subject has …").
+    public var lines: [RuleCondition] {
+        if !conditions.isEmpty { return conditions }
+        var out: [RuleCondition] = []
+        if !sender.isEmpty { out.append(RuleCondition(field: .from, words: sender)) }
+        let s = (subjectContains ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if !s.isEmpty { out.append(RuleCondition(field: .subject, words: s)) }
+        return out
+    }
+    /// The way the lines combine (a ⇧M rule is always "all").
+    public var effectiveMatch: RuleMatch { conditions.isEmpty ? .all : match }
+}
+
+/// 0.9: must a mail fit all lines of a rule, or is one line enough?
+public enum RuleMatch: String, Codable, Sendable, CaseIterable, Identifiable {
+    case all, any
+    public var id: String { rawValue }
+    public var title: String { self == .all ? "all" : "any" }
+}
+
+/// 0.9: where a rule line looks.
+public enum RuleField: String, Codable, Sendable, CaseIterable, Identifiable {
+    case from, to, subject, body
+    public var id: String { rawValue }
+    public var title: String {
+        switch self { case .from: "From"; case .to: "To or Cc"; case .subject: "Subject"; case .body: "Mail text" }
+    }
+}
+
+/// 0.9: one line of a rule. `words` may hold several choices separated by commas — any one of them is enough.
+public struct RuleCondition: Codable, Hashable, Sendable, Identifiable {
+    public var id: String
+    public var field: RuleField
+    public var words: String
+    public init(id: String = UUID().uuidString, field: RuleField, words: String) { self.id = id; self.field = field; self.words = words }
+    /// The choices of this line: "anna@example.com, @shop.example" → two; empty pieces dropped.
+    public var choices: [String] {
+        words.split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
     }
 }
 

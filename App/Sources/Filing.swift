@@ -88,8 +88,24 @@ extension AppModel {
     /// Returns the quiet line for the status ("3 filed to Receipts"), or nil when nothing was filed.
     func applyFiling() async -> String? {
         guard !settings.safeMode, !settings.filingRules.isEmpty else { return nil }
-        let plan = FilingRules.plan(inbox: inboxMail(), rules: settings.filingRules, folders: folders,
-                                    blocked: settings.blockedSenders, own: ownAddresses, skip: FilingMemory.tried)
+        let inbox = inboxMail()
+        func args(_ texts: [String: String]) -> [(folder: MailFolder, mails: [MailMessage])] {
+            FilingRules.plan(inbox: inbox, rules: settings.filingRules, folders: folders, blocked: settings.blockedSenders,
+                             own: ownAddresses, skip: FilingMemory.tried, texts: texts)
+        }
+        // 0.9: "Mail text" lines need the mail's text — known ones from the device, then at most 40 fetched per check, newest first.
+        var texts: [String: String] = [:]
+        var want = FilingRules.wantText(inbox: inbox, rules: settings.filingRules, folders: folders, blocked: settings.blockedSenders,
+                                        own: ownAddresses, skip: FilingMemory.tried)
+        if !want.isEmpty {
+            for m in want { if let b = bodies[m.id] ?? (try? store.body(for: m.id)) { texts[m.id] = b.text } }
+            want = want.filter { texts[$0.id] == nil }.sorted { $0.date > $1.date }
+            for m in want.prefix(40) {
+                guard let t = transport(for: m.accountID), let b = try? await t.body(of: m) else { continue }
+                try? store.save(body: b, for: m.id); texts[m.id] = b.text
+            }
+        }
+        let plan = args(texts)
         guard !plan.isEmpty else { return nil }
         for entry in plan {
             entry.mails.forEach { FilingMemory.tried.insert($0.id) }
@@ -98,6 +114,12 @@ extension AppModel {
             }
         }
         return FilingRules.line(for: plan)
+    }
+
+    /// 0.9: a rule made or changed in the rule editor; mail in the Inboxes that fits is filed on the next check (run right away).
+    func saveFilingRules(_ rules: [FilingRule]) {
+        settings.filingRules = rules
+        Task { if let l = await applyFiling() { status = l } }
     }
 
     /// Called by `undo()` for the step being undone: when that step made a filing rule, the rule goes away too.

@@ -7,6 +7,53 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.9", date: "2 Dec 2026", groups: [
+            WhatsNewGroup(title: "Read this first", lines: [
+                "A filing rule can now have several lines. Before, a rule looked at one thing: the sender, or the subject words. Now it can look at the sender, the receiver, the subject and the mail text together.",
+                "Old rules keep working exactly as before, and can now be edited.",
+                "Not tried on your real mail yet.",
+            ]),
+            WhatsNewGroup(title: "A rule with several lines", lines: [
+                "A rule reads: \"Move mail to <folder> when it fits all of these lines\", or \"any of these lines\".",
+                "Each line has a field and words. The fields are From, To or Cc, Subject and Mail text.",
+                "\"All\" means every line must fit. Example: From anna@example.com, and Subject has \"invoice\", and Mail text has \"order 1234\".",
+                "\"Any\" means one line is enough, so you can make an \"or\" rule.",
+                "Inside one line you can write several choices with commas. One of them is enough. Example: From \"anna@example.com, @shop.example\".",
+            ]),
+            WhatsNewGroup(title: "What the words match", lines: [
+                "From and To or Cc: a full address means exactly that address. \"@shop.example\" means everyone at that web address. Other words are looked for in the name and the address.",
+                "Subject and Mail text: whole words, in that order. Capitals and accents do not matter. \"app\" never catches \"happy\".",
+            ]),
+            WhatsNewGroup(title: "New rule button and the editor", lines: [
+                "Settings \u{203A} Filing has a new button \"New rule\".",
+                "It opens a window: \"When a mail fits all of these:\". The word \"all\" is a menu; switch it to \"any\".",
+                "Each line shows a field menu, the word \"has\", a box for the words, and a minus button that removes the line.",
+                "\"+ Add line\" adds another line.",
+                "\"Move to\" finds the folder as you type a few letters.",
+                "Cancel and Save are at the bottom. Esc is Cancel.",
+                "Every rule in the list has \"Edit\" and \"Remove\". Edit opens the same window with the rule filled in.",
+                "The list shows each rule as its lines joined with \"and\" or \"or\", then \"\u{2192} Folder\".",
+                "Each line has its own small mark: a person for From, two people for To or Cc, a speech bubble for Subject, a page for Mail text. All are violet, like the rest of Filing.",
+            ]),
+            WhatsNewGroup(title: "Mail text rules", lines: [
+                "The app now fetches the text of new Inbox mail first, at most 40 mails per check.",
+                "So a rule that looks at the mail text may need one more check before it catches older mail.",
+            ]),
+            WhatsNewGroup(title: "Safety, the same as before", lines: [
+                "Only the Inbox is filed, only in the same account, and never your own mail.",
+                "A rule with no From line needs subject or text words of at least 4 letters.",
+                "Your own address, or a big provider such as @gmail.com, is refused in From and in To or Cc.",
+                "Nothing is filed while Safe mode is on, and a blocked sender is never filed.",
+            ]),
+            WhatsNewGroup(title: "Old rules", lines: [
+                "Rules made with \u{21E7}M or with \"Always file \u{2026} here\" keep working unchanged.",
+                "They show in the same list and can now be edited too.",
+            ]),
+            WhatsNewGroup(title: "How it works", lines: [
+                "\"Filing by itself\" tells about rules with several lines, New rule, Edit and Remove.",
+                "\"Signs in this app\" has the four line marks and the all / any menu.",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.8.1", date: "2 Dec 2026", groups: [
             WhatsNewGroup(title: "Read this first", lines: [
                 "Two changes: \"Put away\" is now called \"Archive\", and long web addresses in a mail show as short links.",

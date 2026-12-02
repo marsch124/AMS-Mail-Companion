@@ -1,0 +1,9 @@
+AMS Mail Companion 0.9 (18) - Mac only.
+
+New: a filing rule can have several lines (sender, receiver, subject, mail text), with "all" or "any". Not tried on your real mail yet. Please try:
+1. Open Settings, Filing, and press "New rule". Does the window open?
+2. Add a line From with an address, and a line Subject with a word. Pick a folder under "Move to" by typing a few letters. Press Save. Does the list show both lines joined with "and", then the folder?
+3. Switch "all" to "any" on that rule. Does the list now say "or"?
+4. Press Edit on one of your old rules. Does it open filled in? Press Esc: does nothing change?
+5. Press Remove on a test rule. Is it gone?
+6. Try a Mail text line, then wait for the next check. Does a new Inbox mail with those words move? An older mail may need one more check.

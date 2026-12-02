@@ -4,17 +4,79 @@ import Foundation
 public enum FilingRules {
     private static let opts: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
 
-    /// True when the rule's sender and subject words fit the mail.
-    public static func fits(_ rule: FilingRule, _ mail: MailMessage) -> Bool {
-        let a = mail.from.address.trimmingCharacters(in: .whitespaces).lowercased()
-        guard let at = a.lastIndex(of: "@") else { return false }
-        let words = (rule.subjectContains ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        if rule.sender.isEmpty {                       // "anyone": only with subject words that are not too thin
-            // Whole words only ("app" never catches "happy" or "Apple"): the words in this order, each a whole word of the subject.
-            return subjectRefusal(words) == nil && wholeWords(words, in: mail.subject)
+    /// Does a rule fit a mail? `needsText` = only the mail's text can tell (a "Mail text" line, text not fetched yet).
+    public enum Fit: Sendable, Equatable { case yes, no, needsText }
+
+    /// True when the rule fits the mail without needing its text.
+    public static func fits(_ rule: FilingRule, _ mail: MailMessage) -> Bool { fit(rule, mail, text: nil) == .yes }
+
+    /// 0.9: all lines must fit (or any one of them, by the rule's choice); inside a line one of its comma choices is enough.
+    public static func fit(_ rule: FilingRule, _ mail: MailMessage, text: String?) -> Fit {
+        let lines = rule.lines.filter { !$0.choices.isEmpty }
+        guard !lines.isEmpty else { return .no }
+        if catchesAnyone(rule), lines.contains(where: { ($0.field == .subject || $0.field == .body) && $0.choices.contains { subjectRefusal($0) != nil } }) {
+            return .no                                                  // too thin for a rule that catches anyone's mail
         }
-        guard rule.sender == a || rule.sender == String(a[at...]) else { return false }
-        return words.isEmpty || mail.subject.range(of: words, options: opts) != nil
+        var unknown = false
+        for l in lines {
+            let f = lineFit(l, mail, text: text)
+            switch (rule.effectiveMatch, f) {
+            case (.all, .no): return .no
+            case (.any, .yes): return .yes
+            case (_, .needsText): unknown = true
+            default: break
+            }
+        }
+        if unknown { return .needsText }
+        return rule.effectiveMatch == .all ? .yes : .no
+    }
+
+    static func lineFit(_ line: RuleCondition, _ mail: MailMessage, text: String?) -> Fit {
+        let c = line.choices
+        switch line.field {
+        case .from: return c.contains { personFits($0, mail.from) } ? .yes : .no
+        case .to: return (mail.to + mail.cc).contains { p in c.contains { personFits($0, p) } } ? .yes : .no
+        case .subject: return c.contains { wholeWords($0, in: mail.subject) } ? .yes : .no
+        case .body:
+            guard let text else { return .needsText }
+            return c.contains { wholeWords($0, in: text) } ? .yes : .no
+        }
+    }
+
+    /// "anna@example.com" = exactly that address; "@example.com" = everyone there; other words = in the name or the address.
+    static func personFits(_ choice: String, _ p: Person) -> Bool {
+        let a = p.address.trimmingCharacters(in: .whitespaces).lowercased()
+        let c = choice.trimmingCharacters(in: .whitespaces).lowercased()
+        if c.hasPrefix("@") { return a.hasSuffix(c) }
+        if c.contains("@") { return a == c }
+        return a.range(of: c, options: opts) != nil || p.name.range(of: c, options: opts) != nil
+    }
+
+    /// True when a rule could catch mail from anyone (no From line that must fit) — then its words must say enough.
+    static func catchesAnyone(_ rule: FilingRule) -> Bool {
+        rule.effectiveMatch == .any || !rule.lines.contains { $0.field == .from && !$0.choices.isEmpty }
+    }
+
+    /// Why a whole rule must not be used, in plain words; nil when it is fine.
+    public static func ruleRefusal(_ rule: FilingRule, own: [String]) -> String? {
+        let lines = rule.lines.filter { !$0.choices.isEmpty }
+        if lines.isEmpty { return "Type words in at least one line." }
+        for l in lines where l.field == .from || l.field == .to {
+            for c in l.choices {
+                if c.contains("@") {
+                    guard let e = BlockRules.normalise(c) else { return "“\(c)” is not an address or a domain." }
+                    if let no = refusal(of: e, own: own) { return no }
+                } else if c.count < 3 { return "“\(c)” is too short — type more of the name." }
+            }
+        }
+        if catchesAnyone(rule) {
+            for l in lines where l.field == .subject || l.field == .body {
+                for c in l.choices where subjectRefusal(c) != nil {
+                    return "“\(c)” is too thin — type a few more words, or add a From line. This would catch too much mail."
+                }
+            }
+        }
+        return nil
     }
 
     /// Why a sender must not get a rule, in plain words; nil when it is fine. `own` = the user's own addresses.
@@ -57,9 +119,11 @@ public enum FilingRules {
 
     /// The list with the rule added; an older rule with the same sender and the same subject words is replaced.
     public static func adding(_ rule: FilingRule, to list: [FilingRule]) -> [FilingRule] {
-        func words(_ r: FilingRule) -> String { (r.subjectContains ?? "").trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }
+        func key(_ r: FilingRule) -> String {
+            r.effectiveMatch.rawValue + "|" + r.lines.map { $0.field.rawValue + ":" + $0.choices.joined(separator: ",").lowercased() }.joined(separator: "|")
+        }
         var out = list
-        if let i = out.firstIndex(where: { $0.sender == rule.sender && words($0) == words(rule) }) { out[i] = rule; return out }
+        if let i = out.firstIndex(where: { $0.id == rule.id || key($0) == key(rule) }) { out[i] = rule; return out }
         return out + [rule]
     }
 
@@ -69,28 +133,57 @@ public enum FilingRules {
     public static func title(of rule: FilingRule) -> String { rule.sender.isEmpty ? "Any sender" : BlockRules.title(of: rule.sender) }
 
     /// True when a rule already exists for exactly this sender (any subject words).
-    public static func hasRule(for sender: String, in list: [FilingRule]) -> Bool { list.contains { !$0.sender.isEmpty && $0.sender == sender.lowercased() } }
+    public static func hasRule(for sender: String, in list: [FilingRule]) -> Bool {
+        let s = sender.lowercased()
+        return list.contains { r in
+            let l = r.lines
+            return l.count == 1 && l[0].field == .from && l[0].choices.map { $0.lowercased() } == [s]
+        }
+    }
+
+    /// 0.9: one line for the list: From “anna@example.com” and Subject “invoice”.
+    public static func summary(of rule: FilingRule) -> String {
+        let joiner = rule.effectiveMatch == .all ? " and " : " or "
+        return rule.lines.filter { !$0.choices.isEmpty }
+            .map { "\($0.field.title) “\($0.choices.joined(separator: ", "))”" }.joined(separator: joiner)
+    }
 
     /// Folders where mail may never be filed by a rule.
     public static func isFilable(_ folder: MailFolder) -> Bool { folder.role == .other || folder.role == .archive }
 
     /// Which mails of the Inboxes go to which folder. The first rule that fits wins. Skipped: mails in `skip` (already tried),
-    /// blocked senders, rules with a refused sender, a folder that is gone, in another account, or an Inbox/Sent/Drafts/Trash/Junk.
+    /// blocked senders, refused rules, a folder that is gone, in another account, or an Inbox/Sent/Drafts/Trash/Junk.
+    /// `texts`: mail texts known so far (message id → text) for "Mail text" lines.
     public static func plan(inbox: [MailMessage], rules: [FilingRule], folders: [MailFolder], blocked: [String], own: [String],
-                            skip: Set<String> = []) -> [(folder: MailFolder, mails: [MailMessage])] {
+                            skip: Set<String> = [], texts: [String: String] = [:]) -> [(folder: MailFolder, mails: [MailMessage])] {
+        work(inbox: inbox, rules: rules, folders: folders, blocked: blocked, own: own, skip: skip, texts: texts).plan
+    }
+
+    /// Mails whose text must be fetched before the rules can decide (a "Mail text" line comes first for them).
+    public static func wantText(inbox: [MailMessage], rules: [FilingRule], folders: [MailFolder], blocked: [String], own: [String],
+                                skip: Set<String> = [], texts: [String: String] = [:]) -> [MailMessage] {
+        work(inbox: inbox, rules: rules, folders: folders, blocked: blocked, own: own, skip: skip, texts: texts).want
+    }
+
+    private static func work(inbox: [MailMessage], rules: [FilingRule], folders: [MailFolder], blocked: [String], own: [String],
+                             skip: Set<String>, texts: [String: String]) -> (plan: [(folder: MailFolder, mails: [MailMessage])], want: [MailMessage]) {
         let mine = Set(own.map { $0.trimmingCharacters(in: .whitespaces).lowercased() })
-        let usable = rules.filter { refusal(of: $0.sender, own: own) == nil && ($0.sender != "" || subjectRefusal($0.subjectContains ?? "") == nil) }
-        var order: [String] = [], byFolder: [String: (MailFolder, [MailMessage])] = [:]
+        let usable = rules.filter { ruleRefusal($0, own: own) == nil }
+        var order: [String] = [], byFolder: [String: (MailFolder, [MailMessage])] = [:], want: [MailMessage] = []
         for mail in inbox where !skip.contains(mail.id) && !BlockRules.isBlocked(mail.from.address, by: blocked) {
-            for rule in usable where fits(rule, mail) {
-                if rule.sender.isEmpty, mine.contains(mail.from.address.trimmingCharacters(in: .whitespaces).lowercased()) { continue }   // never your own mail
+            let fromMe = mine.contains(mail.from.address.trimmingCharacters(in: .whitespaces).lowercased())
+            for rule in usable {
+                if fromMe, catchesAnyone(rule) { continue }                     // never your own mail by a rule for anyone
                 guard let f = folders.first(where: { $0.id == rule.folderID }), isFilable(f), f.accountID == mail.accountID, f.id != mail.folderID else { continue }
+                let r = fit(rule, mail, text: texts[mail.id])
+                if r == .no { continue }
+                if r == .needsText { want.append(mail); break }                 // the first rule must decide before later ones
                 if byFolder[f.id] == nil { order.append(f.id); byFolder[f.id] = (f, []) }
                 byFolder[f.id]!.1.append(mail)
                 break
             }
         }
-        return order.compactMap { byFolder[$0] }.map { (folder: $0.0, mails: $0.1) }
+        return (order.compactMap { byFolder[$0] }.map { (folder: $0.0, mails: $0.1) }, want)
     }
 
     /// "3 filed to Receipts" / "3 filed to Receipts, 1 to Travel 2027"; nil when nothing is filed.

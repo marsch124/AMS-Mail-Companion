@@ -73,7 +73,14 @@ enum PictureMode {
             let filing = fresh()
             filing.settings.filingRules = [FilingRule(sender: "harbour-news@example.com", folderID: Demo.icloud.id + "|Receipts"),
                                            FilingRule(sender: "@example.org", subjectContains: "invoice", folderID: Demo.gmail.id + "|House/Contracts")]
+            let three = FilingRule(match: .all, conditions: [RuleCondition(field: .from, words: "orders@harbour-shop.example"),
+                                                             RuleCondition(field: .subject, words: "invoice, receipt"),
+                                                             RuleCondition(field: .body, words: "order 1234")], folderID: Demo.icloud.id + "|Receipts")
+            let either = FilingRule(match: .any, conditions: [RuleCondition(field: .from, words: "@sailing-club.example"),
+                                                              RuleCondition(field: .subject, words: "boat trip")], folderID: Demo.icloud.id + "|Leisure/Travel 2027")
+            filing.settings.filingRules.append(contentsOf: [three, either])
             await shot("settings-filing-\(tag)", FilingPane(), filing, 760, 420, night, dir)
+            await shot("filing-rule-editor-\(tag)", FilingPane(showEditor: three), filing, 600, 330, night, dir)
             await shot("file-always-\(tag)", MoveBox(purpose: .rule, startTyped: "re"), fresh(), 460, 460, night, dir)
             let sentence = fresh()
             sentence.sentenceTyped = "the boat trip mail from Anna"

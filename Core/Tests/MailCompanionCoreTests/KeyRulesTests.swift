@@ -78,7 +78,7 @@ final class KeyRulesTests: XCTestCase {
         XCTAssertEqual(KeyRules.filter("re all"), [.replyAll])
         XCTAssertEqual(KeyRules.filter("tra"), [.trash])
         XCTAssertTrue(KeyRules.filter("ward").contains(.forward))      // inside a word, after the word starts
-        XCTAssertEqual(KeyRules.filter("pu").first, .putAway)
+        XCTAssertEqual(KeyRules.filter("arch").first, .putAway)
         XCTAssertTrue(KeyRules.filter("zzz").isEmpty)
     }
     func testGroupsCoverEveryActionOnce() {

@@ -78,10 +78,16 @@ enum GuideContent {
                 "Press \(k(.fileSenderAlways)) on an open mail, pick a folder, and mail from that sender goes there by itself from now on.",
                 "After you move a mail from the Inbox into one of your folders, the Undo bar offers \"Always file <name> here\".",
                 "It happens each time the app checks for mail; filed mail stays not read, and the bottom line says \"3 filed to Receipts\".",
-                "In the box, \"Subject has the words:\" files mail from anyone whose subject has those words; too few words are refused.",
-                "See, add or remove rules in Settings under Filing; press Save after a change, or Done when there is none.",
                 "Nothing is filed while Safe mode is on, and a blocked sender is never filed.",
             ], spots: [(0.572, 0.761), (0.735, 0.928)]),
+            GuidePart(slug: "filing-rules", title: "Rules with several lines", symbol: "line.3.horizontal.decrease", tint: Theme.folders, lines: [
+                "Settings › Filing › New rule makes a rule of several lines; Edit changes one.",
+                "Each line is From, To or Cc, Subject or Mail text, plus the words it must have.",
+                "\"all\" = every line must fit (and); \"any\" = one line is enough (or).",
+                "Commas in one line are choices: \"invoice, receipt\" = either word.",
+                "\"@shop.example\" = everyone there; subject and text words count as whole words.",
+                "Mail text rules may need one more check for older mail.",
+            ]),
             GuidePart(slug: "search-in", title: "Search in", symbol: "line.3.horizontal.decrease.circle", tint: Theme.search, lines: [
                 "The small menu at the right end of the search field has two groups: where (All folders or This folder) and what to look in (Everything, Subject, From or To).",
                 "Your choice is remembered, and Sort by also works on the results.",
@@ -236,6 +242,11 @@ private struct SignsSection: View {
             sign(AnyView(Rectangle().fill(Theme.search.opacity(0.3)).frame(width: 22, height: 10)), "Amber strip: this is invented demo mail, nothing is real.")
             sign(AnyView(Image(systemName: "hand.raised").foregroundStyle(Theme.conversation)), "Raised hand: Block sender, and the Blocked list of Settings.")
             sign(AnyView(Image(systemName: "folder.badge.plus").foregroundStyle(Theme.folders)), "Folder with a plus: a filing rule (Always file this sender, and the Filing list of Settings).")
+            sign(AnyView(Image(systemName: "person.crop.circle").foregroundStyle(Theme.folders)), "Person in a circle: a filing line about the sender (From).")
+            sign(AnyView(Image(systemName: "person.2").foregroundStyle(Theme.folders)), "Two people: a filing line about who it went to (To or Cc).")
+            sign(AnyView(Image(systemName: "text.bubble").foregroundStyle(Theme.folders)), "Speech bubble: a filing line about the subject.")
+            sign(AnyView(Image(systemName: "doc.text").foregroundStyle(Theme.folders)), "Page with lines: a filing line about the words in the mail text.")
+            sign(AnyView(Text("all \u{25BE}").font(.caption.weight(.semibold)).foregroundStyle(Theme.folders)), "\"all\" or \"any\" menu on a filing rule: all = every line must fit, any = one line is enough.")
             sign(AnyView((Text("Looking for:").bold().foregroundStyle(Theme.search)).font(.caption)), "\"Looking for:\" in amber under the search: what was picked out of your typed sentence.")
             sign(AnyView(Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.list)), "Ring with a tick on a look tile: the look you chose.")
             sign(AnyView(Capsule().fill(Theme.list).frame(width: 30, height: 3)), "Thin blue bar in Go through: how far you are through the list.")

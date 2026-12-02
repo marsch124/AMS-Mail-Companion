@@ -111,4 +111,47 @@ final class FilingRulesTests: XCTestCase {
         XCTAssertNotNil(FilingRules.subjectRefusal("app"))
         XCTAssertNil(FilingRules.subjectRefusal("berth"))
     }
+
+    // 0.9: several lines, all / any, comma choices, mail text.
+    func full(_ from: String, to: String = "me@home.example", _ subject: String, uid: UInt32 = 1) -> MailMessage {
+        MailMessage(accountID: "a", folderPath: "INBOX", uid: uid, messageID: "m\(uid)", subject: subject,
+                    from: Person(name: "Harbour Shop", address: from), to: [Person(address: to)], date: Date())
+    }
+    func testAllLinesMustFit() {
+        let r = FilingRule(match: .all, conditions: [RuleCondition(field: .from, words: "shop@example.com"),
+                                                     RuleCondition(field: .subject, words: "invoice"),
+                                                     RuleCondition(field: .body, words: "order 1234")], folderID: receipts.id)
+        let m = full("shop@example.com", "Your invoice")
+        XCTAssertEqual(FilingRules.fit(r, m, text: nil), .needsText)
+        XCTAssertEqual(FilingRules.fit(r, m, text: "Thanks for Order 1234!"), .yes)
+        XCTAssertEqual(FilingRules.fit(r, m, text: "Thanks for order 12345"), .no)          // whole words only
+        XCTAssertEqual(FilingRules.fit(r, full("shop@example.com", "Sale"), text: nil), .no)  // decided without the text
+    }
+    func testAnyLineAndCommaChoices() {
+        let r = FilingRule(match: .any, conditions: [RuleCondition(field: .from, words: "anna@example.com, @shop.example"),
+                                                     RuleCondition(field: .subject, words: "boarding pass")], folderID: travel.id)
+        XCTAssertTrue(FilingRules.fits(r, full("x@shop.example", "Hi")))
+        XCTAssertTrue(FilingRules.fits(r, full("bob@else.example", "Your boarding pass")))
+        XCTAssertFalse(FilingRules.fits(r, full("bob@else.example", "Hi")))
+        let to = FilingRule(match: .all, conditions: [RuleCondition(field: .to, words: "@club.example"), RuleCondition(field: .from, words: "harbour")], folderID: travel.id)
+        XCTAssertTrue(FilingRules.fits(to, full("news@x.example", to: "me@club.example", "Hi")))      // name has "Harbour"
+    }
+    func testRuleRefusalsAndOldRules() {
+        XCTAssertNotNil(FilingRules.ruleRefusal(FilingRule(match: .any, conditions: [RuleCondition(field: .from, words: "a@b.example"), RuleCondition(field: .body, words: "hi")], folderID: receipts.id), own: []))
+        XCTAssertNil(FilingRules.ruleRefusal(FilingRule(match: .all, conditions: [RuleCondition(field: .from, words: "a@b.example"), RuleCondition(field: .body, words: "hi")], folderID: receipts.id), own: []))
+        XCTAssertNotNil(FilingRules.ruleRefusal(FilingRule(match: .all, conditions: [RuleCondition(field: .to, words: "me@home.example")], folderID: receipts.id), own: ["me@home.example"]))
+        XCTAssertNotNil(FilingRules.ruleRefusal(FilingRule(match: .all, conditions: [], folderID: receipts.id), own: []))
+        let old = #"{"id":"1","sender":"shop@example.com","subjectContains":"invoice","folderID":"a|Receipts"}"#
+        let r = try! JSONDecoder().decode(FilingRule.self, from: Data(old.utf8))
+        XCTAssertEqual(r.lines.map(\.field), [.from, .subject]); XCTAssertEqual(r.effectiveMatch, .all)
+        XCTAssertEqual(FilingRules.summary(of: r), "From “shop@example.com” and Subject “invoice”")
+        XCTAssertTrue(FilingRules.hasRule(for: "Shop@example.com", in: [FilingRule(sender: "shop@example.com", folderID: receipts.id)]))
+    }
+    func testWantTextOnlyWhenTheFirstRuleNeedsIt() {
+        let r = FilingRule(match: .all, conditions: [RuleCondition(field: .from, words: "@example.com"), RuleCondition(field: .body, words: "order")], folderID: receipts.id)
+        let w = FilingRules.wantText(inbox: [mail("a@example.com", uid: 1), mail("a@other.example", uid: 2)], rules: [r], folders: folders, blocked: [], own: [])
+        XCTAssertEqual(w.map(\.uid), [1])
+        let p = FilingRules.plan(inbox: [mail("a@example.com", uid: 1)], rules: [r], folders: folders, blocked: [], own: [], texts: ["a|INBOX|1": "your order"])
+        XCTAssertEqual(p.first?.mails.count, 1)
+    }
 }
