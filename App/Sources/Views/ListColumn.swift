@@ -106,7 +106,7 @@ struct ListColumn: View {
                             .accessibilityIdentifier("conversation-row-\(n)")
                             .draggable(MailDrag(ids: dragIDs(c)))
                             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                                Button { model.act(.putAway, on: c) } label: { Label("Put away", systemImage: MailAction.putAway.symbol) }
+                                Button { model.act(.putAway, on: c) } label: { Label("Archive", systemImage: MailAction.putAway.symbol) }
                                     .tint(Theme.folders).disabled(model.settings.safeMode)
                                 Button { model.act(.trash, on: c) } label: { Label("Trash", systemImage: MailAction.trash.symbol) }
                                     .tint(.red).disabled(model.settings.safeMode)
@@ -216,7 +216,7 @@ struct ListColumn: View {
     @ViewBuilder private func rowMenu(_ c: Conversation) -> some View {
         let several = model.choosingSeveral && model.chosenIDs.contains(c.id)
         let n = several ? model.chosenIDs.count : 1
-        Button { several ? model.perform(.putAway) : model.act(.putAway, on: c) } label: { Label(n > 1 ? "Put away \(n) mails" : "Put away", systemImage: MailAction.putAway.symbol) }
+        Button { several ? model.perform(.putAway) : model.act(.putAway, on: c) } label: { Label(n > 1 ? "Archive \(n) mails" : "Archive", systemImage: MailAction.putAway.symbol) }
         Button { several ? model.perform(.trash) : model.act(.trash, on: c) } label: { Label(n > 1 ? "Move \(n) mails to Trash" : "Move to Trash", systemImage: MailAction.trash.symbol) }
         Divider()
         let targets = several ? model.chosenConversations : [c]
@@ -232,7 +232,7 @@ private struct ConversationRow: View {
     /// The grey line: the preview the server gave, else the first new words of the fetched text, on one line.
     private func previewText(_ m: MailMessage?) -> String? {
         guard let m else { return nil }
-        if !m.preview.isEmpty { return m.preview }
+        if !m.preview.isEmpty { return PreviewRules.line(m.preview) }   // 0.8.1: without web addresses
         guard let b = model.bodies[m.id] else { return nil }
         return PreviewRules.line(QuoteFolder.split(b.text).fresh)
     }

@@ -1,0 +1,8 @@
+AMS Mail Companion 0.8.1 (17) - Mac only.
+
+New: "Put away" is now "Archive"; long web addresses in a mail show as short links. Not tried on your real mail yet. Please try:
+1. Click a mail and press A. The Undo bar says "Archived". Does Undo bring it back?
+2. Swipe a mail to the left with two fingers: the violet button says "Archive".
+3. Open a mail from a shop or a newsletter with a long web address in its text: it shows as a short link such as "example.so" with an arrow. Click it: does the page open?
+4. Look at the grey preview line in the mail list: no web addresses any more.
+5. Open "Show original" on the same mail: it shows the mail exactly as sent.

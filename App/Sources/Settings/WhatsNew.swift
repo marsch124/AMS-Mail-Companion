@@ -7,6 +7,30 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.8.1", date: "2 Dec 2026", groups: [
+            WhatsNewGroup(title: "Read this first", lines: [
+                "Two changes: \"Put away\" is now called \"Archive\", and long web addresses in a mail show as short links.",
+                "Not tried on your real mail yet.",
+            ]),
+            WhatsNewGroup(title: "Archive", lines: [
+                "The word changed from \"Put away\" to \"Archive\", the same word as in Apple Mail and Gmail.",
+                "Nothing else changed: the key is still A, the symbol is still the box, the swipe is still violet, and the mail still moves to the account's Archive folder. Nothing is deleted.",
+                "The Undo bar says \"Archived\". The menu bar list says \"Archive\". Statistics says \"Archived or filed\".",
+                "The guide uses the new word everywhere.",
+            ]),
+            WhatsNewGroup(title: "Short links in a mail", lines: [
+                "A long web address in a mail's text, such as \"( https://email.notification.example.so/c/eJwUzz3\u{2026} )\", now shows as \"example.so \u{2197}\".",
+                "It is a link in the link colour; click it to open the page. The brackets around it are gone.",
+                "An address that the sender's mail program broke over several lines is joined back into one.",
+                "A mail address written as mailto: shows the address.",
+                "Plain words such as \"example.com\" in a sentence stay as they are.",
+                "The grey preview line in the mail list no longer shows web addresses.",
+                "\"Show original\" still shows the mail exactly as sent.",
+            ]),
+            WhatsNewGroup(title: "How it works", lines: [
+                "Conversations has a line about the short links. \"Signs in this app\" has \"example.so \u{2197}\": a link to a web page; click it to open.",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.8", date: "1 Dec 2026", groups: [
             WhatsNewGroup(title: "Read this first", lines: [
                 "This version builds your five own ideas about the mail list: swipe, mark several mails, one list for both inboxes, sort, and a search that says where and what to look in.",

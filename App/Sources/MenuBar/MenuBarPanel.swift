@@ -118,7 +118,7 @@ struct MenuBarPanel: View {
                     Button { model.menuMarkRead([m]) } label: { Label("Read", systemImage: "envelope.open") }
                         .controlSize(.mini).accessibilityIdentifier("menubar-read")
                 }
-                Button { model.menuPutAway(m) } label: { Label("Put away", systemImage: "archivebox") }
+                Button { model.menuPutAway(m) } label: { Label("Archive", systemImage: "archivebox") }
                     .controlSize(.mini).accessibilityIdentifier("menubar-put-away")
             } else {
                 Text(MenuBarRules.when(m.date, now: Date())).font(.caption).foregroundStyle(.secondary)

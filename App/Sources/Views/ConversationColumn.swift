@@ -103,12 +103,12 @@ struct ConversationColumn: View {
                     Spacer(minLength: 0)
                     Button("Show original") { original = m }.buttonStyle(.link).font(.caption).accessibilityIdentifier("show-original")
                 }
-                Text(parts?.fresh ?? "Loading…").font(.body).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+                Text(parts.map { readable($0.fresh) } ?? AttributedString("Loading…")).font(.body).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
                 if let q = parts?.quoted {
                     let on = showQuoted.contains(m.id)
                     Button(on ? "Hide earlier text" : "Show earlier text") { if on { showQuoted.remove(m.id) } else { showQuoted.insert(m.id) } }
                         .buttonStyle(.link).font(.caption)
-                    if on { Text(q).font(.callout).foregroundStyle(.secondary).textSelection(.enabled) }
+                    if on { Text(readable(q)).font(.callout).foregroundStyle(.secondary).textSelection(.enabled) }
                 }
                 ForEach(body?.attachments ?? []) { a in
                     HStack(spacing: 6) {
@@ -177,9 +177,26 @@ private struct ChosenPanel: View {
                     .accessibilityIdentifier("chosen-none")
             }.buttonStyle(.bordered).tint(Theme.conversation).disabled(model.settings.safeMode).fixedSize()
             if Set(model.actionMessages.map(\.accountID)).count > 1 {
-                Text("Move works on one account at a time — Put away works on both").font(.caption).foregroundStyle(.secondary)
+                Text("Move works on one account at a time — Archive works on both").font(.caption).foregroundStyle(.secondary)
             }
             Spacer()
         }.controlSize(.small).padding(12).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
     }
+}
+
+
+/// 0.8.1: the mail's text with long web addresses shown as short clickable links ("example.so ↗").
+func readable(_ text: String) -> AttributedString {
+    var out = AttributedString()
+    for part in LinkRules.parts(text) {
+        switch part {
+        case let .text(t): out += AttributedString(t)
+        case let .link(label, url):
+            var a = AttributedString(label)
+            a.link = url
+            a.foregroundColor = .accentColor
+            out += a
+        }
+    }
+    return out
 }

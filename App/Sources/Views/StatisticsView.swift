@@ -155,7 +155,7 @@ struct StatisticsView: View {
 
     private func wentWhere(_ s: MailStats) -> some View {
         let w = s.whereItWent
-        let parts: [(String, Int, Int)] = [("Still in Inbox", w.inbox, w.inboxPercent), ("Put away or filed", w.filed, w.filedPercent),
+        let parts: [(String, Int, Int)] = [("Still in Inbox", w.inbox, w.inboxPercent), ("Archived or filed", w.filed, w.filedPercent),
                                            ("Trash", w.trash, w.trashPercent), ("Junk", w.junk, w.junkPercent)]
         // One colour for the whole card (as in Top senders): the words say which part is which, no colour to learn.
         return card("Where it went", period: "mail received in the last 28 days", colour: Theme.search, id: "stats-where") {

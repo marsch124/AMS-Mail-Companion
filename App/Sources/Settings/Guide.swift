@@ -26,28 +26,28 @@ enum GuideContent {
                 "Press \(k(.switchAccount)) to switch to the other account's Inbox, \(k(.firstInbox)) for the first account's and \(k(.secondInbox)) for the second's; the boxes sit beside the Inboxes.",
             ], spots: [(0.32, 0.045), (0.175, 0.5)]),
             GuidePart(slug: "list-swipe", title: "The mail list", symbol: "hand.draw", tint: Theme.list, lines: [
-                "Swipe a mail to the left with two fingers: Put away and Move to Trash; a full swipe puts it away at once.",
+                "Swipe a mail to the left with two fingers: Archive and Move to Trash; a full swipe archives it at once.",
                 "Swipe a mail to the right: Mark read, or Mark not read when it is read already.",
                 "A right-click on a row gives the same three.",
                 "The small menu \"Sort by\" above the list has Newest first, Oldest first, Sender A\u{2013}Z, Subject A\u{2013}Z and Not read first; it is remembered.",
             ]),
             GuidePart(slug: "list-chosen", title: "Several mails", symbol: "checklist", tint: Theme.list, lines: [
                 "\u{2318}-click adds or takes away one mail; \u{21E7}-click picks a run; \u{2318}A picks all.",
-                "The right column says \"3 chosen\" and offers Put away (\(k(.putAway))), Move\u{2026} (\(k(.move))), Move to Trash, Mark read and Mark not read.",
+                "The right column says \"3 chosen\" and offers Archive (\(k(.putAway))), Move\u{2026} (\(k(.move))), Move to Trash, Mark read and Mark not read.",
                 "The keys act on all chosen mails, and Undo takes back all of them.",
-                "Move needs all chosen mails in one account; Put away works across both accounts.",
+                "Move needs all chosen mails in one account; Archive works across both accounts.",
                 "Reply, Forward, Add to calendar, PARAGON task and Block are greyed out until one mail is chosen.",
             ]),
             GuidePart(slug: "all-inboxes", title: "All Inboxes", symbol: "tray.2", tint: Theme.folders, lines: [
                 "The top row of \"Inboxes\" shows iCloud and Gmail in one list, newest first.",
                 "Each row's dot has the colour of its account.",
-                "Put away and Move work there as in each inbox.",
+                "Archive and Move work there as in each inbox.",
             ]),
             GuidePart(slug: "menubar", title: "Menu bar", symbol: "menubar.rectangle", tint: Theme.list, lines: [
                 "An envelope in the menu bar shows your mail; Settings › Menu bar turns it off.",
                 "A plain envelope means no new mail, a blue filled envelope with a number means that many mails are not read, an orange one with ! means a problem.",
                 "Rest the pointer on the envelope to see the newest mail and when it was last checked; on an orange one it says what is wrong.",
-                "A click opens a list of the newest mails, grouped by sender; point at a mail to see Read and Put away.",
+                "A click opens a list of the newest mails, grouped by sender; point at a mail to see Read and Archive.",
                 "A click on a mail opens the window at that mail; the bottom has Check now, Settings and Open Mail Companion.",
                 "A two-finger click on the envelope gives a menu to check, open, go through the Inbox, open Settings or quit.",
                 "Closing the window keeps the app running in the menu bar; Quit ends it, and \"Open at login\" brings the envelope back after a restart.",
@@ -57,6 +57,7 @@ enum GuideContent {
                 "Every person has a colour, and your own mails stand on the right.",
                 "Repeated quotes are folded away; you read only what is new.",
                 "Pictures stay blocked until you press \(k(.loadPictures)) for that conversation.",
+                "A long web address shows as a short link, such as \"example.so \u{2197}\"; click it to open the page.",
             ]),
             GuidePart(slug: "search", title: "Search", symbol: "magnifyingglass", tint: Theme.search, lines: [
                 "Press \(k(.search)) and type; results appear while you type.",
@@ -69,7 +70,7 @@ enum GuideContent {
             ], spots: [(0.252, 0.117), (0.252, 0.177), (0.252, 0.238), (0.705, 0.240)]),
             GuidePart(slug: "move", title: "Move and file", symbol: "folder", tint: Theme.folders, lines: [
                 "Press \(k(.move)), type a few letters of a folder, press \(k(.openConversation)).",
-                "Press \(k(.putAway)) to put a conversation away; \(k(.trash)) moves it to Trash.",
+                "Press \(k(.putAway)) to archive a conversation; \(k(.trash)) moves it to Trash.",
                 "Press \(k(.goToFolder)) to jump to a folder.",
                 "Press \(k(.undo)) to take a move back while the Undo bar is showing.",
             ]),
@@ -240,7 +241,8 @@ private struct SignsSection: View {
             sign(AnyView(Capsule().fill(Theme.list).frame(width: 30, height: 3)), "Thin blue bar in Go through: how far you are through the list.")
             sign(AnyView(Capsule().fill(Theme.conversation).frame(width: 30, height: 2)), "Thin red line on the Undo bar: the time left to take it back.")
             sign(AnyView(Image(systemName: "lock.shield.fill").foregroundStyle(Theme.keys)), "Lock with a shield in Safety: always true, whatever you set.")
-            sign(AnyView(HStack(spacing: 2) { Rectangle().fill(Theme.folders).frame(width: 14, height: 10); Rectangle().fill(Theme.list).frame(width: 14, height: 10); Rectangle().fill(.red).frame(width: 14, height: 10) }), "On a swipe: violet = Put away, blue = Mark read or not read, red = Move to Trash.")
+            sign(AnyView(HStack(spacing: 2) { Rectangle().fill(Theme.folders).frame(width: 14, height: 10); Rectangle().fill(Theme.list).frame(width: 14, height: 10); Rectangle().fill(.red).frame(width: 14, height: 10) }), "On a swipe: violet = Archive, blue = Mark read or not read, red = Move to Trash.")
+            sign(AnyView(Text("example.so \u{2197}").font(.caption).foregroundStyle(Theme.list)), "\"example.so \u{2197}\": a link to a web page; click it to open.")
             sign(AnyView(Text("3 chosen").font(.caption.weight(.semibold)).foregroundStyle(Theme.list)), "\"3 chosen\" on the right: that many mails are picked; the buttons act on all of them.")
             sign(AnyView(Text("1").font(.system(size: 9, weight: .bold)).foregroundStyle(.white).frame(width: 15, height: 15).background(Circle().fill(Color.black.opacity(0.78)))), "Numbered black circle on a guide picture: the line with the same number under the picture.")
             sign(AnyView(HStack(spacing: 2) { ForEach(0..<3) { Circle().fill(Theme.people[$0]).frame(width: 9, height: 9) } }), "Colour in a conversation: one colour per person — the whole card by day, the name and a thin bar at night; in Candy the card's outline, in Bleached, iCloud and Gmail the name; your own mails stand on the right.")

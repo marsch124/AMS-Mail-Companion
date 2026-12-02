@@ -70,7 +70,7 @@ final class AppModel {
     // New in 0.8
     /// Conversations chosen together (⌘-click, ⇧-click, ⌘A). Empty or one = the usual single open mail.
     var chosenIDs: Set<String> = []
-    /// The other moves of one Put away of several chosen mails (one per account and folder): Undo takes them back too.
+    /// The other moves of one Archive of several chosen mails (one per account and folder): Undo takes them back too.
     var undoAlso: [UndoableStep] = []
 
     init(demo: Bool) {
@@ -174,7 +174,7 @@ final class AppModel {
         }
     }
 
-    /// The mails of the open conversation that sit in the folder being looked at (those are what Move and Put away act on).
+    /// The mails of the open conversation that sit in the folder being looked at (those are what Move and Archive act on).
     var actionMessages: [MailMessage] {
         if choosingSeveral { return chosenConversations.flatMap(messagesHere) }
         guard let c = selectedConversation else { return [] }
@@ -191,12 +191,12 @@ final class AppModel {
     func perform(_ action: MailAction) {
         switch action {
         case .move:
-            if Set(actionMessages.map(\.accountID)).count > 1 { status = "Move works on one account at a time — Put away works on both"; return }
+            if Set(actionMessages.map(\.accountID)).count > 1 { status = "Move works on one account at a time — Archive works on both"; return }
             if !actionMessages.isEmpty { sheet = .move }
         case .goToFolder: sheet = .goToFolder
         case .commandBox: sheet = .commandBox
         case .showKeys: sheet = .keys
-        case .putAway: fileAway(to: .archive, words: "Put away")
+        case .putAway: fileAway(to: .archive, words: "Archived")
         case .trash: fileAway(to: .trash, words: "Moved to Trash")
         case .paragonTask: if let m = selectedConversation?.newest { openURL(ParagonLink.captureLink(for: m)); status = "Task sent to PARAGON's Inbox" }
         case .star: setStar()
@@ -279,7 +279,7 @@ final class AppModel {
         chosenIDs = []
     }
 
-    /// Moves mails (Move box, drag and drop, Put away, Trash). Nothing is ever deleted for real. Undo for some seconds.
+    /// Moves mails (Move box, drag and drop, Archive, Trash). Nothing is ever deleted for real. Undo for some seconds.
     /// `quiet` = a move the app makes by itself (blocking, filing): no Undo bar, no offer, the open mail stays the open mail.
     func move(_ messages: [MailMessage], to target: MailFolder, words: String? = nil, quiet: Bool = false, keepSelection: Bool = false) {
         guard !settings.safeMode, let first = messages.first, first.accountID == target.accountID, first.folderID != target.id,

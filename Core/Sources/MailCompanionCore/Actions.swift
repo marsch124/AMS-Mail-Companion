@@ -19,7 +19,7 @@ public enum MailAction: String, Codable, CaseIterable, Sendable, Identifiable {
     public var title: String {
         switch self {
         case .reply: "Reply"; case .replyAll: "Reply to all"; case .forward: "Forward"; case .newMail: "Write"
-        case .move: "Move"; case .putAway: "Put away"; case .trash: "Trash"; case .paragonTask: "PARAGON task"
+        case .move: "Move"; case .putAway: "Archive"; case .trash: "Trash"; case .paragonTask: "PARAGON task"
         case .star: "Star"; case .markUnread: "Mark as not read"
         case .search: "Search"; case .goToFolder: "Go to folder"; case .commandBox: "Do anything"; case .showKeys: "Show all keys"
         case .nextConversation: "Next"; case .previousConversation: "Previous"; case .openConversation: "Open"; case .back: "Back"

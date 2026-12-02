@@ -21,13 +21,13 @@ extension AppModel {
         }
     }
 
-    /// Put away from the menu bar: the mails of this conversation that sit in that Inbox, like A in the window.
+    /// Archive from the menu bar: the mails of this conversation that sit in that Inbox, like A in the window.
     /// The window's open mail stays where it is.
     func menuPutAway(_ m: MailMessage) {
         guard !settings.safeMode else { status = "Safe mode is on: nothing is moved"; return }
         guard let target = folder(.archive, account: m.accountID) else { status = "No place to put mail away in \(account(m.accountID)?.name ?? "this account")"; return }
         let here = ((try? store.messages(inFolder: m.folderID)) ?? []).filter { $0.threadID == m.threadID }
-        move(here.isEmpty ? [m] : here, to: target, words: "Put away", keepSelection: true)
+        move(here.isEmpty ? [m] : here, to: target, words: "Archived", keepSelection: true)
     }
 
     /// Opens the window at this mail.
