@@ -1,0 +1,5 @@
+AMS Mail Companion 0.11 (20) - Mac.
+
+Nothing changed on the Mac in 0.11; please keep using it as usual. Files still have "Save..." on each file.
+
+What is new is on the iPhone and iPad: a mail's files now show as rows under the mail text, and a tap opens them in Quick Look. It would be good to try that there.

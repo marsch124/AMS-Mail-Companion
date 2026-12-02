@@ -1,0 +1,13 @@
+AMS Mail Companion 0.11 (20) - iPhone and iPad.
+
+New: you can now open the files of a mail. Before, it only said "open them on the Mac for now". Not tried on your real mail yet. Please try:
+1. Open a mail that has a file, for example a PDF. Under the mail text, is there one row per file, with a symbol, the file name, its size (like "48 KB") and the word "Open"?
+2. Tap the row. Does it say "Loading..." for a moment, and then open the file full screen?
+3. Press the Share button. Can you send the file on or save it to Files? Does Print work for a PDF?
+4. Press the cross at the top left. Is the mail back as it was?
+5. Tap the same row again. Does it open at once, without "Loading..."?
+6. Try a mail with a picture, and one with a table or a Word file. Is the symbol right for each?
+7. Switch on flight mode. Tap a file you have not opened before. Do red words show under it: "Could not get the file. Check the connection and tap again."? Switch flight mode off and tap again: does it open now?
+8. Try a big file (some MB). Does it open? How long did it take?
+9. In the demo mail: "Your ticket" from Nordic Rail has "Ticket Oslo-Bergen.pdf", and "Invoice 114" has "Invoice 114.pdf". Is each name right?
+10. Open How it works, "On iPhone and iPad": is there a line about files? Does "Signs in this app" show the file row and the red words?

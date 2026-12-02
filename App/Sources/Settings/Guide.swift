@@ -149,6 +149,7 @@ enum GuideContent {
                 "Pull the list down to check for mail; the app also checks every 5 minutes while it is open.",
                 "The four swipes work as on the Mac.",
                 "At the bottom of a mail: Reply, Archive, Move, Calendar and PARAGON.",
+                "Tap a file under the mail text to look at it; Share from there sends it on.",
                 "Filing rules, blocking, statistics, sentence search, keys and looks stay on the Mac.",
                 "Settings and passwords come over through iCloud; if \"Needs sign-in\" shows in Settings, type the app password once.",
             ]),
@@ -273,6 +274,8 @@ private struct SignsSection: View {
             sign(AnyView(Capsule().fill(Theme.conversation).frame(width: 30, height: 2)), "Thin red line on the Undo bar: the time left to take it back.")
             sign(AnyView(Image(systemName: "lock.shield.fill").foregroundStyle(Theme.keys)), "Lock with a shield in Safety: always true, whatever you set.")
             sign(AnyView(HStack(spacing: 2) { Rectangle().fill(Theme.folders).frame(width: 14, height: 10); Rectangle().fill(Theme.list).frame(width: 14, height: 10); Rectangle().fill(.red).frame(width: 14, height: 10) }), "On a swipe: violet = Archive, lighter violet = Move, blue = Read or Unread, red = Trash (it asks \"Move this mail to the Trash?\" first).")
+            sign(AnyView(Label("Open", systemImage: "eye").font(.caption).foregroundStyle(Theme.list)), "A row with a file symbol, a name and \"Open\" (in the sender's colour): a file of the mail; tap to look at it.")
+            sign(AnyView(Text("Could not get\u{2026}").font(.caption).foregroundStyle(.red)), "Red words under a file: it could not be fetched; tap again.")
             sign(AnyView(Text("example.so \u{2197}").font(.caption).foregroundStyle(Theme.list)), "\"example.so \u{2197}\": a link to a web page; click it to open.")
             sign(AnyView(Text("3 chosen").font(.caption.weight(.semibold)).foregroundStyle(Theme.list)), "\"3 chosen\" on the right: that many mails are picked; the buttons act on all of them.")
             sign(AnyView(Text("1").font(.system(size: 9, weight: .bold)).foregroundStyle(.white).frame(width: 15, height: 15).background(Circle().fill(Color.black.opacity(0.78)))), "Numbered black circle on a guide picture: the line with the same number under the picture.")

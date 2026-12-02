@@ -7,6 +7,43 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.11", date: "2 Dec 2026", groups: [
+            WhatsNewGroup(title: "Read this first", lines: [
+                "On the iPhone and iPad you can now open the files of a mail. Before, a mail with files only said \"Has files \u{2014} open them on the Mac for now\".",
+                "The Mac is unchanged. It still has \"Save\u{2026}\" for each file.",
+                "Not tried on your real mail yet.",
+            ]),
+            WhatsNewGroup(title: "New: open a mail's files on iPhone and iPad", lines: [
+                "Under the mail text there is now one row for each file.",
+                "Each row shows a symbol for the kind of file, the file name, its size (for example \"48 KB\"), and the word \"Open\".",
+                "The symbols: PDF, picture, film, sound, table, text or Word, zip, calendar invite, and one plain page for anything else.",
+                "The rows are blue, the colour of the conversation.",
+                "Tap a row. It says \"Loading\u{2026}\" while the file comes from the mail server.",
+                "Only that one file is fetched, and only when you tap it. The other files stay on the server.",
+                "Then the file opens full screen in Apple's Quick Look.",
+                "From there the Share button sends the file on, saves it to Files, prints it, and so on.",
+                "The cross at the top left closes it.",
+                "The file is kept on your device, so opening it a second time is instant.",
+                "iOS may clear that space when your device is short of room. Then the file is simply fetched again.",
+                "If the server says no, or there is no connection, the row shows in red: \"Could not get the file. Check the connection and tap again.\"",
+                "The files appear once the mail text has loaded, because they come with it.",
+            ]),
+            WhatsNewGroup(title: "In the demo mail", lines: [
+                "The invented \"Your ticket\" mail from Nordic Rail has \"Ticket Oslo\u{2013}Bergen.pdf\", a small invented PDF.",
+                "The invented \"Invoice 114\" mail from Harbour office has \"Invoice 114.pdf\".",
+            ]),
+            WhatsNewGroup(title: "Fixed", lines: [
+                "In the demo mail, the Nordic Rail ticket was wrongly called \"Invoice 114.pdf\". It now has its own name and its own file.",
+            ]),
+            WhatsNewGroup(title: "Not tried yet", lines: [
+                "A real mail's files from your real iCloud and Gmail servers.",
+                "Very big files.",
+            ]),
+            WhatsNewGroup(title: "How it works", lines: [
+                "\"On iPhone and iPad\" has a new line about files.",
+                "\"Signs in this app\" has two new signs: the file row, and the red words under a file.",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.10", date: "2 Dec 2026", groups: [
             WhatsNewGroup(title: "Read this first", lines: [
                 "Mail Companion now runs on your iPhone and iPad too. It is the same app, with the same name and the same TestFlight app.",

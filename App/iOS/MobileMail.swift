@@ -56,7 +56,7 @@ struct MobileMessage: View {
             } else {
                 Text(m.preview.isEmpty ? "Loading…" : m.preview).foregroundStyle(.secondary)
             }
-            if m.hasAttachment { Label("Has files — open them on the Mac for now", systemImage: "paperclip").font(.caption).foregroundStyle(.secondary) }
+            if let files = model.bodies[m.id]?.attachments, !files.isEmpty { MobileFiles(m: m, files: files, tint: color) }
         }
         .padding(10)
         .background(color.opacity(0.08), in: RoundedRectangle(cornerRadius: 10))

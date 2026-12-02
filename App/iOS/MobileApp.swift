@@ -116,6 +116,9 @@ enum PictureSetup {
         guard let n = name else { return nil }
         switch n {
         case "mail": return m.conversations.first?.id
+        case "files", "file-open":
+            guard let c = m.conversations.first(where: { $0.messages.contains(where: \.hasAttachment) }) else { return nil }
+            m.select(conversationID: c.id); return c.id
         case "swipe": return nil
         case "move": m.selectedConversationID = m.conversations.first?.id; m.sheet = .move; return nil
         case "write": m.selectedConversationID = m.conversations.first?.id; m.perform(.reply); return nil
