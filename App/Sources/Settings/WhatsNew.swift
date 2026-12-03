@@ -7,6 +7,23 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.15.1", date: "3 Dec 2026", groups: [
+            WhatsNewGroup(title: "Read this first", lines: [
+                "Mac. The grey bar above a mail that said \"Pictures from the internet are hidden\" is gone. A small round picture icon takes its place.",
+                "Not tried on your real mail yet.",
+            ]),
+            WhatsNewGroup(title: "Changed: pictures from the internet", lines: [
+                "Before, a grey bar above the mail said \"Pictures from the internet are hidden\" with a \"Load pictures\" button. Once you loaded them, they stayed.",
+                "Now a small round picture icon sits beside the icon bar at the top right of the mail. It shows only on mail that has pictures from the internet.",
+                "Pink icon (a photo with an exclamation mark) = pictures hidden. Press it and it turns green (a plain photo) = pictures shown. Press again and they are hidden again.",
+                "Hover says \"Pictures hidden - click to show\" or \"Pictures shown - click to hide\".",
+                "The \"Load pictures\" key and command still work.",
+            ]),
+            WhatsNewGroup(title: "Guide", lines: [
+                "How it works: the mail list part tells about the new icon.",
+                "Signs in this app: the \"Load pictures\" bar is replaced by two signs, pink picture icon = pictures hidden, green picture icon = pictures shown.",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.15", date: "3 Dec 2026", groups: [
             WhatsNewGroup(title: "Read this first", lines: [
                 "Mac. The Unread only button is just a symbol now, your own sender pictures travel through iCloud, mail already on this Mac gets its size, and you can drag a picture onto a sender's round picture.",

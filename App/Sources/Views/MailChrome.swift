@@ -83,3 +83,28 @@ struct DesignedMailBody: View {
             .accessibilityIdentifier("designed-mail")
     }
 }
+
+
+/// 0.15.1: the pictures switch beside the icon bar. Pink = pictures from the internet are hidden; green = shown. Press to swap.
+struct PicturesButton: View {
+    @Environment(AppModel.self) private var model
+    let conversationID: String
+    private static let pink = Color(red: 0.91, green: 0.30, blue: 0.52)
+    private static let green = Color(red: 0.16, green: 0.62, blue: 0.34)
+    var body: some View {
+        let shown = model.picturesAllowed.contains(conversationID)
+        let colour = shown ? Self.green : Self.pink
+        Button {
+            if shown { model.picturesAllowed.remove(conversationID) } else { model.picturesAllowed.insert(conversationID) }
+        } label: {
+            Image(systemName: shown ? "photo.fill" : "photo.badge.exclamationmark").frame(width: 26, height: 20)
+        }
+        .buttonStyle(.borderless).foregroundStyle(colour)
+        .padding(.horizontal, 6).padding(.vertical, 3)
+        .background(Capsule().fill(colour.opacity(0.16)))
+        .focusEffectDisabled()
+        .help(shown ? "Pictures shown — click to hide them" : "Pictures from the internet are hidden — click to show them")
+        .accessibilityLabel(shown ? "Pictures shown" : "Pictures hidden")
+        .accessibilityIdentifier("pictures-button")
+    }
+}

@@ -1,0 +1,3 @@
+AMS Mail Companion 0.15.1 (26) - Mac only.
+
+Please open a newsletter with pictures: is there a small PINK picture icon beside the icon bar at the top right, and no grey bar any more? Press it: green = pictures shown. Press again: pink = hidden. Hover explains it.

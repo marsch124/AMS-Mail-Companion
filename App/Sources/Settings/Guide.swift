@@ -66,7 +66,7 @@ enum GuideContent {
                 "On the Mac a mail shows as its sender designed it, with colours and layout; Settings under Look has the switch \"Show mail as designed\".",
                 "A bar of icons over the mail has Reply, Reply to all, Forward, Archive, Move, Trash and Star; rest the pointer on one to see its key.",
                 "Under the mail the bottom bar has all the buttons with their keys: Reply, Reply to all, Move, Archive, PARAGON task, Add to calendar, Star, Trash, Always file this sender, Block sender, and Unsubscribe when the mail offers it.",
-                "Pictures from the internet stay hidden until you press \"Load pictures\" in the bar above the mail (or \(k(.loadPictures))) for that conversation.",
+                "Pictures from the internet stay hidden. A mail that has some shows a small round picture icon beside the icon bar: pink = hidden, green = shown; press it to switch (or press \(k(.loadPictures))).",
                 "A long web address shows as a short link, such as \"example.so \u{2197}\"; click it to open the page; the app asks before it opens.",
             ]),
             GuidePart(slug: "search", title: "Search", symbol: "magnifyingglass", tint: Theme.search, lines: [
@@ -292,7 +292,8 @@ private struct SignsSection: View {
             sign(AnyView(Text("AB").font(.caption.weight(.bold)).foregroundStyle(.white).frame(width: 24, height: 24).background(Circle().fill(Theme.list))), "Round letters: who sent it (the sender's initials, in the sender's colour).")
             sign(AnyView(Image(systemName: "envelope.badge").font(.caption).foregroundStyle(Theme.list)), "Envelope with a dot above the list (hover: \"Unread only\"): filled with colour = only mail you have not read; press again to see all.")
             sign(AnyView(Text("86 KB").font(.caption).foregroundStyle(.secondary)), "\"86 KB\" beside the time: how big the mail is.")
-            sign(AnyView(Label("Load pictures", systemImage: "photo").font(.caption).foregroundStyle(Theme.conversation)), "\"Load pictures\" bar above a mail: pictures from the internet are hidden; press it to show them.")
+            sign(AnyView(Image(systemName: "photo.badge.exclamationmark").font(.caption).foregroundStyle(.pink)), "Pink picture icon beside the icon bar over a mail: pictures from the internet are hidden; press it to show them.")
+            sign(AnyView(Image(systemName: "photo.fill").font(.caption).foregroundStyle(.green)), "Green picture icon: pictures from the internet are shown; press it to hide them again.")
             sign(AnyView(HStack(spacing: 2) { ForEach(0..<3) { Circle().fill(Theme.people[$0]).frame(width: 9, height: 9) } }), "Colour in a conversation: one colour per person — the whole card by day, the name and a thin bar at night; in Candy the card's outline, in Bleached, iCloud and Gmail the name; your own mails stand on the right.")
         }
         .accessibilityElement(children: .contain).accessibilityIdentifier("guide-signs")

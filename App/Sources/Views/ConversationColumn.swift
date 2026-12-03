@@ -41,16 +41,11 @@ struct ConversationColumn: View {
                             Text(c.subject).font(.title3.bold()).foregroundStyle(Theme.conversation).lineLimit(2).accessibilityIdentifier("conversation-subject")
                             Text(c.summary).font(.callout).foregroundStyle(.secondary).accessibilityIdentifier("conversation-summary")
                         }.frame(maxWidth: .infinity, alignment: .leading)
-                        TopBar()
+                        HStack(spacing: 6) {
+                            if hasPictures(c) { PicturesButton(conversationID: c.id) }
+                            TopBar()
+                        }
                     }.padding(8)
-                    if wantsPictures(c) {
-                        HStack {
-                            Image(systemName: "photo.badge.exclamationmark").foregroundStyle(.secondary)
-                            Text("Pictures from the internet are hidden").font(.callout).foregroundStyle(.secondary)
-                            Spacer()
-                            ActionButton(action: .loadPictures, tint: Theme.conversation).controlSize(.small)
-                        }.padding(.horizontal, 8).padding(.bottom, 6).accessibilityIdentifier("pictures-bar")
-                    }
                     Divider()
                     ScrollView { mails(c).padding(8) }
                     Divider()
@@ -83,9 +78,9 @@ struct ConversationColumn: View {
         } message: { Text(link?.absoluteString ?? "") }
     }
 
-    /// 0.13: designed mail is on and one of this conversation's mails has a designed version, pictures not yet allowed.
-    private func wantsPictures(_ c: Conversation) -> Bool {
-        guard model.settings.designedMail, !model.picturesAllowed.contains(c.id) else { return false }
+    /// 0.15.1: designed mail is on and one of this conversation's mails has pictures from the internet (hidden or shown).
+    private func hasPictures(_ c: Conversation) -> Bool {
+        guard model.settings.designedMail else { return false }
         return c.messages.contains { m in
             let h = (model.bodies[m.id]?.html ?? "").lowercased()
             return ["src=\"http", "src='http", "src=http", "url(http", "url('http", "url(\"http", "background=\"http"].contains { h.contains($0) }
