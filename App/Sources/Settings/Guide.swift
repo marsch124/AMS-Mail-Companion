@@ -108,7 +108,8 @@ enum GuideContent {
             GuidePart(slug: "keys", title: "Keys", symbol: "keyboard", tint: Theme.keys, lines: [
                 "Every button shows its key in a small box beside it.",
                 "Press \(k(.commandBox)) to open Do anything, and type what you want.",
-                "Press \(k(.showKeys)) to see all keys.",
+                "Press \(k(.showKeys)) to see all keys, in cards by topic.",
+                "In that window, type in the search box to find a key; Help opens this guide.",
                 "Switch account has keys too: \(k(.switchAccount)), \(k(.firstInbox)) and \(k(.secondInbox)); they are also in the menu Go.",
                 "Change a key in Settings under Keys.",
             ]),

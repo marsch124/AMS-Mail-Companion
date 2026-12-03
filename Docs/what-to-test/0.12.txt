@@ -1,0 +1,8 @@
+AMS Mail Companion 0.12 (21) - Mac only.
+
+New All keys window. Please try:
+1. Press ⇧? : eight coloured cards, each key right after its words?
+2. Type "arch" in the search box, then "/" : only matching lines stay?
+3. Does Help open Settings at How it works? Does Open Settings open it at Keys?
+4. Does Esc close the window?
+5. Select a mail that has another mail starting with M below it, press ⇧M: does the box open for the mail you had open, and does the selection stay?

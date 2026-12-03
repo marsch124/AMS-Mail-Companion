@@ -7,6 +7,30 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.12", date: "3 Dec 2026", groups: [
+            WhatsNewGroup(title: "Read this first", lines: [
+                "The All keys window (⇧?) looks different now: eight small cards, a search box, and a Help button.",
+                "Before, the keys sat far to the right of their words, in two long lists. Now each key sits right after its words.",
+                "Fixed: ⇧M could make the open mail change by itself. Not proven on your real mail yet.",
+            ]),
+            WhatsNewGroup(title: "Changed: the All keys window", lines: [
+                "Eight cards, each with its own colour: Write & reply, File & sort, Mark & undo, Tasks & blocking, Go & find, Move around, Accounts & mail, View & help.",
+                "Each key sits right after its words, so you do not have to look across the window.",
+                "A search box at the top. Type a word (\"arch\") or a key (\"/\") and only the matching lines stay. Cards with no match go away.",
+                "New button \"Help\": opens Settings at How it works.",
+                "\"Open Settings\" is still there and opens Settings at Keys.",
+                "\"Done\" and Esc close the window, as before.",
+                "The window is bigger: at least 680 wide and 520 high.",
+                "Every key is in exactly one card.",
+            ]),
+            WhatsNewGroup(title: "Fixed", lines: [
+                "A letter that has no job in this app no longer moves the mail list to the row that starts with that letter.",
+                "This is the likely cause of ⇧M opening \"Always file\" for the next mail, not the one you had open.",
+            ]),
+            WhatsNewGroup(title: "Inside", lines: [
+                "The All keys window now comes from a shared package, AMS-Keys, so all AMS apps can use the same window.",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.11", date: "2 Dec 2026", groups: [
             WhatsNewGroup(title: "Read this first", lines: [
                 "On the iPhone and iPad you can now open the files of a mail. Before, a mail with files only said \"Has files \u{2014} open them on the Mac for now\".",
