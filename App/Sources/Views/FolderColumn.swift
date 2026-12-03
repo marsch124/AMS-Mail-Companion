@@ -45,6 +45,11 @@ struct FolderColumn: View {
                         ForEach(recent) { f in FolderRow(folder: f, title: f.name, dot: dot(f), waiting: 0) }
                     } header: { head("Recently used") }
                 }
+                ForEach(model.accounts) { a in
+                    Section {
+                        FolderTree(index: FolderIndex(model.folders, account: a.id), parentPath: "", depth: 0)
+                    } header: { head(a.name) }
+                }
                 Section {
                     Button { model.perform(.goToFolder) } label: {
                         HStack(spacing: 4) {
@@ -52,7 +57,6 @@ struct FolderColumn: View {
                             Text("Go to folder"); KeyHint(action: .goToFolder)
                         }
                     }.buttonStyle(.plain).accessibilityIdentifier("go-to-folder")
-                    Text("\(moreCount) more folders").font(.caption).foregroundStyle(.secondary)
                 }
             }
             .listStyle(.sidebar)
@@ -163,5 +167,85 @@ private struct AllInboxesRow: View {
         }
         .buttonStyle(.plain).help("iCloud and Gmail in one list — each row's dot shows its account")
         .accessibilityIdentifier("folder-row-All Inboxes").accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+
+/// 0.13: one account's folders arranged by parent. A folder sits under its nearest parent that is in the list; when the
+/// server hides the parent (Gmail's "[Gmail]" cannot be opened) it sits one level higher instead of vanishing.
+struct FolderIndex {
+    private(set) var children: [String: [MailFolder]] = [:]    // parent path ("" = top) → folders
+    init(_ all: [MailFolder], account: String) {
+        let mine = all.filter { $0.accountID == account }
+        let paths = Set(mine.map(\.path))
+        for f in mine {
+            var parent = ""
+            if !f.delimiter.isEmpty {
+                var parts = f.path.components(separatedBy: f.delimiter); parts.removeLast()
+                while !parts.isEmpty {
+                    let candidate = parts.joined(separator: f.delimiter)
+                    if paths.contains(candidate) { parent = candidate; break }
+                    parts.removeLast()
+                }
+            }
+            children[parent, default: []].append(f)
+        }
+        for k in children.keys {
+            children[k]?.sort { a, b in
+                if (a.role == .inbox) != (b.role == .inbox) { return a.role == .inbox }
+                return a.name.localizedStandardCompare(b.name) == .orderedAscending
+            }
+        }
+    }
+}
+
+/// 0.13: an account's folders as a tree with small arrows, like Apple Mail. A folder's children are built only when it is open,
+/// so a thousand Gmail labels cost nothing until opened. The count beside a folder is only the waiting mail we already know.
+private struct FolderTree: View {
+    @Environment(AppModel.self) private var model
+    let index: FolderIndex
+    let parentPath: String
+    let depth: Int
+    @State private var open: Set<String> = []
+
+    private func symbol(_ f: MailFolder) -> String {
+        switch f.role { case .inbox: "tray"; case .sent: "paperplane"; case .drafts: "doc"; case .trash: "trash"; case .archive: "archivebox"; case .junk: "xmark.bin"; case .other: "folder" }
+    }
+
+    var body: some View {
+        ForEach(index.children[parentPath] ?? []) { f in
+            let selected = model.selectedFolderID == f.id
+            let kids = !(index.children[f.path] ?? []).isEmpty, isOpen = open.contains(f.id)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 2) {
+                    Button { if isOpen { open.remove(f.id) } else { open.insert(f.id) } } label: {
+                        Image(systemName: "chevron.right").font(.caption2.bold()).foregroundStyle(.secondary)
+                            .rotationEffect(.degrees(isOpen ? 90 : 0)).frame(width: 14, height: 16)
+                    }.buttonStyle(.plain).opacity(kids ? 1 : 0).disabled(!kids)
+                        .accessibilityLabel(isOpen ? "Close \(f.name)" : "Open \(f.name)")
+                    Button { model.select(folderID: f.id) } label: {
+                        HStack(spacing: 6) {
+                            Image(systemName: symbol(f)).foregroundStyle(Theme.folders).frame(width: 16)
+                            Text(f.name).fontWeight(selected ? .semibold : .regular).lineLimit(1)
+                            Spacer(minLength: 2)
+                            if let n = model.waitingCounts[f.id], n > 0 { Text("\(n)").font(.caption).foregroundStyle(.secondary) }
+                        }
+                        .padding(.vertical, 1).padding(.horizontal, 4)
+                        .background(RoundedRectangle(cornerRadius: Theme.folderSelection?.corner ?? 5).fill(selected ? (Theme.folderSelection?.fill ?? Theme.folders.opacity(0.18)) : .clear))
+                        .contentShape(Rectangle())
+                    }.buttonStyle(.plain)
+                }
+                .padding(.leading, CGFloat(depth) * 12)
+                .accessibilityIdentifier("tree-row-\(f.name)")
+                .accessibilityAddTraits(selected ? .isSelected : [])
+                .dropDestination(for: MailDrag.self) { items, _ in
+                    let ids = Set(items.flatMap(\.ids))
+                    let all = model.conversations.flatMap(\.messages).filter { ids.contains($0.id) }
+                    guard let first = all.first, first.accountID == f.accountID else { return false }
+                    model.move(all, to: f); return true
+                }
+                if kids && isOpen { FolderTree(index: index, parentPath: f.path, depth: depth + 1) }
+            }
+        }
     }
 }

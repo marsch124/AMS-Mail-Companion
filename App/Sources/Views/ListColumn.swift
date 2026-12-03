@@ -230,10 +230,13 @@ private struct ConversationRow: View {
         let c = conversation, last = c.newest
         let colour = last.flatMap { model.account($0.accountID) }.map { Color(hex: $0.colourHex) } ?? .secondary
         HStack(alignment: .top, spacing: 6) {
-            Group {
-                if c.hasUnread { Circle().fill(colour) } else { Circle().strokeBorder(colour, lineWidth: 1.5) }
-            }.frame(width: 9, height: 9).padding(.top, 5)
-             .help("Filled dot: something not read yet. Ring: all read.")
+            ZStack(alignment: .topLeading) {
+                SenderCircle(person: last?.from ?? Person(name: "", address: ""), size: 30)
+                Group {
+                    if c.hasUnread { Circle().fill(colour) } else { Circle().strokeBorder(colour, lineWidth: 1.5) }
+                }.frame(width: 10, height: 10).background(Circle().fill(Color(nsColor: .windowBackgroundColor))).offset(x: -4, y: -3)
+                 .help("Filled dot: something not read yet. Ring: all read. The colour is the account.")
+            }.padding(.top, 2).padding(.leading, 4)
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 4) {
                     Text(c.people.map(\.display).joined(separator: ", ")).font(.body).lineLimit(1)

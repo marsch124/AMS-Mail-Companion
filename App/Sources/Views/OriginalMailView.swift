@@ -52,18 +52,21 @@ struct OriginalMailView: View {
     }
 }
 
-private struct MailWebView: NSViewRepresentable {
+struct MailWebView: NSViewRepresentable {
     let html: String
     let blockRemote: Bool
+    var onHeight: ((CGFloat) -> Void)? = nil
     let onLink: (URL) -> Void
 
-    func makeCoordinator() -> Coordinator { Coordinator(onLink: onLink) }
+    func makeCoordinator() -> Coordinator { Coordinator(onLink: onLink, onHeight: onHeight) }
 
     func makeNSView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.defaultWebpagePreferences.allowsContentJavaScript = false
         let web = WKWebView(frame: .zero, configuration: config)
+        if onHeight != nil { web.setValue(false, forKey: "drawsBackground") }
         web.navigationDelegate = context.coordinator
+        context.coordinator.shownHTML = html
         let load = { web.loadHTMLString(html, baseURL: nil) }
         if blockRemote {
             let rules = #"[{"trigger":{"url-filter":"^https?://"},"action":{"type":"block"}}]"#
@@ -74,11 +77,31 @@ private struct MailWebView: NSViewRepresentable {
         } else { load() }
         return web
     }
-    func updateNSView(_ web: WKWebView, context: Context) { context.coordinator.onLink = onLink }
+    func updateNSView(_ web: WKWebView, context: Context) {
+        let c = context.coordinator
+        c.onLink = onLink; c.onHeight = onHeight
+        if c.shownHTML != html { c.shownHTML = html; web.loadHTMLString(html, baseURL: nil) }   // a refetched text shows at once
+        else if onHeight != nil { c.measure(web, after: 0.05) }                                  // the width changed: wrapping changes
+    }
 
     final class Coordinator: NSObject, WKNavigationDelegate {
         var onLink: (URL) -> Void
-        init(onLink: @escaping (URL) -> Void) { self.onLink = onLink }
+        var onHeight: ((CGFloat) -> Void)?
+        init(onLink: @escaping (URL) -> Void, onHeight: ((CGFloat) -> Void)?) { self.onLink = onLink; self.onHeight = onHeight }
+        var shownHTML = ""
+        /// Asks how tall the mail's own content is (not the window: that could never shrink). The page's scripts are off; the
+        /// app may still ask. Pictures arrive late, so it asks again a few times.
+        func measure(_ web: WKWebView, after delay: Double) {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self, weak web] in
+                web?.evaluateJavaScript("Math.ceil(Math.max(document.body.getBoundingClientRect().bottom + window.scrollY, 0)) + 8") { v, _ in
+                    if let h = (v as? NSNumber)?.doubleValue, h > 0 { self?.onHeight?(CGFloat(h)) }
+                }
+            }
+        }
+        func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+            guard onHeight != nil else { return }
+            for d in [0.0, 0.4, 1.2, 3.0, 6.0] { measure(webView, after: d) }
+        }
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
             if action.navigationType == .linkActivated {
                 if let u = action.request.url, ["http", "https", "mailto"].contains(u.scheme?.lowercased() ?? "") { onLink(u) }

@@ -38,4 +38,11 @@ final class SettingsTests: XCTestCase {
         XCTAssertTrue(s.lookPerAccount)
         XCTAssertEqual(s.accountLooks, ["a": .gmail])
     }
+
+    func testDesignedMailIsOnForOldSettingsFiles() throws {
+        let s = try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8))
+        XCTAssertTrue(s.designedMail)
+        let off = try JSONDecoder().decode(AppSettings.self, from: Data(#"{"designedMail": false}"#.utf8))
+        XCTAssertFalse(off.designedMail)
+    }
 }

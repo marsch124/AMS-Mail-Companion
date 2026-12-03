@@ -5,12 +5,12 @@ import MailCompanionCore
 struct LookPane: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var scheme
-    private struct Draft: Equatable { var look: AppLook; var previewLines: Int; var foldersHidden: Bool; var undoSeconds: Int; var perAccount: Bool; var accountLooks: [String: AppLook] }
+    private struct Draft: Equatable { var look: AppLook; var previewLines: Int; var foldersHidden: Bool; var undoSeconds: Int; var perAccount: Bool; var accountLooks: [String: AppLook]; var designed: Bool }
     @State private var draft: Draft?
 
     private var saved: Draft {
         let s = model.settings
-        return Draft(look: s.look, previewLines: s.previewLines, foldersHidden: s.foldersHidden, undoSeconds: s.undoSeconds, perAccount: s.lookPerAccount, accountLooks: s.accountLooks)
+        return Draft(look: s.look, previewLines: s.previewLines, foldersHidden: s.foldersHidden, undoSeconds: s.undoSeconds, perAccount: s.lookPerAccount, accountLooks: s.accountLooks, designed: s.designedMail)
     }
 
     var body: some View {
@@ -56,6 +56,9 @@ struct LookPane: View {
                         ForEach([0, 1, 2], id: \.self) { Text($0 == 0 ? "None" : "\($0)").tag($0) }
                     }
                     .pickerStyle(.segmented).accessibilityIdentifier("look-preview-lines")
+                    Toggle("Show mail as designed", isOn: d.designed).accessibilityIdentifier("look-designed-mail")
+                    Text("On: the mail looks as its sender made it, with pictures hidden until you press Load pictures. Off: plain words.")
+                        .font(.caption).foregroundStyle(.secondary)
                     Toggle("Hide the folder column", isOn: d.foldersHidden).accessibilityIdentifier("look-hide-folders")
                     Picker("Seconds to undo", selection: d.undoSeconds) {
                         ForEach([5, 10, 20, 30], id: \.self) { Text("\($0)").tag($0) }
@@ -70,7 +73,7 @@ struct LookPane: View {
             SettingsButtons(changed: current != saved, tint: Theme.color(LookRules.palette(for: current.look).list), cancel: { draft = nil }, save: {
                 model.settings.look = current.look; model.settings.previewLines = current.previewLines
                 model.settings.foldersHidden = current.foldersHidden; model.settings.undoSeconds = current.undoSeconds
-                model.settings.lookPerAccount = current.perAccount; model.settings.accountLooks = current.accountLooks
+                model.settings.designedMail = current.designed; model.settings.lookPerAccount = current.perAccount; model.settings.accountLooks = current.accountLooks
                 draft = nil
             }, idPrefix: "look")
             .padding(.horizontal, 16).padding(.vertical, 8)

@@ -7,6 +7,40 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.13", date: "3 Dec 2026", groups: [
+            WhatsNewGroup(title: "Read this first", lines: [
+                "The Mac window now looks like Apple Mail. Mail shows as its sender designed it, mail rows have a round picture with the sender's letters, the folders form a tree, and a row of icons sits over the mail.",
+                "The iPhone is unchanged.",
+                "Not tried on your real mail yet.",
+            ]),
+            WhatsNewGroup(title: "New: mail as its sender designed it (Mac)", lines: [
+                "Before, every mail showed as plain words. Now the reading pane shows the mail with the sender's colours, layout and pictures.",
+                "Pictures from the internet stay hidden at first. A small bar above the mail says \"Load pictures\". Press it and they come.",
+                "A mail that has no designed version still shows as plain text, as before.",
+                "Links ask before they open.",
+                "New switch in Settings under Look: \"Show mail as designed\". Switch it off and every mail shows as plain text again.",
+            ]),
+            WhatsNewGroup(title: "New: round letters in the mail list (Mac)", lines: [
+                "Before, a row began with the sender's name. Now each row has a round picture with the sender's initials, in the sender's colour, like Apple Mail.",
+                "The same sender always has the same colour.",
+            ]),
+            WhatsNewGroup(title: "Changed: the folder column is a tree (Mac)", lines: [
+                "Before, the folders were one flat list. Now each account (iCloud, Gmail) has its own folders under its name.",
+                "A folder with sub-folders has a small arrow. Click it to open or close the sub-folders.",
+                "Inboxes, Favourites and Recently used stay on top.",
+                "A number shows only for the waiting mail in the Inboxes. Other folders show no number now.",
+            ]),
+            WhatsNewGroup(title: "Changed: a bar of icons over the mail (Mac)", lines: [
+                "New bar over the mail with seven icons: Reply, Reply to all, Forward, Archive, Move, Trash and Star.",
+                "Rest the pointer on an icon to see its word and its key.",
+                "The buttons under the mail stay for PARAGON task, Add to calendar, Always file this sender, Block sender and Unsubscribe.",
+                "The keys are the same as before.",
+            ]),
+            WhatsNewGroup(title: "Guide", lines: [
+                "How it works: the window, conversations and Look parts are updated.",
+                "Signs in this app has two new signs: round letters, and the Load pictures bar.",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.12.1", date: "3 Dec 2026", groups: [
             WhatsNewGroup(title: "Read this first", lines: [
                 "The key list in Settings, under Keys, is tidier. Before, each key sat at the far right of the window, away from its words, and the list touched the window's edge.",

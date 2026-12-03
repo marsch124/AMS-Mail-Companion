@@ -1,0 +1,3 @@
+AMS Mail Companion 0.13 (23) - Mac only.
+
+Apple Mail look. Please check: (1) open a newsletter - does it show as designed, with pictures hidden until you press Load pictures? (2) round letters beside each mail in the list; (3) the folder tree: arrows open and close sub-folders under iCloud and Gmail, and a click opens the folder; (4) the icons over the mail: Reply, Reply to all, Forward, Archive, Move, Trash, Star. Settings > Look > "Show mail as designed" turns (1) off.

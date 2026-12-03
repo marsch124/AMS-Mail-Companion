@@ -1,0 +1,67 @@
+import SwiftUI
+import MailCompanionCore
+
+/// 0.13 (Apple Mail look): the round sender picture — initials in the sender's colour.
+struct SenderCircle: View {
+    let person: Person
+    var size: CGFloat = 30
+    private var initials: String {
+        let words = person.display.split(whereSeparator: { $0 == " " || $0 == "." || $0 == "@" }).filter { $0.first?.isLetter == true }
+        let letters = words.prefix(2).compactMap { $0.first.map { String($0).uppercased() } }
+        return letters.isEmpty ? "?" : letters.joined()
+    }
+    /// The same address always gets the same colour.
+    private var colour: Color {
+        let sum = person.address.lowercased().unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFF }
+        return Theme.people[sum % Theme.people.count]
+    }
+    var body: some View {
+        Text(initials).font(.system(size: size * 0.38, weight: .semibold)).foregroundStyle(.white)
+            .frame(width: size, height: size).background(Circle().fill(colour))
+            .accessibilityHidden(true)
+    }
+}
+
+/// 0.13: the row of icons over the mail, like Apple Mail's toolbar. Each shows its word and key when the pointer rests on it.
+struct TopBar: View {
+    @Environment(AppModel.self) private var model
+    static let actions: [MailAction] = [.reply, .replyAll, .forward, .putAway, .move, .trash, .star]
+    var body: some View {
+        HStack(spacing: 2) {
+            ForEach(Self.actions) { a in
+                Button { model.perform(a) } label: {
+                    Image(systemName: a == .star && model.selectedConversation?.messages.contains(where: \.isStarred) == true ? "star.fill" : a.symbol)
+                        .frame(width: 24, height: 20)
+                }
+                .buttonStyle(.borderless).foregroundStyle(model.canPerform(a) ? Theme.conversation : Color.secondary.opacity(0.5))
+                .disabled(!model.canPerform(a))
+                .help(a.title + (model.settings.key(for: a).map { "  (\($0.label))" } ?? ""))
+                .accessibilityLabel(a.title)
+                .accessibilityIdentifier("top-\(a.rawValue)")
+                if a == .forward || a == .move { Divider().frame(height: 14).padding(.horizontal, 2) }
+            }
+        }
+        .padding(.horizontal, 6).padding(.vertical, 3)
+        .background(Capsule().fill(Color.secondary.opacity(0.12)))
+    }
+}
+
+/// 0.13: one mail as its sender designed it. JavaScript off; every remote load blocked until the conversation may load pictures.
+struct DesignedMailBody: View {
+    let html: String
+    let blockRemote: Bool
+    let onLink: (URL) -> Void
+    @State private var height: CGFloat = 60
+
+    private var page: String {
+        "<meta name=\"viewport\" content=\"width=device-width\"><style>:root{color-scheme:light} body{margin:8px;font-family:-apple-system,Helvetica,sans-serif;font-size:14px;color:#111;word-wrap:break-word} img{max-width:100%;height:auto} table{max-width:100%}</style>" + html
+    }
+    var body: some View {
+        MailWebView(html: page, blockRemote: blockRemote, onHeight: { height = min(max($0, 40), 20000) }, onLink: onLink)
+            .id(blockRemote)
+            .frame(height: height)
+            .background(Color.white)
+            .clipShape(RoundedRectangle(cornerRadius: 6))
+            .accessibilityIdentifier("designed-mail")
+    }
+}

@@ -23,6 +23,7 @@ struct ConversationColumn: View {
     @State private var showAllEarlier = false
     @State private var showQuoted: Set<String> = []
     @State private var original: MailMessage?
+    @State private var link: URL?
     @Environment(\.colorScheme) private var scheme     // the "New" label: dark letters on the light night colours
 
     private func actionRow(_ actions: [MailAction]) -> some View {
@@ -35,26 +36,34 @@ struct ConversationColumn: View {
             if model.choosingSeveral { ChosenPanel() }
             else if let c = model.selectedConversation {
                 VStack(spacing: 0) {
-                    VStack(alignment: .leading, spacing: 1) {
-                        Text(c.subject).font(.title3.bold()).foregroundStyle(Theme.conversation).accessibilityIdentifier("conversation-subject")
-                        Text(c.summary).font(.callout).foregroundStyle(.secondary).accessibilityIdentifier("conversation-summary")
-                    }.frame(maxWidth: .infinity, alignment: .leading).padding(8)
+                    HStack(alignment: .top, spacing: 8) {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text(c.subject).font(.title3.bold()).foregroundStyle(Theme.conversation).lineLimit(2).accessibilityIdentifier("conversation-subject")
+                            Text(c.summary).font(.callout).foregroundStyle(.secondary).accessibilityIdentifier("conversation-summary")
+                        }.frame(maxWidth: .infinity, alignment: .leading)
+                        TopBar()
+                    }.padding(8)
+                    if wantsPictures(c) {
+                        HStack {
+                            Image(systemName: "photo.badge.exclamationmark").foregroundStyle(.secondary)
+                            Text("Pictures from the internet are hidden").font(.callout).foregroundStyle(.secondary)
+                            Spacer()
+                            ActionButton(action: .loadPictures, tint: Theme.conversation).controlSize(.small)
+                        }.padding(.horizontal, 8).padding(.bottom, 6).accessibilityIdentifier("pictures-bar")
+                    }
                     Divider()
                     ScrollView { mails(c).padding(8) }
                     Divider()
-                    // One row when the window is wide enough, else two — never cut off, never scrolled away.
+                    // 0.13: the everyday buttons are the icons above; these are the extras. One row when wide, else two.
                     ViewThatFits(in: .horizontal) {
-                        actionRow(ConversationActions.all(model))
+                        actionRow(ConversationActions.extras(model))
                         VStack(alignment: .leading, spacing: 4) {
-                            actionRow([.reply, .replyAll, .move, .putAway]); actionRow(Array(ConversationActions.all(model).dropFirst(4)))
+                            let e = ConversationActions.extras(model)
+                            actionRow(Array(e.prefix(2))); actionRow(Array(e.dropFirst(2)))
                         }
                         VStack(alignment: .leading, spacing: 4) {
-                            actionRow([.reply, .replyAll, .move, .putAway]); actionRow([.paragonTask, .addToCalendar, .star, .trash]); actionRow(Array(ConversationActions.all(model).dropFirst(8)))
-                        }
-                        // The smallest window: three buttons a row.
-                        VStack(alignment: .leading, spacing: 4) {
-                            let all = ConversationActions.all(model)
-                            ForEach(Array(stride(from: 0, to: all.count, by: 3)), id: \.self) { i in actionRow(Array(all[i..<min(i + 3, all.count)])) }
+                            let e = ConversationActions.extras(model)
+                            ForEach(Array(stride(from: 0, to: e.count, by: 2)), id: \.self) { i in actionRow(Array(e[i..<min(i + 2, e.count)])) }
                         }
                     }.controlSize(.small).padding(8).frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -65,6 +74,24 @@ struct ConversationColumn: View {
         .onChange(of: model.conversations, initial: true) { marks.record(model.conversations) }
         .onChange(of: model.selectedConversationID) { old, _ in marks.forget(old); showAllEarlier = false; showQuoted = [] }
         .sheet(item: $original) { m in OriginalMailView(message: m, conversationID: m.threadID) }
+        .alert(linkTitle, isPresented: Binding(get: { link != nil }, set: { if !$0 { link = nil } })) {
+            Button("Open") { if let u = link { model.openURL(u) }; link = nil }
+            Button("Cancel", role: .cancel) { link = nil }
+        } message: { Text(link?.absoluteString ?? "") }
+    }
+
+    /// 0.13: designed mail is on and one of this conversation's mails has a designed version, pictures not yet allowed.
+    private func wantsPictures(_ c: Conversation) -> Bool {
+        guard model.settings.designedMail, !model.picturesAllowed.contains(c.id) else { return false }
+        return c.messages.contains { m in
+            let h = (model.bodies[m.id]?.html ?? "").lowercased()
+            return ["src=\"http", "src='http", "src=http", "url(http", "url('http", "url(\"http", "background=\"http"].contains { h.contains($0) }
+        }
+    }
+    private var linkTitle: String {
+        guard let u = link else { return "" }
+        let s = (u.host ?? u.absoluteString) + u.path
+        return "Open " + (s.count > 60 ? String(s.prefix(60)) + "…" : s) + "?"
     }
 
     @ViewBuilder private func mails(_ c: Conversation) -> some View {
@@ -94,17 +121,24 @@ struct ConversationColumn: View {
         let own = isOwn(m), colour = Theme.person(m.from, in: c)
         let body = model.bodies[m.id]
         let parts = body.map { QuoteFolder.split($0.text) }
+        let html = model.settings.designedMail ? (body?.html ?? "") : ""
+        let designed = !html.isEmpty
         return HStack {
-            if own { Spacer(minLength: 40) }
+            if own && !designed { Spacer(minLength: 40) }
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
+                    if designed { SenderCircle(person: m.from, size: 26) }
                     Text("\(m.from.display) · \(stamp(m.date))").font(.callout.bold()).foregroundStyle(colour)
                     if marks.ids.contains(m.id) { Text("New").font(.caption.bold()).foregroundStyle(scheme == .dark ? Color.black : Color.white).padding(.horizontal, 5).background(Capsule().fill(Theme.conversation)) }
                     Spacer(minLength: 0)
                     Button("Show original") { original = m }.buttonStyle(.link).font(.caption).accessibilityIdentifier("show-original")
                 }
-                Text(parts.map { readable($0.fresh) } ?? AttributedString("Loading…")).font(.body).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
-                if let q = parts?.quoted {
+                if designed {
+                    DesignedMailBody(html: html, blockRemote: !model.picturesAllowed.contains(c.id)) { link = $0 }
+                } else {
+                    Text(parts.map { readable($0.fresh) } ?? AttributedString("Loading…")).font(.body).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+                }
+                if !designed, let q = parts?.quoted {
                     let on = showQuoted.contains(m.id)
                     Button(on ? "Hide earlier text" : "Show earlier text") { if on { showQuoted.remove(m.id) } else { showQuoted.insert(m.id) } }
                         .buttonStyle(.link).font(.caption)
@@ -122,8 +156,8 @@ struct ConversationColumn: View {
             }
             .padding(8)
             .background(MailCard(colour: colour))
-            .frame(maxWidth: 560, alignment: own ? .trailing : .leading)
-            if !own { Spacer(minLength: 40) }
+            .frame(maxWidth: designed ? .infinity : 560, alignment: own ? .trailing : .leading)
+            if !own && !designed { Spacer(minLength: 40) }
         }
     }
 
@@ -150,6 +184,10 @@ struct ConversationColumn: View {
 @MainActor enum ConversationActions {
     static func all(_ model: AppModel) -> [MailAction] {
         [.reply, .replyAll, .move, .putAway, .paragonTask, .addToCalendar, .star, .trash, .fileSenderAlways, .blockSender] + (model.canUnsubscribe ? [.unsubscribe] : [])
+    }
+    /// 0.13: what the icon bar over the mail does not have.
+    static func extras(_ model: AppModel) -> [MailAction] {
+        [.paragonTask, .addToCalendar, .fileSenderAlways, .blockSender] + (model.canUnsubscribe ? [.unsubscribe] : [])
     }
 }
 

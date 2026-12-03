@@ -16,10 +16,12 @@ enum GuideContent {
         [
             GuidePart(slug: "window", title: "The window", symbol: "rectangle.split.3x1", tint: Theme.folders, lines: [
                 "Three columns: folders on the left, the mail list in the middle, the conversation on the right.",
+                "The folders are a tree: each account has its own folders, and a small arrow opens or closes the sub-folders.",
+                "Inboxes, Favourites and Recently used stay on top; a number shows only for the waiting mail in the Inboxes.",
                 "Drag a divider between the columns to change a width; double-click it to go back to the start width.",
                 "The window opens at a size that fits your screen, and the Mac remembers the size you drag it to.",
                 "Press \(k(.toggleFolders)) to hide or show the folder column.",
-                "Each row in the list shows the sender, the subject in grey, and a light-grey line with the first words of the mail.",
+                "On the Mac each row in the list starts with a round picture with the sender's letters, then the sender, the subject in grey, and a light-grey line with the first words of the mail.",
                 "A filled dot in front of a row means not read yet; the sender's name is never bold.",
                 "Press \(k(.checkNow)) to check for new mail now: the button says \"Checking…\" while it runs and \"Checked just now\" when it went well; it also checks by itself every 5 minutes.",
                 "The down and up arrows (or \(k(.nextConversation)) and \(k(.previousConversation))) walk the mail list; each mail shows on the right at once.",
@@ -57,8 +59,10 @@ enum GuideContent {
                 "A conversation reads like a chat: oldest mail first, each mail once.",
                 "Every person has a colour, and your own mails stand on the right.",
                 "Repeated quotes are folded away; you read only what is new.",
-                "Pictures stay blocked until you press \(k(.loadPictures)) for that conversation.",
-                "A long web address shows as a short link, such as \"example.so \u{2197}\"; click it to open the page.",
+                "On the Mac a mail shows as its sender designed it, with colours and layout; Settings under Look has the switch \"Show mail as designed\".",
+                "A bar of icons over the mail has Reply, Reply to all, Forward, Archive, Move, Trash and Star; rest the pointer on one to see its key.",
+                "Pictures from the internet stay hidden until you press \"Load pictures\" in the bar above the mail (or \(k(.loadPictures))) for that conversation.",
+                "A long web address shows as a short link, such as \"example.so \u{2197}\"; click it to open the page; the app asks before it opens.",
             ]),
             GuidePart(slug: "search", title: "Search", symbol: "magnifyingglass", tint: Theme.search, lines: [
                 "Press \(k(.search)) and type; results appear while you type.",
@@ -280,6 +284,8 @@ private struct SignsSection: View {
             sign(AnyView(Text("example.so \u{2197}").font(.caption).foregroundStyle(Theme.list)), "\"example.so \u{2197}\": a link to a web page; click it to open.")
             sign(AnyView(Text("3 chosen").font(.caption.weight(.semibold)).foregroundStyle(Theme.list)), "\"3 chosen\" on the right: that many mails are picked; the buttons act on all of them.")
             sign(AnyView(Text("1").font(.system(size: 9, weight: .bold)).foregroundStyle(.white).frame(width: 15, height: 15).background(Circle().fill(Color.black.opacity(0.78)))), "Numbered black circle on a guide picture: the line with the same number under the picture.")
+            sign(AnyView(Text("AB").font(.caption.weight(.bold)).foregroundStyle(.white).frame(width: 24, height: 24).background(Circle().fill(Theme.list))), "Round letters: who sent it (the sender's initials, in the sender's colour).")
+            sign(AnyView(Label("Load pictures", systemImage: "photo").font(.caption).foregroundStyle(Theme.conversation)), "\"Load pictures\" bar above a mail: pictures from the internet are hidden; press it to show them.")
             sign(AnyView(HStack(spacing: 2) { ForEach(0..<3) { Circle().fill(Theme.people[$0]).frame(width: 9, height: 9) } }), "Colour in a conversation: one colour per person — the whole card by day, the name and a thin bar at night; in Candy the card's outline, in Bleached, iCloud and Gmail the name; your own mails stand on the right.")
         }
         .accessibilityElement(children: .contain).accessibilityIdentifier("guide-signs")
