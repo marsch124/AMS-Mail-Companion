@@ -52,6 +52,12 @@ struct OriginalMailView: View {
     }
 }
 
+/// A web view inside a mail pane that scrolls by itself: it hands the mouse wheel and trackpad to the pane around it,
+/// otherwise the page (as tall as its content) would swallow the scrolling and the mail could not be scrolled.
+final class PassScrollWebView: WKWebView {
+    override func scrollWheel(with event: NSEvent) { nextResponder?.scrollWheel(with: event) }
+}
+
 struct MailWebView: NSViewRepresentable {
     let html: String
     let blockRemote: Bool
@@ -63,7 +69,7 @@ struct MailWebView: NSViewRepresentable {
     func makeNSView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.defaultWebpagePreferences.allowsContentJavaScript = false
-        let web = WKWebView(frame: .zero, configuration: config)
+        let web: WKWebView = onHeight != nil ? PassScrollWebView(frame: .zero, configuration: config) : WKWebView(frame: .zero, configuration: config)
         if onHeight != nil { web.setValue(false, forKey: "drawsBackground") }
         web.navigationDelegate = context.coordinator
         context.coordinator.shownHTML = html

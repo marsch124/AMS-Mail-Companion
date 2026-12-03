@@ -7,6 +7,13 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.15.2", date: "3 Dec 2026", groups: [
+            WhatsNewGroup(title: "Fixed: scrolling in a mail (Mac)", lines: [
+                "Before, a mail shown as designed could not be scrolled with the mouse wheel or trackpad: the page inside the mail kept the scrolling for itself.",
+                "Now the wheel and trackpad scroll the whole mail, also when the pointer is over the mail's text or pictures.",
+                "The mail no longer has a second scroll bar inside it.",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.15.1", date: "3 Dec 2026", groups: [
             WhatsNewGroup(title: "Read this first", lines: [
                 "Mac. The grey bar above a mail that said \"Pictures from the internet are hidden\" is gone. A small round picture icon takes its place.",

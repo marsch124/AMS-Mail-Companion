@@ -72,7 +72,7 @@ struct DesignedMailBody: View {
     @State private var height: CGFloat = 60
 
     private var page: String {
-        "<meta name=\"viewport\" content=\"width=device-width\"><style>:root{color-scheme:light} body{margin:8px;font-family:-apple-system,Helvetica,sans-serif;font-size:14px;color:#111;word-wrap:break-word} img{max-width:100%;height:auto} table{max-width:100%}</style>" + html
+        "<meta name=\"viewport\" content=\"width=device-width\"><style>:root{color-scheme:light} html{overflow-y:hidden} body{margin:8px;font-family:-apple-system,Helvetica,sans-serif;font-size:14px;color:#111;word-wrap:break-word} img{max-width:100%;height:auto} table{max-width:100%}</style>" + html
     }
     var body: some View {
         MailWebView(html: page, blockRemote: blockRemote, onHeight: { height = min(max($0, 40), 20000) }, onLink: onLink)

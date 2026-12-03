@@ -1,0 +1,3 @@
+AMS Mail Companion 0.15.2 (27) - Mac only.
+
+Only one thing: open a newsletter (a designed mail) and scroll it with the wheel or trackpad, with the pointer over the text and over a picture. Does it scroll all the way down?

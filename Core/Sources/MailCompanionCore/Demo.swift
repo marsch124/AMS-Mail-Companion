@@ -45,7 +45,14 @@ public enum Demo {
             m(icloud, 9, "<n3@example.com>", "Harbour Weekly", harbourNews, 24 * 3, "News from the harbour: the boat show is on Saturday.", read: false, unsub: newsletterHeader),
         ]
         let threaded = Threading.assign(list.map(\.0))
-        return list.map { pair in (threaded.first { $0.id == pair.0.id }!, pair.1) }
+        // One designed mail (long, with a picture from the internet) so pictures, the pictures icon and scrolling can be seen.
+        let longHTML = "<div style=\"background:#1f3a8a;color:white;padding:24px;font-size:20px\">Clay studio</div><img src=\"https://example.com/class.png\" width=\"300\" height=\"120\" alt=\"class\">"
+            + (1...30).map { "<p>Class note \($0): bring clay, a towel and an apron. We start at 1pm ET and finish at 3pm.</p>" }.joined()
+        return list.map { pair in
+            var body = pair.1
+            if pair.0.messageID == "<p1@example.com>" { body.html = longHTML }
+            return (threaded.first { $0.id == pair.0.id }!, body)
+        }
     }
 
     /// A small one-page PDF with invented words, so a demo file really opens (0.11).
