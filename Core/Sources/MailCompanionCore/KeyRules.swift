@@ -139,6 +139,18 @@ public enum KeyRules {
         ("Help", [.commandBox, .showKeys, .settings]),
     ]
 
+    /// The "All keys" window: small topic cards, each action in exactly one (tested).
+    public static let cardGroups: [(title: String, actions: [MailAction])] = [
+        ("Write & reply", [.newMail, .reply, .replyAll, .forward]),
+        ("File & sort", [.move, .fileSenderAlways, .putAway, .trash]),
+        ("Mark & undo", [.star, .markUnread, .undo]),
+        ("Tasks & blocking", [.paragonTask, .addToCalendar, .blockSender, .unsubscribe]),
+        ("Go & find", [.search, .goToFolder, .goThrough, .everythingWithPerson, .statistics]),
+        ("Move around", [.nextConversation, .previousConversation, .openConversation, .back]),
+        ("Accounts & mail", [.switchAccount, .firstInbox, .secondInbox, .checkNow]),
+        ("View & help", [.toggleFolders, .loadPictures, .commandBox, .showKeys, .settings]),
+    ]
+
     /// The Command-K box: every typed word must start a word of the title; then words found inside a word.
     public static func filter(_ query: String) -> [MailAction] {
         let words = query.lowercased().split(whereSeparator: { $0 == " " }).map(String.init)

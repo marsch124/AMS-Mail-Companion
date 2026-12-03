@@ -116,4 +116,10 @@ final class ArrowKeyTests: XCTestCase {
         XCTAssertTrue(KeyRules.clashes(in: AppSettings()).isEmpty)
         for p in KeyPreset.allCases { var s = AppSettings(); KeyRules.apply(p, in: &s); XCTAssertEqual(s.keys[MailAction.switchAccount.rawValue], nil) }
     }
+
+    func testEveryActionIsInExactlyOneKeysCard() {
+        let all = KeyRules.cardGroups.flatMap(\.actions)
+        XCTAssertEqual(Set(all), Set(MailAction.allCases))
+        XCTAssertEqual(all.count, MailAction.allCases.count)
+    }
 }

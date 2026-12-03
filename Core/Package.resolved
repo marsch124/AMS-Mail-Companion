@@ -1,6 +1,14 @@
 {
-  "originHash" : "074e6a492201a1dddfce787f2e6d1121b10d2d8046ecc25a2338364614666967",
+  "originHash" : "524dcc7523b8de5056a7b809d06e85fbc003ff1cd2fa5f6ece221dd151a7ec78",
   "pins" : [
+    {
+      "identity" : "ams-keys",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/marsch124/AMS-Keys",
+      "state" : {
+        "revision" : "5fa02f48eaf5386819bab9eb8fc124010c1c4881"
+      }
+    },
     {
       "identity" : "grdb.swift",
       "kind" : "remoteSourceControl",

@@ -56,7 +56,16 @@ extension NSEvent {
            model.sheet == nil, !isTyping((event.window ?? window).firstResponder), model.canPerform(walk) {
             model.perform(walk); return nil
         }
-        guard let action = KeyRules.action(for: stroke, in: model.settings) else { return event }
+        guard let action = KeyRules.action(for: stroke, in: model.settings) else {
+            // A letter with no job must not reach the mail list: a table jumps to the row that starts with that letter
+            // ("type to select") and the open mail changes by itself.
+            if model.sheet == nil, !stroke.command, !stroke.control, !isTyping((event.window ?? window).firstResponder),
+               (event.window ?? window).firstResponder is NSTableView || (event.window ?? window).firstResponder is NSOutlineView,
+               let c = event.charactersIgnoringModifiers, c.count == 1, c.rangeOfCharacter(from: .letters.union(.decimalDigits)) != nil {
+                return nil
+            }
+            return event
+        }
         let isEscape = stroke == KeyStroke("escape")
         if model.sheet != nil, !isEscape, !stroke.command { return event }          // a sheet handles its own keys
         // The first responder of the sheet's parent is still the field behind the sheet, so look at the key window.

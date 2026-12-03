@@ -19,6 +19,9 @@ settings:
 packages:
   MailCompanionCore:
     path: Core
+  AMSKeys:
+    url: https://github.com/marsch124/AMS-Keys
+    revision: 5fa02f48eaf5386819bab9eb8fc124010c1c4881
 targets:
   AMSMailCompanion:
     type: application
@@ -31,6 +34,8 @@ targets:
         product: MailCompanionCore
       - package: MailCompanionCore
         product: MailEngine
+      - package: AMSKeys
+        product: AMSKeys
     entitlements:
       path: App/Config/App.entitlements
       properties:

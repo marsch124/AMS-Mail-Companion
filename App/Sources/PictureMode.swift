@@ -46,7 +46,7 @@ enum PictureMode {
             await shot("move-\(tag)", MoveBox(purpose: .move, startTyped: "tra"), fresh(), 460, 420, night, dir)
             await shot("goto-\(tag)", MoveBox(purpose: .goTo), fresh(), 460, 480, night, dir)
             await shot("command-\(tag)", CommandBox(), fresh(), 480, 520, night, dir)
-            await shot("keys-\(tag)", KeysSheet(), fresh(), 640, 560, night, dir)
+            await shot("keys-\(tag)", KeysSheet(), fresh(), 720, 640, night, dir)
             let writing = fresh(); writing.perform(.replyAll)
             if let id = writing.drafts.last?.id { await shot("write-\(tag)", ComposeView(draftID: id), writing, 640, 560, night, dir) }
             await shot("settings-accounts-\(tag)", AccountsPane(), fresh(), 600, 520, night, dir)
