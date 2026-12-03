@@ -34,6 +34,7 @@ struct ListColumn: View {
     @State private var fromText = ""
     @State private var folderOpen = false
 
+    private var shown: [Conversation] { model.shownConversations }
     private var words: [String] { model.searchText.split(separator: " ").map(String.init).filter { !$0.contains(":") } }
 
     var body: some View {
@@ -101,7 +102,7 @@ struct ListColumn: View {
                         else if let id = ids.first { model.select(conversationID: id) }
                         else { model.chosenIDs = [] }
                     })) {
-                    ForEach(Array(model.conversations.enumerated()), id: \.element.id) { n, c in
+                    ForEach(Array(shown.enumerated()), id: \.element.id) { n, c in
                         ConversationRow(conversation: c, words: words).tag(c.id)
                             .accessibilityIdentifier("conversation-row-\(n)")
                             .draggable(MailDrag(ids: dragIDs(c)))
@@ -209,6 +210,13 @@ struct ListColumn: View {
         Button { several ? model.perform(.putAway) : model.act(.putAway, on: c) } label: { Label(n > 1 ? "Archive \(n) mails" : "Archive", systemImage: MailAction.putAway.symbol) }
         Button { several ? model.perform(.trash) : model.act(.trash, on: c) } label: { Label(n > 1 ? "Move \(n) mails to Trash" : "Move to Trash", systemImage: MailAction.trash.symbol) }
         Divider()
+        if !several, let p = c.newest?.from {
+            Button { SenderPictures.shared.choose(for: p) } label: { Label("Choose own picture for \(p.display)…", systemImage: "person.crop.circle.badge.plus") }
+            if SenderPictures.shared.has(p.address) {
+                Button { SenderPictures.shared.remove(p.address) } label: { Label("Back to the automatic picture", systemImage: "person.crop.circle.badge.minus") }
+            }
+            Divider()
+        }
         let targets = several ? model.chosenConversations : [c]
         Button { model.setRead(true, conversations: targets) } label: { Label("Mark read", systemImage: "envelope.open") }
         Button { model.setRead(false, conversations: targets) } label: { Label("Mark not read", systemImage: "envelope.badge") }
@@ -244,6 +252,7 @@ private struct ConversationRow: View {
                     if c.messages.contains(where: \.hasAttachment) { Image(systemName: "paperclip").foregroundStyle(.secondary).help("Has a file") }
                     if c.messages.contains(where: \.isStarred) { Image(systemName: "star.fill").foregroundStyle(Theme.search).help("Starred") }
                     Text(last.map { MailTime.short($0.date) } ?? "").font(.caption).foregroundStyle(.secondary)
+                    if let n = last?.size, let words = MailSize.words(n) { Text(words).font(.caption).foregroundStyle(.tertiary).accessibilityIdentifier("row-size") }
                 }
                 Text(highlightedText(c.subject, words: words)).font(.callout).foregroundStyle(.secondary).lineLimit(1)
                 if c.messages.count > 1 { Text(c.summary).font(.caption).foregroundStyle(.secondary) }
@@ -343,6 +352,12 @@ private struct SortBar: View {
             .menuStyle(.borderlessButton).controlSize(.small).fixedSize().foregroundStyle(Theme.list)
             .help("Sort by — the order of the mail list").accessibilityIdentifier("sort-menu")
             Spacer()
+            Toggle(isOn: Binding(get: { model.settings.unreadOnly }, set: { model.settings.unreadOnly = $0 })) {
+                Label("Unread only", systemImage: "envelope.badge")
+            }
+            .toggleStyle(.button).controlSize(.small).tint(Theme.list)
+            .help("Show only mail you have not read. The mail that is open stays until you pick another.")
+            .accessibilityIdentifier("unread-only")
             if model.choosingSeveral {
                 Text("\(model.chosenIDs.count) chosen").font(.caption.bold()).foregroundStyle(Theme.list).accessibilityIdentifier("chosen-count")
             }

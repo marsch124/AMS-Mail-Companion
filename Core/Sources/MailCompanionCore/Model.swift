@@ -78,16 +78,18 @@ public struct MailMessage: Codable, Hashable, Sendable, Identifiable {
     public var unsubscribe: String?
     /// True when the sender allows the one-click way (List-Unsubscribe-Post).
     public var unsubscribeOneClick: Bool?
+    /// The mail's size in bytes (RFC822.SIZE); nil until the server has told us.
+    public var size: Int?
     public var id: String { "\(accountID)|\(folderPath)|\(uid)" }
     public var folderID: String { accountID + "|" + folderPath }
     public init(accountID: String, folderPath: String, uid: UInt32, messageID: String, inReplyTo: String? = nil,
                 references: [String] = [], threadID: String = "", subject: String, from: Person, to: [Person] = [],
                 cc: [Person] = [], date: Date, isRead: Bool = false, isStarred: Bool = false, isAnswered: Bool = false,
-                hasAttachment: Bool = false, preview: String = "", unsubscribe: String? = nil, unsubscribeOneClick: Bool? = nil) {
+                hasAttachment: Bool = false, preview: String = "", unsubscribe: String? = nil, unsubscribeOneClick: Bool? = nil, size: Int? = nil) {
         self.accountID = accountID; self.folderPath = folderPath; self.uid = uid; self.messageID = messageID
         self.inReplyTo = inReplyTo; self.references = references; self.threadID = threadID; self.subject = subject
         self.from = from; self.to = to; self.cc = cc; self.date = date; self.isRead = isRead; self.isStarred = isStarred
-        self.isAnswered = isAnswered; self.hasAttachment = hasAttachment; self.preview = preview
+        self.isAnswered = isAnswered; self.hasAttachment = hasAttachment; self.preview = preview; self.size = size
         self.unsubscribe = unsubscribe; self.unsubscribeOneClick = unsubscribeOneClick
     }
 }

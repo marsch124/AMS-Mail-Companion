@@ -81,6 +81,9 @@ public final class SQLiteStore: MailStoring, @unchecked Sendable {
                 CREATE TABLE folder_state (folderID TEXT PRIMARY KEY NOT NULL, uidValidity INTEGER NOT NULL);
                 """)
         }
+        m.registerMigration("v3-size") { db in
+            try db.execute(sql: "ALTER TABLE messages ADD COLUMN size INTEGER;")
+        }
         return m
     }
 
@@ -88,7 +91,7 @@ public final class SQLiteStore: MailStoring, @unchecked Sendable {
 
     private static let columns = """
         m.accountID, m.folderPath, m.uid, m.messageID, m.inReplyTo, m.referencesJSON, m.threadID, m.subject, m.fromName, m.fromAddress,
-        m.toJSON, m.ccJSON, m.date, m.isRead, m.isStarred, m.isAnswered, m.hasAttachment, m.preview, m.unsubscribe, m.unsubscribeOneClick
+        m.toJSON, m.ccJSON, m.date, m.isRead, m.isStarred, m.isAnswered, m.hasAttachment, m.preview, m.unsubscribe, m.unsubscribeOneClick, m.size
         """
 
     private static func json<T: Encodable>(_ v: T) -> String {
@@ -104,7 +107,7 @@ public final class SQLiteStore: MailStoring, @unchecked Sendable {
                     to: unjson(r["toJSON"], [Person].self) ?? [], cc: unjson(r["ccJSON"], [Person].self) ?? [],
                     date: Date(timeIntervalSince1970: r["date"]), isRead: r["isRead"], isStarred: r["isStarred"],
                     isAnswered: r["isAnswered"], hasAttachment: r["hasAttachment"], preview: r["preview"],
-                    unsubscribe: r["unsubscribe"], unsubscribeOneClick: r["unsubscribeOneClick"])
+                    unsubscribe: r["unsubscribe"], unsubscribeOneClick: r["unsubscribeOneClick"], size: r["size"])
     }
 
     /// Puts the search row of one mail in step with its mail and its body (insert, update, late body).
@@ -161,8 +164,8 @@ public final class SQLiteStore: MailStoring, @unchecked Sendable {
             let st = try db.cachedStatement(sql: """
                 INSERT INTO messages(id, accountID, folderPath, folderID, uid, messageID, inReplyTo, referencesJSON, threadID, subject,
                     fromName, fromAddress, fromNameLower, fromAddressLower, toJSON, ccJSON, recipientsText, recipientsLower, date,
-                    isRead, isStarred, isAnswered, hasAttachment, preview, unsubscribe, unsubscribeOneClick)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    isRead, isStarred, isAnswered, hasAttachment, preview, unsubscribe, unsubscribeOneClick, size)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                 ON CONFLICT(id) DO UPDATE SET
                     accountID=excluded.accountID, folderPath=excluded.folderPath, folderID=excluded.folderID, uid=excluded.uid,
                     messageID=excluded.messageID, inReplyTo=excluded.inReplyTo, referencesJSON=excluded.referencesJSON,
@@ -171,7 +174,8 @@ public final class SQLiteStore: MailStoring, @unchecked Sendable {
                     ccJSON=excluded.ccJSON, recipientsText=excluded.recipientsText, recipientsLower=excluded.recipientsLower,
                     date=excluded.date, isRead=excluded.isRead, isStarred=excluded.isStarred, isAnswered=excluded.isAnswered,
                     hasAttachment=excluded.hasAttachment, preview=excluded.preview,
-                    unsubscribe=excluded.unsubscribe, unsubscribeOneClick=excluded.unsubscribeOneClick
+                    unsubscribe=excluded.unsubscribe, unsubscribeOneClick=excluded.unsubscribeOneClick,
+                    size=COALESCE(excluded.size, messages.size)
                 """)
             for m in messages {
                 let recipients = (m.to + m.cc)
@@ -182,7 +186,7 @@ public final class SQLiteStore: MailStoring, @unchecked Sendable {
                                            Self.json(m.references), m.threadID, m.subject, m.from.name, m.from.address,
                                            m.from.name.lowercased(), m.from.address.lowercased(), Self.json(m.to), Self.json(m.cc),
                                            text, lower, m.date.timeIntervalSince1970, m.isRead, m.isStarred, m.isAnswered,
-                                           m.hasAttachment, m.preview, m.unsubscribe, m.unsubscribeOneClick])
+                                           m.hasAttachment, m.preview, m.unsubscribe, m.unsubscribeOneClick, m.size])
                 try Self.reindex(db, id: m.id)
             }
         }

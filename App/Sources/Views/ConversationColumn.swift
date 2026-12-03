@@ -54,16 +54,19 @@ struct ConversationColumn: View {
                     Divider()
                     ScrollView { mails(c).padding(8) }
                     Divider()
-                    // 0.13: the everyday buttons are the icons above; these are the extras. One row when wide, else two.
+                    // One row when the window is wide enough, else two — never cut off, never scrolled away.
                     ViewThatFits(in: .horizontal) {
-                        actionRow(ConversationActions.extras(model))
+                        actionRow(ConversationActions.all(model))
                         VStack(alignment: .leading, spacing: 4) {
-                            let e = ConversationActions.extras(model)
-                            actionRow(Array(e.prefix(2))); actionRow(Array(e.dropFirst(2)))
+                            actionRow([.reply, .replyAll, .move, .putAway]); actionRow(Array(ConversationActions.all(model).dropFirst(4)))
                         }
                         VStack(alignment: .leading, spacing: 4) {
-                            let e = ConversationActions.extras(model)
-                            ForEach(Array(stride(from: 0, to: e.count, by: 2)), id: \.self) { i in actionRow(Array(e[i..<min(i + 2, e.count)])) }
+                            actionRow([.reply, .replyAll, .move, .putAway]); actionRow([.paragonTask, .addToCalendar, .star, .trash]); actionRow(Array(ConversationActions.all(model).dropFirst(8)))
+                        }
+                        // The smallest window: three buttons a row.
+                        VStack(alignment: .leading, spacing: 4) {
+                            let all = ConversationActions.all(model)
+                            ForEach(Array(stride(from: 0, to: all.count, by: 3)), id: \.self) { i in actionRow(Array(all[i..<min(i + 3, all.count)])) }
                         }
                     }.controlSize(.small).padding(8).frame(maxWidth: .infinity, alignment: .leading)
                 }
@@ -127,7 +130,7 @@ struct ConversationColumn: View {
             if own && !designed { Spacer(minLength: 40) }
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 6) {
-                    if designed { SenderCircle(person: m.from, size: 26) }
+                    SenderCircle(person: m.from, size: 26)
                     Text("\(m.from.display) · \(stamp(m.date))").font(.callout.bold()).foregroundStyle(colour)
                     if marks.ids.contains(m.id) { Text("New").font(.caption.bold()).foregroundStyle(scheme == .dark ? Color.black : Color.white).padding(.horizontal, 5).background(Capsule().fill(Theme.conversation)) }
                     Spacer(minLength: 0)

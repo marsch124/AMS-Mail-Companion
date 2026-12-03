@@ -5,12 +5,12 @@ import MailCompanionCore
 struct LookPane: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var scheme
-    private struct Draft: Equatable { var look: AppLook; var previewLines: Int; var foldersHidden: Bool; var undoSeconds: Int; var perAccount: Bool; var accountLooks: [String: AppLook]; var designed: Bool }
+    private struct Draft: Equatable { var look: AppLook; var previewLines: Int; var foldersHidden: Bool; var undoSeconds: Int; var perAccount: Bool; var accountLooks: [String: AppLook]; var designed: Bool; var photos: Bool }
     @State private var draft: Draft?
 
     private var saved: Draft {
         let s = model.settings
-        return Draft(look: s.look, previewLines: s.previewLines, foldersHidden: s.foldersHidden, undoSeconds: s.undoSeconds, perAccount: s.lookPerAccount, accountLooks: s.accountLooks, designed: s.designedMail)
+        return Draft(look: s.look, previewLines: s.previewLines, foldersHidden: s.foldersHidden, undoSeconds: s.undoSeconds, perAccount: s.lookPerAccount, accountLooks: s.accountLooks, designed: s.designedMail, photos: s.contactPhotos)
     }
 
     var body: some View {
@@ -59,6 +59,9 @@ struct LookPane: View {
                     Toggle("Show mail as designed", isOn: d.designed).accessibilityIdentifier("look-designed-mail")
                     Text("On: the mail looks as its sender made it, with pictures hidden until you press Load pictures. Off: plain words.")
                         .font(.caption).foregroundStyle(.secondary)
+                    Toggle("Use photos from Contacts", isOn: d.photos).accessibilityIdentifier("look-contact-photos")
+                    Text("On: the round picture is the sender's photo from your Contacts app when there is one. The app asks once. Nothing leaves this Mac.")
+                        .font(.caption).foregroundStyle(.secondary)
                     Toggle("Hide the folder column", isOn: d.foldersHidden).accessibilityIdentifier("look-hide-folders")
                     Picker("Seconds to undo", selection: d.undoSeconds) {
                         ForEach([5, 10, 20, 30], id: \.self) { Text("\($0)").tag($0) }
@@ -73,7 +76,7 @@ struct LookPane: View {
             SettingsButtons(changed: current != saved, tint: Theme.color(LookRules.palette(for: current.look).list), cancel: { draft = nil }, save: {
                 model.settings.look = current.look; model.settings.previewLines = current.previewLines
                 model.settings.foldersHidden = current.foldersHidden; model.settings.undoSeconds = current.undoSeconds
-                model.settings.designedMail = current.designed; model.settings.lookPerAccount = current.perAccount; model.settings.accountLooks = current.accountLooks
+                model.settings.designedMail = current.designed; model.settings.contactPhotos = current.photos; model.settings.lookPerAccount = current.perAccount; model.settings.accountLooks = current.accountLooks
                 draft = nil
             }, idPrefix: "look")
             .padding(.horizontal, 16).padding(.vertical, 8)

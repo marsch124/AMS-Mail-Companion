@@ -21,7 +21,7 @@ enum GuideContent {
                 "Drag a divider between the columns to change a width; double-click it to go back to the start width.",
                 "The window opens at a size that fits your screen, and the Mac remembers the size you drag it to.",
                 "Press \(k(.toggleFolders)) to hide or show the folder column.",
-                "On the Mac each row in the list starts with a round picture with the sender's letters, then the sender, the subject in grey, and a light-grey line with the first words of the mail.",
+                "On the Mac each row in the list starts with a round picture (the sender's photo from your Contacts, or else the sender's letters), then the sender, the subject in grey, and a light-grey line with the first words of the mail.",
                 "A filled dot in front of a row means not read yet; the sender's name is never bold.",
                 "Press \(k(.checkNow)) to check for new mail now: the button says \"Checking…\" while it runs and \"Checked just now\" when it went well; it also checks by itself every 5 minutes.",
                 "The down and up arrows (or \(k(.nextConversation)) and \(k(.previousConversation))) walk the mail list; each mail shows on the right at once.",
@@ -33,6 +33,10 @@ enum GuideContent {
                 "The Trash always asks first: \"Move this mail to the Trash?\"; Undo brings it back.",
                 "A right-click on a row gives the same choices.",
                 "The small menu \"Sort by\" above the list has Newest first, Oldest first, Sender A\u{2013}Z, Subject A\u{2013}Z and Not read first; it is remembered.",
+                "The button \"Unread only\" next to Sort shows only mail you have not read; the mail you have open stays in the list until you pick another; it is remembered.",
+                "The size of a mail, such as \"86 KB\", shows beside the time; small mails show none.",
+                "Right-click a round picture to choose your own for that sender; \"Back to the automatic picture\" undoes it.",
+                "Photos come from your Contacts app; Settings under Look has the switch \"Use photos from Contacts\", and they stay on this Mac.",
             ]),
             GuidePart(slug: "list-chosen", title: "Several mails", symbol: "checklist", tint: Theme.list, lines: [
                 "\u{2318}-click adds or takes away one mail; \u{21E7}-click picks a run; \u{2318}A picks all.",
@@ -61,6 +65,7 @@ enum GuideContent {
                 "Repeated quotes are folded away; you read only what is new.",
                 "On the Mac a mail shows as its sender designed it, with colours and layout; Settings under Look has the switch \"Show mail as designed\".",
                 "A bar of icons over the mail has Reply, Reply to all, Forward, Archive, Move, Trash and Star; rest the pointer on one to see its key.",
+                "Under the mail the bottom bar has all the buttons with their keys: Reply, Reply to all, Move, Archive, PARAGON task, Add to calendar, Star, Trash, Always file this sender, Block sender, and Unsubscribe when the mail offers it.",
                 "Pictures from the internet stay hidden until you press \"Load pictures\" in the bar above the mail (or \(k(.loadPictures))) for that conversation.",
                 "A long web address shows as a short link, such as \"example.so \u{2197}\"; click it to open the page; the app asks before it opens.",
             ]),
@@ -285,6 +290,8 @@ private struct SignsSection: View {
             sign(AnyView(Text("3 chosen").font(.caption.weight(.semibold)).foregroundStyle(Theme.list)), "\"3 chosen\" on the right: that many mails are picked; the buttons act on all of them.")
             sign(AnyView(Text("1").font(.system(size: 9, weight: .bold)).foregroundStyle(.white).frame(width: 15, height: 15).background(Circle().fill(Color.black.opacity(0.78)))), "Numbered black circle on a guide picture: the line with the same number under the picture.")
             sign(AnyView(Text("AB").font(.caption.weight(.bold)).foregroundStyle(.white).frame(width: 24, height: 24).background(Circle().fill(Theme.list))), "Round letters: who sent it (the sender's initials, in the sender's colour).")
+            sign(AnyView(Label("Unread only", systemImage: "envelope.badge").font(.caption).foregroundStyle(Theme.list)), "\"Unread only\" button above the list: lit = only mail you have not read; press again to see all.")
+            sign(AnyView(Text("86 KB").font(.caption).foregroundStyle(.secondary)), "\"86 KB\" beside the time: how big the mail is.")
             sign(AnyView(Label("Load pictures", systemImage: "photo").font(.caption).foregroundStyle(Theme.conversation)), "\"Load pictures\" bar above a mail: pictures from the internet are hidden; press it to show them.")
             sign(AnyView(HStack(spacing: 2) { ForEach(0..<3) { Circle().fill(Theme.people[$0]).frame(width: 9, height: 9) } }), "Colour in a conversation: one colour per person — the whole card by day, the name and a thin bar at night; in Candy the card's outline, in Bleached, iCloud and Gmail the name; your own mails stand on the right.")
         }

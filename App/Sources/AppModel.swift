@@ -96,6 +96,12 @@ final class AppModel {
     var choosingSeveral: Bool { chosenIDs.count > 1 }
     /// The name for "Search in: This folder" and the search field's grey words.
     var shownFolderName: String? { showsAllInboxes ? "All Inboxes" : selectedFolder.map { $0.role == .inbox ? (account($0.accountID)?.name ?? "Inbox") + " Inbox" : $0.name } }
+    /// 0.14 "Unread only" (Mac): the list as shown — mail already read is left out, except the open and the chosen ones.
+    /// Walking with the arrow keys, "next" after Archive and Go through use this list too.
+    var shownConversations: [Conversation] {
+        guard settings.unreadOnly else { return conversations }
+        return conversations.filter { $0.hasUnread || $0.id == selectedConversationID || chosenIDs.contains($0.id) }
+    }
     var selectedConversation: Conversation? { conversations.first { $0.id == selectedConversationID } }
     func account(_ id: String) -> MailAccount? { accounts.first { $0.id == id } }
     func folder(_ role: FolderRole, account: String) -> MailFolder? { folders.first { $0.accountID == account && $0.role == role } }
@@ -170,8 +176,9 @@ final class AppModel {
         guard let c = selectedConversation else { return }
         // The open conversation first; then the next few in the list, so the down arrow finds them ready.
         BodyLoader.shared.want(c.messages, first: true, model: self)
-        if let i = conversations.firstIndex(where: { $0.id == c.id }) {
-            let near = conversations[(i + 1)..<min(i + 4, conversations.count)] + conversations[max(i - 1, 0)..<i]
+        let list = shownConversations
+        if let i = list.firstIndex(where: { $0.id == c.id }) {
+            let near = list[(i + 1)..<min(i + 4, list.count)] + list[max(i - 1, 0)..<i]
             BodyLoader.shared.want(near.flatMap(\.messages), first: false, model: self)
         }
     }
@@ -263,9 +270,10 @@ final class AppModel {
     #endif
 
     private func step(_ by: Int) {
-        guard let i = conversations.firstIndex(where: { $0.id == selectedConversationID }) else { selectedConversationID = conversations.first?.id; return }
-        let j = min(max(i + by, 0), conversations.count - 1)
-        select(conversationID: conversations[j].id)
+        let list = shownConversations
+        guard let i = list.firstIndex(where: { $0.id == selectedConversationID }) else { selectedConversationID = list.first?.id; return }
+        let j = min(max(i + by, 0), list.count - 1)
+        select(conversationID: list[j].id)
     }
 
     private func fileAway(to role: FolderRole, words: String) {
@@ -290,7 +298,8 @@ final class AppModel {
     func move(_ messages: [MailMessage], to target: MailFolder, words: String? = nil, quiet: Bool = false, keepSelection: Bool = false) {
         guard !settings.safeMode, let first = messages.first, first.accountID == target.accountID, first.folderID != target.id,
               let from = folders.first(where: { $0.id == first.folderID }), let t = transport(for: first.accountID) else { return }
-        let next = conversations.firstIndex(where: { $0.id == selectedConversationID }).flatMap { i in conversations.indices.contains(i + 1) ? conversations[i + 1].id : (i > 0 ? conversations[i - 1].id : nil) }
+        let shownNow = shownConversations
+        let next = shownNow.firstIndex(where: { $0.id == selectedConversationID }).flatMap { i in shownNow.indices.contains(i + 1) ? shownNow[i + 1].id : (i > 0 ? shownNow[i - 1].id : nil) }
         if !quiet {
             undoAlso = []
             settings.noteUse(of: target.id)

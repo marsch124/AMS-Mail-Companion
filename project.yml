@@ -14,8 +14,8 @@ settings:
     DEVELOPMENT_TEAM: D24ENP83QQ
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.13"
-    CURRENT_PROJECT_VERSION: "23"
+    MARKETING_VERSION: "0.14"
+    CURRENT_PROJECT_VERSION: "24"
 packages:
   MailCompanionCore:
     path: Core
@@ -43,6 +43,7 @@ targets:
         com.apple.security.network.client: true
         com.apple.security.files.user-selected.read-write: true
         com.apple.security.personal-information.calendars: true
+        com.apple.security.personal-information.addressbook: true
         com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(CFBundleIdentifier)
     settings:
       base:
@@ -60,6 +61,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleIconName: AppIcon
+        NSContactsUsageDescription: The round picture beside a mail can be the sender's photo from your Contacts. Photos stay on this Mac.
         # A Mac category — a wrong one makes the Mac TestFlight install fail.
         LSApplicationCategoryType: public.app-category.productivity
         ITSAppUsesNonExemptEncryption: false

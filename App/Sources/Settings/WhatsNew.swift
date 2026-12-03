@@ -7,6 +7,46 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.14", date: "3 Dec 2026", groups: [
+            WhatsNewGroup(title: "Read this first", lines: [
+                "Mac only. The buttons under a mail are all back, a new button shows only unread mail, each row shows the mail's size, and rows show the sender's photo from your Contacts.",
+                "The iPhone is unchanged.",
+                "Not tried on your real mail yet.",
+            ]),
+            WhatsNewGroup(title: "Changed: all buttons under the mail are back (Mac)", lines: [
+                "In 0.13 some buttons moved to the icon bar over the mail, and the bottom bar kept only five. Now the bottom bar has all of them again, each with its key, as before 0.13.",
+                "Reply, Reply to all, Move, Archive, PARAGON task, Add to calendar, Star, Trash, Always file this sender, Block sender, and Unsubscribe when the mail offers it.",
+                "The icon bar over the mail stays too.",
+            ]),
+            WhatsNewGroup(title: "New: Unread only (Mac)", lines: [
+                "New button \"Unread only\" in the bar above the mail list, next to Sort. Before, you had to sort by Not read first and look.",
+                "Press it and the list shows only mail you have not read. Press again to see all mail.",
+                "The mail you have open stays in the list until you pick another one, so it does not vanish while you read it.",
+                "The app remembers your choice.",
+            ]),
+            WhatsNewGroup(title: "New: the size of a mail (Mac)", lines: [
+                "Before, a row showed only the time. Now the size, such as \"86 KB\", shows beside the time, like Apple Mail.",
+                "It shows for mail the app fetches from now on. Mail already on this Mac shows no size.",
+                "A mail under 1 KB shows no size.",
+            ]),
+            WhatsNewGroup(title: "New: sender photos (Mac)", lines: [
+                "The round picture beside a mail now uses the sender's photo from your Contacts app when there is one. Before, it always showed the coloured letters. Without a photo you still see the letters.",
+                "The app asks once for permission to read your Contacts.",
+                "New switch in Settings under Look: \"Use photos from Contacts\" (on). Switch it off and the letters come back.",
+                "The photos stay on this Mac. Nothing is sent anywhere.",
+            ]),
+            WhatsNewGroup(title: "New: your own picture for a sender (Mac)", lines: [
+                "Not happy with the automatic picture? Right-click the round picture (in the list or over the mail) and choose \"Choose own picture…\". Right-click a row in the list also has it. Before, there was no way to change it.",
+                "Your picture is cut to a square, made small, and shown round. It beats the Contacts photo and the letters.",
+                "\"Back to the automatic picture\" in the same menu takes it away again.",
+                "Pictures are kept on this Mac only (they do not travel to your other devices).",
+                "The round picture now also shows over the mail in the conversation, so it is easy to find.",
+            ]),
+            WhatsNewGroup(title: "Guide", lines: [
+                "How it works: the window, the mail list and conversations parts are updated.",
+                "Signs in this app has two new signs: the Unread only button, and the size beside the time.",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.13", date: "3 Dec 2026", groups: [
             WhatsNewGroup(title: "Read this first", lines: [
                 "The Mac window now looks like Apple Mail. Mail shows as its sender designed it, mail rows have a round picture with the sender's letters, the folders form a tree, and a row of icons sits over the mail.",

@@ -9,7 +9,7 @@ struct GoThroughView: View {
     @State private var monitor = EscapeCatcher()
 
     private struct Snapshot: Equatable { var ids: [String]; var selected: String? }
-    private var snapshot: Snapshot { Snapshot(ids: model.conversations.map(\.id), selected: model.selectedConversationID) }
+    private var snapshot: Snapshot { Snapshot(ids: model.shownConversations.map(\.id), selected: model.selectedConversationID) }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -18,7 +18,7 @@ struct GoThroughView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .contain).accessibilityIdentifier("go-through")
         .onAppear {
-            rules = GoThroughRules(ids: model.conversations.map(\.id), startID: model.selectedConversationID)
+            rules = GoThroughRules(ids: model.shownConversations.map(\.id), startID: model.selectedConversationID)
             if let id = rules.current, id != model.selectedConversationID { model.select(conversationID: id) }
             model.goThroughDone = 0
             monitor.start(model: model, rules: { rules }, skip: { rules.skip() })

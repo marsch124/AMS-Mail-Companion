@@ -39,6 +39,8 @@
 	<string>public.app-category.productivity</string>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>AMS Mail Companion puts an event from a mail into your calendar when you press Add to calendar.</string>
+	<key>NSContactsUsageDescription</key>
+	<string>The round picture beside a mail can be the sender's photo from your Contacts. Photos stay on this Mac.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>AMS Mail Companion</string>
 </dict>

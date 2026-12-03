@@ -46,3 +46,14 @@ final class SettingsTests: XCTestCase {
         XCTAssertFalse(off.designedMail)
     }
 }
+
+final class MailSizeTests: XCTestCase {
+    func testSizeWords() {
+        XCTAssertNil(MailSize.words(nil)); XCTAssertNil(MailSize.words(640))
+        XCTAssertEqual(MailSize.words(86_400), "86 KB"); XCTAssertEqual(MailSize.words(2_450_000), "2.5 MB"); XCTAssertEqual(MailSize.words(31_000_000), "31 MB")
+    }
+    func testNewSettingsDefaultsForOldFiles() throws {
+        let s = try JSONDecoder().decode(AppSettings.self, from: Data("{}".utf8))
+        XCTAssertFalse(s.unreadOnly); XCTAssertTrue(s.contactPhotos)
+    }
+}

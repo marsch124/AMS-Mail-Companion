@@ -15,10 +15,27 @@ struct SenderCircle: View {
         let sum = person.address.lowercased().unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0xFFFF }
         return Theme.people[sum % Theme.people.count]
     }
+    @Environment(AppModel.self) private var model
     var body: some View {
-        Text(initials).font(.system(size: size * 0.38, weight: .semibold)).foregroundStyle(.white)
-            .frame(width: size, height: size).background(Circle().fill(colour))
-            .accessibilityHidden(true)
+        Group {
+            if let own = SenderPictures.shared.image(for: person.address) {
+                Image(nsImage: own).resizable().scaledToFill().frame(width: size, height: size).clipShape(Circle())
+            } else if model.settings.contactPhotos, let img = ContactPhotos.shared.photo(for: person.address) {
+                Image(nsImage: img).resizable().scaledToFill().frame(width: size, height: size).clipShape(Circle())
+            } else {
+                Text(initials).font(.system(size: size * 0.38, weight: .semibold)).foregroundStyle(.white)
+                    .frame(width: size, height: size).background(Circle().fill(colour))
+            }
+        }
+        .help("Right-click to choose your own picture for \(person.display)")
+        .contextMenu {
+            Button("Choose own picture…") { SenderPictures.shared.choose(for: person) }
+            if SenderPictures.shared.has(person.address) {
+                Button("Back to the automatic picture") { SenderPictures.shared.remove(person.address) }
+            }
+        }
+        .accessibilityLabel("Picture of \(person.display)")
+        .accessibilityIdentifier("sender-picture")
     }
 }
 

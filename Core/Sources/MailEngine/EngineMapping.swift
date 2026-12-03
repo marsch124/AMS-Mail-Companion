@@ -5,7 +5,7 @@ import SwiftMail
 /// SwiftMail's types ⇄ the app's types.
 enum EngineMapping {
     /// What the mail list needs: envelope, flags, structure (for the paper-clip) — no full headers (References come separately).
-    static let listOptions: FetchMessageInfoOptions = [.envelope, .internalDate, .flags, .bodyStructure]
+    static let listOptions: FetchMessageInfoOptions = [.envelope, .internalDate, .flags, .size, .bodyStructure]
 
     /// The extra header fields asked for with each summary: References for threading, the two unsubscribe headers.
     static let listHeaderFields = ["References", "List-Unsubscribe", "List-Unsubscribe-Post"]
@@ -30,7 +30,7 @@ enum EngineMapping {
                            date: info.date ?? info.internalDate ?? Date(),
                            isRead: info.flags.contains(.seen), isStarred: info.flags.contains(.flagged), isAnswered: info.flags.contains(.answered),
                            hasAttachment: attachment, preview: "",
-                           unsubscribe: unsub.value, unsubscribeOneClick: unsub.oneClick)
+                           unsubscribe: unsub.value, unsubscribeOneClick: unsub.oneClick, size: info.size)
     }
 
     static func folders(on server: IMAPServer, accountID: String) async throws -> [MailFolder] {

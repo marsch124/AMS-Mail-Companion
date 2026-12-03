@@ -32,6 +32,9 @@ public struct AppSettings: Codable, Hashable, Sendable {
     public var searchPlace: SearchPlace = .allFolders  // "Search in": All folders / This folder
     // New in 0.13
     public var designedMail = true                     // the reading pane shows the mail as its sender designed it
+    // New in 0.14
+    public var unreadOnly = false                      // the list shows only mail not read yet
+    public var contactPhotos = true                    // round sender pictures use the Contacts photo when there is one
     public init() {}
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -59,6 +62,8 @@ public struct AppSettings: Codable, Hashable, Sendable {
         searchField = (try? c.decode(SearchField.self, forKey: .searchField)) ?? .all
         searchPlace = (try? c.decode(SearchPlace.self, forKey: .searchPlace)) ?? .allFolders
         designedMail = (try? c.decode(Bool.self, forKey: .designedMail)) ?? true
+        unreadOnly = (try? c.decode(Bool.self, forKey: .unreadOnly)) ?? false
+        contactPhotos = (try? c.decode(Bool.self, forKey: .contactPhotos)) ?? true
     }
     public func key(for action: MailAction) -> KeyStroke? { keys[action.rawValue] ?? MailAction.defaultKeys[action] }
     public mutating func noteUse(of folderID: String) {
