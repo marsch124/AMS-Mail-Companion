@@ -9,10 +9,11 @@ private struct ActionMenuItem: View {
     var body: some View {
         let key = KeyRules.key(for: action, in: model.settings)
         let line = Button { model.perform(action) } label: {
-            Text(key.map { $0.command ? action.title : "\(action.title)    \($0.label)" } ?? action.title)
+            Text(key.map { $0.command && action != .showKeys ? action.title : "\(action.title)    \($0.label)" } ?? action.title)
         }
         .disabled(!model.canPerform(action))
-        if let key, key.command, let equivalent = Self.equivalent(for: key) {
+        // 0.15.3: ⇧⌘? is the Mac's own key for its Help menu, so it is caught by the key monitor, not by a menu shortcut.
+        if let key, key.command, action != .showKeys, let equivalent = Self.equivalent(for: key) {
             line.keyboardShortcut(equivalent.0, modifiers: equivalent.1)
         } else { line }
     }

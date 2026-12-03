@@ -7,6 +7,23 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.15.3", date: "3 Dec 2026", groups: [
+            WhatsNewGroup(title: "Read this first", lines: [
+                "Mac. The key for All keys is now Shift-Command-? (⇧⌘?), the same key as in every AMS app.",
+            ]),
+            WhatsNewGroup(title: "Changed: the All keys key", lines: [
+                "Before, the All keys window opened with Shift and ? alone.",
+                "Now it opens with Shift-Command-? (⇧⌘?). The key shows in the menu and in the window. Shift and ? alone no longer opens it.",
+                "If you chose another key for Show all keys in Settings under Keys, your key stays.",
+                "In the Gmail look the key is ⇧⌘? too.",
+            ]),
+            WhatsNewGroup(title: "Changed: the All keys window", lines: [
+                "The cursor starts in the search box. Tab goes to Open Settings, Tab again to Help. Return = Done, Esc closes.",
+            ]),
+            WhatsNewGroup(title: "Guide", lines: [
+                "How it works: the Keys part names the new key. No new sign; no mark changed its meaning.",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.15.2", date: "3 Dec 2026", groups: [
             WhatsNewGroup(title: "Fixed: scrolling in a mail (Mac)", lines: [
                 "Before, a mail shown as designed could not be scrolled with the mouse wheel or trackpad: the page inside the mail kept the scrolling for itself.",
@@ -143,7 +160,7 @@ enum WhatsNewLog {
         ]),
         WhatsNewEntry(version: "0.12", date: "3 Dec 2026", groups: [
             WhatsNewGroup(title: "Read this first", lines: [
-                "The All keys window (⇧?) looks different now: eight small cards, a search box, and a Help button.",
+                "The All keys window looks different now: eight small cards, a search box, and a Help button.",
                 "Before, the keys sat far to the right of their words, in two long lists. Now each key sits right after its words.",
                 "Fixed: ⇧M could make the open mail change by itself. Not proven on your real mail yet.",
             ]),

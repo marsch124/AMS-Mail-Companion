@@ -73,6 +73,10 @@ extension NSEvent {
         if typing, !stroke.command, !(isEscape && action == .back) { return event }  // the user is typing
         guard model.canPerform(action) else { return event }
         model.perform(action)
+        if action == .showKeys {
+            // 0.15.3: the Mac also opens its Help menu for ⇧⌘?; close it again so it does not take the window's keys.
+            for delay in [0.0, 0.05, 0.2, 0.5, 1.0] { DispatchQueue.main.asyncAfter(deadline: .now() + delay) { NSApp.helpMenu?.cancelTracking(); NSApp.mainMenu?.cancelTracking() } }
+        }
         return nil
     }
 }

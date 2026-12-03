@@ -70,7 +70,7 @@ public extension MailAction {
         .reply: .init("r"), .replyAll: .init("r", shift: true), .forward: .init("f"), .newMail: .init("n"),
         .move: .init("m"), .putAway: .init("a"), .trash: .init("delete"), .paragonTask: .init("t"),
         .star: .init("s"), .markUnread: .init("u"),
-        .search: .init("/"), .goToFolder: .init("g"), .commandBox: .init("k", command: true), .showKeys: .init("?", shift: true),
+        .search: .init("/"), .goToFolder: .init("g"), .commandBox: .init("k", command: true), .showKeys: .init("?", shift: true, command: true),
         .nextConversation: .init("j"), .previousConversation: .init("k"), .openConversation: .init("return"), .back: .init("escape"),
         .undo: .init("z"), .toggleFolders: .init("h"), .checkNow: .init("c"), .loadPictures: .init("p"),
         .everythingWithPerson: .init("e"), .settings: .init(",", command: true),

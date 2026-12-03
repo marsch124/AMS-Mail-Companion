@@ -7,6 +7,8 @@ final class KeyRulesTests: XCTestCase {
         XCTAssertEqual(KeyRules.stroke(key: "?", shift: false), KeyStroke("?", shift: true))
         XCTAssertEqual(KeyRules.stroke(key: "?", shift: true), KeyStroke("?", shift: true))
         XCTAssertEqual(KeyRules.stroke(key: "/", shift: true), KeyStroke("/"))
+        XCTAssertEqual(KeyRules.stroke(key: "/", shift: true, command: true), KeyStroke("?", shift: true, command: true))   // ⇧⌘?
+        XCTAssertEqual(MailAction.defaultKeys[.showKeys], KeyStroke("?", shift: true, command: true))
         XCTAssertEqual(KeyRules.stroke(key: "#", shift: true), KeyStroke("#"))
         XCTAssertEqual(KeyRules.stroke(key: "\r"), KeyStroke("return"))
         XCTAssertEqual(KeyRules.stroke(key: "\u{1b}"), KeyStroke("escape"))

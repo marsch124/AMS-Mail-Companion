@@ -55,7 +55,7 @@ Every button, menu line, the Command-K box and every key go through `MailAction`
 | `search` | Search | `magnifyingglass` | / |
 | `goToFolder` | Go to folder | `folder.badge.gearshape` | G |
 | `commandBox` | Do anything | `command` | ⌘K |
-| `showKeys` | Show all keys | `keyboard` | ⇧? |
+| `showKeys` | Show all keys | `keyboard` | ⇧⌘? |
 | `nextConversation` | Next | `chevron.down` | J |
 | `previousConversation` | Previous | `chevron.up` | K |
 | `openConversation` | Open | `return` | ↩ |
@@ -467,3 +467,5 @@ Version 0.5 (115 Core tests in all, 0 failures; `swift test --package-path Core`
 **0.2.3 — sign-in.** The sign-in test in the account sheet uses `AppModel.realTransport(for:)` (an `IMAPTransport`), never `model.makeTransport`, which is the invented-mail transport while no account exists. Checked on 30 Nov 2026 with an invented address and a wrong password: imap.mail.me.com:993 and imap.gmail.com:993 connect over TLS and answer "did not accept the password".
 
 **0.2.4 — loading mail texts.** `BodyLoader` (App/Sources/BodyLoader.swift) fetches texts one at a time per account: the open conversation first (its newest mail first), then the next three and the previous one in the list, then the top 15 of the list; each mail once (ids in flight are skipped; a failed one is not asked again for 30 s and the status line says "Could not load this mail: …" when it is the one on screen). Texts are kept in the device copy. `IMAPTransport` remembers the open mailbox per connection (`OpenMailbox`) and sends SELECT only when it changes or after any error. A conversation is marked as read 0.9 s after it was selected, if it is still selected.
+
+**0.15.3 — the All keys key is ⇧⌘?.** `showKeys` now starts as ⇧⌘? (was ⇧? alone), also in the Gmail look's preset; the same key as in every AMS app. macOS keeps ⇧⌘? for its own "open the Help menu" and offers it to menu items too late, so the key is caught by the app's own key monitor (`KeyCatcher`, ahead of the menus); with Shift and Command held the Mac reports the key as "/", so `KeyRules.stroke` turns ⇧⌘/ into ⇧⌘?. A key the user chose for Show all keys is kept. AMS-Keys 1.1.0 (revision 9bbb982): the search field has the cursor, Tab goes to Open Settings, Tab again to Help, Return = Done, Esc closes. Test: `KeyRulesTests.testStrokeNormalises`.

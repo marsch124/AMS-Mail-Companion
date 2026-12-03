@@ -14,7 +14,7 @@ public enum KeyPreset: String, CaseIterable, Identifiable, Sendable {
             return [.newMail: .init("c"), .reply: .init("r"), .replyAll: .init("a"), .forward: .init("f"), .putAway: .init("e"),
                     .move: .init("v"), .trash: .init("#"), .star: .init("s"), .search: .init("/"),
                     .nextConversation: .init("j"), .previousConversation: .init("k"), .goToFolder: .init("g"),
-                    .showKeys: .init("?", shift: true)]
+                    .showKeys: .init("?", shift: true, command: true)]
         case .appleMail:
             // Only the ones Apple Mail really has: New Message, Reply, Reply All, Forward, Archive, Move to Trash,
             // Mark as Unread, Get New Mail, Search mailbox, Hide Sidebar, Flag.
@@ -44,6 +44,8 @@ public enum KeyRules {
         ]
         let lower = key.lowercased()
         if let n = named[key] ?? named[lower] { return KeyStroke(n, shift: shift, command: command, option: option, control: control) }
+        // 0.15.3: with Shift and Command held the Mac reports the key as "/", so ⇧⌘? arrives as ⇧⌘/.
+        if lower == "/", shift, command { return KeyStroke("?", shift: true, command: true, option: option, control: control) }
         if lower == "?" { return KeyStroke("?", shift: true, command: command, option: option, control: control) }
         let isLetter = lower.count == 1 && lower.first!.isLetter
         // Symbols and digits: the character already says whether Shift was needed, so Shift is ignored.

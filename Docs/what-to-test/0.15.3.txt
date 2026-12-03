@@ -1,0 +1,5 @@
+0.15.3 (28), Mac: press Shift-Command-? : the All keys window opens (Shift and ? alone no longer does). The cursor is in the search box; Tab goes to Open Settings, Tab again to Help; Return = Done.
+
+AMS Mail Companion 0.15.2 (27) - Mac only.
+
+Only one thing: open a newsletter (a designed mail) and scroll it with the wheel or trackpad, with the pointer over the text and over a picture. Does it scroll all the way down?
