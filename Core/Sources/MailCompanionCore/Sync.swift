@@ -9,7 +9,8 @@ public protocol MailUIDListing: MailTransport {
 /// Read, starred, answered — what can change on a mail that is already on this Mac.
 public struct MailFlags: Hashable, Sendable {
     public var isRead, isStarred, isAnswered: Bool
-    public init(isRead: Bool, isStarred: Bool, isAnswered: Bool) { self.isRead = isRead; self.isStarred = isStarred; self.isAnswered = isAnswered }
+    public var size: Int?          // 0.15: RFC822.SIZE, so mail kept by an older version gets its size too
+    public init(isRead: Bool, isStarred: Bool, isAnswered: Bool, size: Int? = nil) { self.isRead = isRead; self.isStarred = isStarred; self.isAnswered = isAnswered; self.size = size }
 }
 
 /// A transport that can hand over only the flags of the newest mails of a folder (new in 0.4). `IMAPTransport` fits.
@@ -103,8 +104,10 @@ public enum Syncer {
                 toSave.append(u)
             }
             for (uid, f) in flagsOnly {
-                guard let old = stored[uid], byUID[uid] == nil, old.isRead != f.isRead || old.isStarred != f.isStarred || old.isAnswered != f.isAnswered else { continue }
+                guard let old = stored[uid], byUID[uid] == nil, old.isRead != f.isRead || old.isStarred != f.isStarred || old.isAnswered != f.isAnswered
+                        || (old.size == nil && f.size != nil) else { continue }
                 var u = old; u.isRead = f.isRead; u.isStarred = f.isStarred; u.isAnswered = f.isAnswered
+                if old.size == nil { u.size = f.size }
                 toSave.append(u)
             }
             if !toSave.isEmpty { try store.save(messages: toSave) }

@@ -125,9 +125,9 @@ public final class IMAPTransport: MailTransport, MailUIDListing, MailFlagListing
         try await run { server in
             let selection = try await self.select(folder.path, on: server)
             guard selection.messageCount > 0, let set = selection.latest(max(newest, 1)) else { return [:] }
-            let infos = try await server.fetchMessageInfosBulk(using: set, options: [.flags])
+            let infos = try await server.fetchMessageInfosBulk(using: set, options: [.flags, .size])
             var out: [UInt32: MailFlags] = [:]
-            for i in infos { if let uid = i.uid?.value { out[uid] = MailFlags(isRead: i.flags.contains(.seen), isStarred: i.flags.contains(.flagged), isAnswered: i.flags.contains(.answered)) } }
+            for i in infos { if let uid = i.uid?.value { out[uid] = MailFlags(isRead: i.flags.contains(.seen), isStarred: i.flags.contains(.flagged), isAnswered: i.flags.contains(.answered), size: i.size) } }
             return out
         }
     }

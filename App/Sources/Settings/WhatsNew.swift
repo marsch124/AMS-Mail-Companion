@@ -7,6 +7,34 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.15", date: "3 Dec 2026", groups: [
+            WhatsNewGroup(title: "Read this first", lines: [
+                "Mac. The Unread only button is just a symbol now, your own sender pictures travel through iCloud, mail already on this Mac gets its size, and you can drag a picture onto a sender's round picture.",
+                "Not tried on your real mail yet.",
+            ]),
+            WhatsNewGroup(title: "Changed: the Unread only button (Mac)", lines: [
+                "Before, the button above the list showed a symbol, the words \"Unread only\" and a yellow frame around it.",
+                "Now only the symbol (an envelope with a dot) is left. It is filled with colour when it is on. Hover it and the tip says \"Unread only\".",
+                "The yellow frame (the focus ring) is gone.",
+            ]),
+            WhatsNewGroup(title: "Changed: your own sender pictures travel through iCloud", lines: [
+                "Before, a picture you chose for a sender stayed on this Mac.",
+                "Now it goes through iCloud to your other devices. It is saved as a small 96-pixel photo (before: 160 pixels), for up to about 150 senders.",
+                "A picture you remove goes away on all your devices too.",
+            ]),
+            WhatsNewGroup(title: "Changed: sizes for mail already on this Mac", lines: [
+                "Before, only mail fetched after 0.14 had a size.",
+                "Now, at every check, the sizes of the newest 200 mails of a checked folder are filled in.",
+            ]),
+            WhatsNewGroup(title: "New: drag a picture onto a sender", lines: [
+                "Drag a picture file, or a picture from a web page or from Photos, onto a sender's round picture. It becomes that sender's own picture.",
+                "Before, the only way was Right-click, then \"Choose own picture\u{2026}\". That still works.",
+            ]),
+            WhatsNewGroup(title: "Guide", lines: [
+                "How it works: the mail list part is updated (Unread only, sizes, own pictures).",
+                "Signs in this app: the Unread only sign is now the symbol alone.",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.14", date: "3 Dec 2026", groups: [
             WhatsNewGroup(title: "Read this first", lines: [
                 "Mac only. The buttons under a mail are all back, a new button shows only unread mail, each row shows the mail's size, and rows show the sender's photo from your Contacts.",

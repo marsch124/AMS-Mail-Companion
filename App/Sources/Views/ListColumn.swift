@@ -353,9 +353,9 @@ private struct SortBar: View {
             .help("Sort by — the order of the mail list").accessibilityIdentifier("sort-menu")
             Spacer()
             Toggle(isOn: Binding(get: { model.settings.unreadOnly }, set: { model.settings.unreadOnly = $0 })) {
-                Label("Unread only", systemImage: "envelope.badge")
+                Label("Unread only", systemImage: "envelope.badge").labelStyle(.iconOnly)
             }
-            .toggleStyle(.button).controlSize(.small).tint(Theme.list)
+            .toggleStyle(.button).controlSize(.small).tint(Theme.list).focusEffectDisabled()
             .help("Show only mail you have not read. The mail that is open stays until you pick another.")
             .accessibilityIdentifier("unread-only")
             if model.choosingSeveral {

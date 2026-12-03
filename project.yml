@@ -14,8 +14,8 @@ settings:
     DEVELOPMENT_TEAM: D24ENP83QQ
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.14"
-    CURRENT_PROJECT_VERSION: "24"
+    MARKETING_VERSION: "0.15"
+    CURRENT_PROJECT_VERSION: "25"
 packages:
   MailCompanionCore:
     path: Core

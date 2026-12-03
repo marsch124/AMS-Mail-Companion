@@ -27,13 +27,14 @@ struct SenderCircle: View {
                     .frame(width: size, height: size).background(Circle().fill(colour))
             }
         }
-        .help("Right-click to choose your own picture for \(person.display)")
+        .help("Right-click or drop a picture file here to choose your own picture for \(person.display)")
         .contextMenu {
             Button("Choose own picture…") { SenderPictures.shared.choose(for: person) }
             if SenderPictures.shared.has(person.address) {
                 Button("Back to the automatic picture") { SenderPictures.shared.remove(person.address) }
             }
         }
+        .dropDestination(for: URL.self) { urls, _ in SenderPictures.shared.drop(urls, for: person) }
         .accessibilityLabel("Picture of \(person.display)")
         .accessibilityIdentifier("sender-picture")
     }
