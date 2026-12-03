@@ -7,6 +7,14 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.12.1", date: "3 Dec 2026", groups: [
+            WhatsNewGroup(title: "Read this first", lines: [
+                "The key list in Settings, under Keys, is tidier. Before, each key sat at the far right of the window, away from its words, and the list touched the window's edge.",
+                "Now each key sits right after its words, then the Change button. All lines line up in the same columns from top to bottom.",
+                "The list has a margin around it now.",
+                "Nothing else changed.",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.12", date: "3 Dec 2026", groups: [
             WhatsNewGroup(title: "Read this first", lines: [
                 "The All keys window (⇧?) looks different now: eight small cards, a search box, and a Help button.",

@@ -1,0 +1,3 @@
+AMS Mail Companion 0.12.1 (22) - Mac only.
+
+Please look at Settings > Keys: is each key right after its words, with the Change buttons in one column and a margin around the list? Do Change and Reset still work?

@@ -39,14 +39,14 @@ struct KeyEditorView: View {
                 }
             }
             ScrollView {
-                VStack(alignment: .leading, spacing: 10) {
+                // One grid for every group, so the key and Change columns line up from top to bottom.
+                Grid(alignment: .leading, horizontalSpacing: 8, verticalSpacing: 2) {
                     ForEach(KeyRules.groups, id: \.title) { g in
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(g.title).font(.headline).foregroundStyle(Theme.keys)
-                            ForEach(g.actions) { row($0) }
-                        }
+                        GridRow { Text(g.title).font(.headline).foregroundStyle(Theme.keys).gridCellColumns(5).padding(.top, 8) }
+                        ForEach(g.actions) { row($0) }
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
             HStack(spacing: 4) {
                 Circle().fill(.orange).frame(width: 6, height: 6)
@@ -56,7 +56,7 @@ struct KeyEditorView: View {
                     .keyboardShortcut(.defaultAction).accessibilityIdentifier("key-editor-done") }
             }
         }
-        .padding(showsDone ? 12 : 0)
+        .padding(showsDone ? 12 : 14)
         .confirmationDialog("Replace all your keys?", isPresented: Binding(get: { askResetAll }, set: { askResetAll = $0 })) {
             Button("Reset all keys", role: .destructive) { KeyRules.reset(in: &model.settings) }
             Button("Cancel", role: .cancel) {}
@@ -71,19 +71,18 @@ struct KeyEditorView: View {
     }
 
     private func row(_ a: MailAction) -> some View {
-        HStack(spacing: 6) {
+        let changed = KeyRules.isChanged(a, in: model.settings)
+        return GridRow {
             Image(systemName: a.symbol).frame(width: 18).foregroundStyle(.secondary)
-            Text(a.title).font(.callout)
-            if KeyRules.isChanged(a, in: model.settings) {
-                Circle().fill(.orange).frame(width: 6, height: 6).accessibilityLabel("Changed")
+            HStack(spacing: 5) {
+                Text(a.title).font(.callout)
+                if changed { Circle().fill(.orange).frame(width: 6, height: 6).accessibilityLabel("Changed") }
             }
-            Spacer()
             if waiting == a { Text("Press the new key… (Escape cancels)").font(.callout).foregroundStyle(Theme.keys) }
             else { KeyBox(action: a) }
             Button("Change") { startWaiting(a) }.disabled(waiting != nil && waiting != a).accessibilityIdentifier("key-change-\(a.rawValue)")
-            if KeyRules.isChanged(a, in: model.settings) {
-                Button("Reset") { KeyRules.reset(a, in: &model.settings) }.accessibilityIdentifier("key-reset-\(a.rawValue)")
-            }
+            if changed { Button("Reset") { KeyRules.reset(a, in: &model.settings) }.accessibilityIdentifier("key-reset-\(a.rawValue)") }
+            else { Color.clear.frame(width: 1, height: 1) }
         }
         .accessibilityIdentifier("key-row-\(a.rawValue)")
     }
