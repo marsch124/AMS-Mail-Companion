@@ -52,12 +52,7 @@ struct ComposeView: View {
             TextEditor(text: mail.text, selection: $selection).font(.body).scrollContentBackground(.hidden)
                 .frame(minHeight: 160, maxHeight: .infinity)
                 .accessibilityLabel("Text of the mail").accessibilityIdentifier("compose-text")
-            HStack(spacing: 10) {
-                answersMenu
-                Text("Help with English: select text, right-click, Writing Tools").font(.caption).foregroundStyle(.secondary)
-                    .accessibilityIdentifier("compose-writing-tools-hint")
-                Spacer()
-            }
+            toolsRow
             attachments
             Divider()
             bottom
@@ -115,6 +110,16 @@ struct ComposeView: View {
 
     // MARK: Standard answers
 
+    private var toolsRow: some View {
+        HStack(spacing: 10) {
+            answersMenu
+            ReplyIdeasButton(draft: current) { line in insertText(line) }
+            Text("Help with English: select text, right-click, Writing Tools").font(.caption).foregroundStyle(.secondary)
+                .accessibilityIdentifier("compose-writing-tools-hint")
+            Spacer()
+        }
+    }
+
     private var answersMenu: some View {
         Menu {
             let answers = model.settings.standardAnswers
@@ -133,6 +138,8 @@ struct ComposeView: View {
     }
 
     /// At the cursor when the text has one; else at the top of the new words, above the quoted mail.
+    private func insertText(_ text: String) { insert(StandardAnswer(title: "", text: text)) }
+
     private func insert(_ a: StandardAnswer) {
         var offset: Int?
         if let sel = selection, case .selection(let r) = sel.indices, r.upperBound <= current.text.endIndex {

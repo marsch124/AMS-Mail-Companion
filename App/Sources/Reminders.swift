@@ -228,7 +228,7 @@ struct FilesListView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var text = ""
     @State private var rows: [MailMessage] = []
-    private func names(_ m: MailMessage) -> [String] { ((try? model.store.body(for: m.messageID))?.attachments.map(\.filename)) ?? [] }
+    private func names(_ m: MailMessage) -> [String] { ((try? model.store.body(for: m.id))?.attachments.map(\.filename)) ?? [] }
     var body: some View {
         let shown = rows.filter { m in
             let q = text.trimmingCharacters(in: .whitespaces).lowercased()
