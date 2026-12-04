@@ -68,6 +68,11 @@ enum GuideContent {
                 "Under the mail the bottom bar has all the buttons with their keys: Reply, Reply to all, Move, Archive, PARAGON task, Add to calendar, Star, Trash, Always file this sender, Block sender, and Unsubscribe when the mail offers it.",
                 "Pictures from the internet stay hidden. A mail that has some shows a small round picture icon beside the icon bar: pink = hidden, green = shown; press it to switch (or press \(k(.loadPictures))).",
                 "A long web address shows as a short link, such as \"example.so \u{2197}\"; click it to open the page; the app asks before it opens.",
+                "Press \(k(.snooze)) to snooze a conversation until a time you pick; it leaves the list and comes back as waiting.",
+                "Press \(k(.remindIfNoReply)) when you wrote last: if nobody answers by the time you pick, it comes back as waiting.",
+                "Press \(k(.waitingList)) to see what you wait for, what is snoozed and what is scheduled to send.",
+                "A date or an amount in the mail text has a dotted underline: tap a date to add it to the calendar, tap an amount to copy it.",
+                "Press \(k(.readingView)) for bigger text and a wider column; it is off at the start and remembered.",
             ]),
             GuidePart(slug: "search", title: "Search", symbol: "magnifyingglass", tint: Theme.search, lines: [
                 "Press \(k(.search)) and type; results appear while you type.",
@@ -98,6 +103,9 @@ enum GuideContent {
                 "Commas in one line are choices: \"invoice, receipt\" = either word.",
                 "\"@shop.example\" = everyone there; subject and text words count as whole words.",
                 "Mail text rules may need one more check for older mail.",
+                "Each line can also say \"does not have\"; a rule of only those lines is refused.",
+                "The rule shows how many Inbox mails it would catch, and \"Look in\" lets it file from another folder of the account.",
+                "The Move box starts with the folders where that sender's mail went before.",
             ]),
             GuidePart(slug: "search-in", title: "Search in", symbol: "line.3.horizontal.decrease.circle", tint: Theme.search, lines: [
                 "The small menu at the right end of the search field has two groups: where (All folders or This folder) and what to look in (Everything, Subject, From or To).",
@@ -119,6 +127,7 @@ enum GuideContent {
                 "Every button shows its key in a small box beside it.",
                 "Press \(k(.commandBox)) to open Do anything, and type what you want.",
                 "Press \(k(.showKeys)) to see all keys, in cards by topic.",
+                "Press \(k(.filesList)) to see every mail that has files, newest first.",
                 "In that window, type in the search box to find a key; Help opens this guide.",
                 "Switch account has keys too: \(k(.switchAccount)), \(k(.firstInbox)) and \(k(.secondInbox)); they are also in the menu Go.",
                 "Change a key in Settings under Keys.",
@@ -127,6 +136,9 @@ enum GuideContent {
                 "Press \(k(.newMail)) to write, \(k(.reply)) to reply, \(k(.replyAll)) to reply to all, \(k(.forward)) to forward; a forward takes the files along.",
                 "The Answers button puts one of your standard answers into the mail; \"Edit answers…\" there opens Settings under Answers, where Done, or Cancel and Save after a change, are at the bottom.",
                 "A mail waits a few seconds before it leaves, so you can still take it back.",
+                "The Mac's \"Send later\" menu beside Send picks a time; the mail waits under \"Scheduled to send\" and leaves then, while the app is open.",
+                "Before it leaves, a note warns when it goes to 8 or more people, or when the greeting names someone you do not write to.",
+                "On the Mac, \"Ideas\" in a reply offers three short answers written on this Mac; click one to use it.",
                 "Mails go out from the account the conversation belongs to, with the name you typed under \"Your name\" for that account; change it later under Accounts by leaving the password empty and pressing \"Save name\".",
             ]),
             GuidePart(slug: "gothrough", title: "Go through", symbol: "rectangle.stack", tint: Theme.list, lines: [
@@ -163,6 +175,7 @@ enum GuideContent {
                 "Tap a file under the mail text to look at it; Share from there sends it on.",
                 "Filing rules, blocking, statistics, sentence search, keys and looks stay on the Mac.",
                 "Settings and passwords come over through iCloud; if \"Needs sign-in\" shows in Settings, type the app password once.",
+                "Snooze, reminders, the waiting list, All files, tappable dates and amounts and the Reading view work here too; Send later and Ideas are on the Mac only.",
             ]),
             GuidePart(slug: "safety", title: "Safety", symbol: "lock.shield", tint: Theme.conversation, lines: [
                 "Nothing is ever deleted for real; Trash only.",
@@ -288,6 +301,7 @@ private struct SignsSection: View {
             sign(AnyView(Label("Open", systemImage: "eye").font(.caption).foregroundStyle(Theme.list)), "A row with a file symbol, a name and \"Open\" (in the sender's colour): a file of the mail; tap to look at it.")
             sign(AnyView(Text("Could not get\u{2026}").font(.caption).foregroundStyle(.red)), "Red words under a file: it could not be fetched; tap again.")
             sign(AnyView(Text("example.so \u{2197}").font(.caption).foregroundStyle(Theme.list)), "\"example.so \u{2197}\": a link to a web page; click it to open.")
+            sign(AnyView(Text("1 250 kr").font(.caption).underline(pattern: .dot).foregroundStyle(Theme.conversation)), "Dotted underline in the mail text: tap it; a date opens Add to calendar, an amount is copied.")
             sign(AnyView(Text("3 chosen").font(.caption.weight(.semibold)).foregroundStyle(Theme.list)), "\"3 chosen\" on the right: that many mails are picked; the buttons act on all of them.")
             sign(AnyView(Text("1").font(.system(size: 9, weight: .bold)).foregroundStyle(.white).frame(width: 15, height: 15).background(Circle().fill(Color.black.opacity(0.78)))), "Numbered black circle on a guide picture: the line with the same number under the picture.")
             sign(AnyView(Text("AB").font(.caption.weight(.bold)).foregroundStyle(.white).frame(width: 24, height: 24).background(Circle().fill(Theme.list))), "Round letters: who sent it (the sender's initials, in the sender's colour).")

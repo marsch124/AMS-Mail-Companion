@@ -7,6 +7,82 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.17", date: "4 Dec 2026", groups: [
+            WhatsNewGroup(title: "Read this first", lines: [
+                "Ten new things: Snooze, Remind me if no reply, a list of what you wait for, All files, dates and amounts you can tap, a Reading view, Send later (Mac), two new warnings before you send, Reply ideas (Mac) and four new filing rule helps.",
+                "Not tried on your real mail yet.",
+            ]),
+            WhatsNewGroup(title: "New: Snooze (Mac, iPhone and iPad)", lines: [
+                "Before: a mail you could not deal with now stayed in the Inbox.",
+                "Now: press ⇧Z (menu Mail › Snooze, or Command-K; on iPhone the More menu in the mail bar). A sheet \"Snooze until …\" shows 5 times, picked with 1 to 5: In 3 hours, This evening (only before 17:00), Tomorrow morning 08:00, This weekend Saturday 09:00 (on weekdays), Next week Monday 08:00.",
+                "The conversation leaves the list; search still finds it. At its time it comes back as waiting (not read, also on the server).",
+                "It works while the app is open; the app looks every minute.",
+                "It is hidden in this app only: Apple Mail and Spark still show the mail in the Inbox.",
+                "The snoozes travel through iCloud to your other devices.",
+            ]),
+            WhatsNewGroup(title: "New: Remind me if no reply (Mac, iPhone and iPad)", lines: [
+                "Before: you had to remember who had not answered.",
+                "Now: press W on a conversation where you wrote last. Pick In 1 day, 3 days, 1 week or 2 weeks, always at 08:00.",
+                "At that time, if nobody but you has written since, the conversation comes back as waiting, once. If an answer came, the reminder goes away by itself.",
+            ]),
+            WhatsNewGroup(title: "New: Waiting for a reply (Mac, iPhone and iPad)", lines: [
+                "Before: no list of what you wait for.",
+                "Now: press ⇧W (menu Go). One list with three blocks.",
+                "\"Waiting for a reply\": each line has Open and Remove; a reddish line says \"No reply yet — asked again …\" when a reminder has fired.",
+                "\"Snoozed\": each has \"Bring back now\".",
+                "\"Scheduled to send\": each has \"Send now\" and \"Back to drafts\".",
+            ]),
+            WhatsNewGroup(title: "New: All files (Mac, iPhone and iPad)", lines: [
+                "Before: files could only be found inside each mail.",
+                "Now: press ⇧F (menu Go). A list of every mail that has files, newest first.",
+                "Search looks in subject, sender and file names. File names are known after the mail was opened once.",
+                "A click opens the mail. The list shows up to 200 mails.",
+            ]),
+            WhatsNewGroup(title: "New: Dates and amounts in the mail text (Mac, iPhone and iPad)", lines: [
+                "Before: dates and amounts were plain text.",
+                "Now: a clearly written date (with a number) or amount (a number with kr, SEK, EUR, USD, GBP, NOK, DKK, CHF, €, $ or £) has a dotted underline.",
+                "Tap a date: Add to calendar opens, starting there; its grey line says \"read from: the date you tapped\".",
+                "Tap an amount: it is copied, and the line at the bottom says \"Copied 1 250 kr\".",
+                "Web links keep their look: bluish with ↗.",
+            ]),
+            WhatsNewGroup(title: "New: Reading view (Mac, iPhone and iPad)", lines: [
+                "Before: one text size and a 560 pt wide column.",
+                "Now: press V (menu View) for bigger text, a wider column (720 pt instead of 560) and more space between lines.",
+                "It is off at the start. It is remembered and travels through iCloud.",
+            ]),
+            WhatsNewGroup(title: "New: Send later (Mac only)", lines: [
+                "Before: a mail went out when you pressed Send.",
+                "Now: in the Write window a menu \"Send later\" with a clock sits beside Send. It has the same 5 times as Snooze.",
+                "The mail leaves the Write window and waits under \"Scheduled to send\" (⇧W list).",
+                "It goes out at its time only while the app is open; otherwise when the app is opened next.",
+                "It is kept in a file on this Mac (scheduled.json), which only you can read.",
+                "The usual warnings (no subject, a file you forgot) show first.",
+                "Not on iPhone yet.",
+            ]),
+            WhatsNewGroup(title: "New: Two more warnings before you send (Mac, iPhone and iPad)", lines: [
+                "\"This goes to 12 people — is that right?\" shows with 8 or more recipients, copies included.",
+                "\"The mail says “Jonas”, but nobody you write to is called Jonas\" shows when the mail starts with Hi, Hello, Dear or Hej and a name that is in no recipient's name or address. \"Hi all\", \"Hi team\" and \"Hi everyone\" are ignored.",
+                "Both use the same \"Send anyway\" step as the other warnings.",
+            ]),
+            WhatsNewGroup(title: "New: Reply ideas (Mac only)", lines: [
+                "Before: you wrote every answer yourself or took one of your standard answers.",
+                "Now: in the Write window of a reply the button \"Ideas\" (sparkles) offers three one-line answers: a yes, a no, and a question or a wish for more time.",
+                "They are written by Apple's own model on this Mac, in the language of the mail. Click one to put it in the text. Nothing leaves the Mac.",
+                "The button shows only when the Mac's model is available and the mail text is on this Mac.",
+            ]),
+            WhatsNewGroup(title: "New: Filing rules, four helps (Mac)", lines: [
+                "Move box: its first group \"Where this sender's mail went before\" shows up to 3 folders of the same account, never Inbox, Sent, Drafts, Trash or Junk. Same address first; same domain only if the address has none, and not for gmail.com, icloud.com and the like.",
+                "Preview: a line such as \"This rule would catch 14 mails in the Inbox\", with up to 3 grey \"e.g. <subject>\" lines. Other lines: \"at least N … mail text is only checked when the app checks for mail\" and \"No mail in the Inbox fits\".",
+                "Look in: a menu \"Look in: Inbox\" or \"Another folder…\". A rule can file from another folder of the same account: at most the 200 newest mails of it, never from Sent, Drafts, Trash or Junk, never into itself. The list says for example \"In Receipts: From “shop@example.com”\".",
+                "Has or does not have: each line can say \"has\" or \"does not have\", for example \"Subject does not have “invoice”\". A rule of only \"does not have\" lines, or an \"any\" rule with one, is refused with a plain sentence.",
+            ]),
+            WhatsNewGroup(title: "New keys", lines: [
+                "⇧Z Snooze, W Remind me if no reply, ⇧W Waiting for a reply, ⇧F All files, V Reading view. They show in the All keys window and in Settings under Keys.",
+            ]),
+            WhatsNewGroup(title: "Guide", lines: [
+                "How it works: new one-sentence lines in Conversations, Write and send, Filing rules, Keys and On iPhone and iPad. Signs in this app: the dotted underline is new. No new pictures.",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.16", date: "4 Dec 2026", groups: [
             WhatsNewGroup(title: "Read this first", lines: [
                 "Search can now ask the mail server too, so older mail that is not kept on this device is found. Not tried on your real mail yet.",
