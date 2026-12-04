@@ -54,7 +54,51 @@ extension AppModel {
     }
 
     func reminderClock() async {
-        while !Task.isCancelled { processDue(); try? await Task.sleep(for: .seconds(60)) }
+        loadScheduled()
+        while !Task.isCancelled { processDue(); await sendDueScheduled(); try? await Task.sleep(for: .seconds(60)) }
+    }
+
+    // MARK: Send later (0.17) — the mail waits on this device and goes out at its time while the app is open.
+
+    static var scheduledURL: URL { ComposeState.fileURL.deletingLastPathComponent().appendingPathComponent("scheduled.json") }
+
+    func loadScheduled() {
+        guard scheduledSends.isEmpty, let data = try? Data(contentsOf: Self.scheduledURL),
+              let saved = try? JSONDecoder().decode([ScheduledSend].self, from: data) else { return }
+        scheduledSends = saved
+    }
+    func saveScheduled() {
+        let url = Self.scheduledURL
+        if scheduledSends.isEmpty { try? FileManager.default.removeItem(at: url); return }
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? JSONEncoder().encode(scheduledSends).write(to: url, options: .atomic)
+        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
+    }
+
+    /// Takes the mail out of the Write window and keeps it until `at`. The caller has checked it like a normal send.
+    @discardableResult
+    func sendLater(draftID: String, at: Date) -> Bool {
+        guard !settings.safeMode, let mail = draft(id: draftID) else { return false }
+        drafts.removeAll { $0.id == draftID }
+        scheduledSends.append(ScheduledSend(mail: mail, at: at)); saveScheduled(); saveDraftsSoon()
+        status = "Will be sent " + WhenRules.words(at, now: Date()) + " — this app must be open then"
+        return true
+    }
+    func sendDueScheduled(now: Date = Date()) async {
+        guard !settings.safeMode else { return }
+        let due = scheduledSends.filter { $0.at <= now }
+        guard !due.isEmpty else { return }
+        scheduledSends.removeAll { s in due.contains { $0.mail.id == s.mail.id } }; saveScheduled()
+        for s in due { await deliver(s.mail, step: UUID()) }
+    }
+    func sendScheduledNow(_ id: String) {
+        guard let s = scheduledSends.first(where: { $0.mail.id == id }) else { return }
+        scheduledSends.removeAll { $0.mail.id == id }; saveScheduled()
+        Task { await deliver(s.mail, step: UUID()) }
+    }
+    func scheduledBackToDrafts(_ id: String) {
+        guard let s = scheduledSends.first(where: { $0.mail.id == id }) else { return }
+        scheduledSends.removeAll { $0.mail.id == id }; saveScheduled(); drafts.append(s.mail); saveDraftsSoon()
     }
 
     /// A tap on a dotted date or amount in a mail's text (0.17). A date opens "Add to calendar"; an amount is copied.
@@ -79,6 +123,12 @@ extension AppModel {
         guard let c = try? store.conversation(threadID: threadKey), let m = c.newest else { return }
         sheet = nil; select(folderID: m.folderID); selectedConversationID = c.id; select(conversationID: c.id)
     }
+}
+
+struct ScheduledSend: Codable, Hashable, Identifiable {
+    var mail: OutgoingMail
+    var at: Date
+    var id: String { mail.id }
 }
 
 /// "Snooze" and "Remind me if no reply": a short list of times. 1–5 pick one, Esc cancels.
@@ -150,6 +200,21 @@ struct WaitingListView: View {
                         .buttonStyle(.bordered).tint(Theme.folders)
                 }
             }
+            Divider()
+            Label("Scheduled to send", systemImage: "paperplane").font(.headline).foregroundStyle(Theme.list)
+            if model.scheduledSends.isEmpty { Text("Nothing. Use “Send later” in a Write window.").font(.caption).foregroundStyle(.secondary) }
+            ForEach(model.scheduledSends.sorted { $0.at < $1.at }) { sc in
+                HStack {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(sc.mail.subject.isEmpty ? "(no subject)" : sc.mail.subject).lineLimit(1)
+                        Text("To \(sc.mail.to.first?.display ?? "…") · goes " + WhenRules.words(sc.at, now: now)).font(.caption).foregroundStyle(.secondary)
+                    }
+                    Spacer()
+                    Button("Send now") { model.sendScheduledNow(sc.id) }.buttonStyle(.bordered).tint(Theme.list)
+                    Button("Back to drafts") { model.scheduledBackToDrafts(sc.id) }.buttonStyle(.bordered)
+                }
+            }
+            Text("A mail goes out at its time only while this app is open; if it is closed, it goes when you open it again.").font(.caption2).foregroundStyle(.secondary)
             HStack { Spacer(); Button("Done") { dismiss() }.buttonStyle(FilledButtonStyle(color: Theme.search)).keyboardShortcut(.cancelAction).accessibilityIdentifier("waiting-done") }
         }
         .padding(12).frame(minWidth: 420)

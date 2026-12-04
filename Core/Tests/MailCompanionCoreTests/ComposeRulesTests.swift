@@ -79,4 +79,13 @@ final class ComposeRulesTests: XCTestCase {
         a.personName = "Anna Berg"
         XCTAssertEqual(ComposeRules.fromLine(a), "Anna Berg <anna@example.com>")
     }
+
+    func testCheckNamesWarnsAboutAWrongGreetingAndACrowd() {
+        var mail = OutgoingMail(accountID: "a", to: [Person(name: "Anna Berg", address: "anna@example.com")], subject: "Hello", text: "Hi Jonas,\nsee you soon")
+        XCTAssertEqual(ComposeRules.problems(mail).warnings, ["The mail says “Jonas”, but nobody you write to is called Jonas"])
+        mail.text = "Hi Anna,\nsee you"; XCTAssertTrue(ComposeRules.problems(mail).warnings.isEmpty)
+        mail.text = "Hi all,\nsee you"; XCTAssertTrue(ComposeRules.problems(mail).warnings.isEmpty)
+        mail.to = (1...8).map { Person(name: "P\($0)", address: "p\($0)@example.com") }; mail.text = "Hello"
+        XCTAssertEqual(ComposeRules.problems(mail).warnings, ["This goes to 8 people — is that right?"])
+    }
 }

@@ -101,7 +101,36 @@ public enum ComposeRules {
         for person in everyone where !isValid(person) { p.blocking.append("\(person.address) does not look like a mail address") }
         if mail.subject.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { p.warnings.append("No subject — send anyway?") }
         if mail.attachmentPaths.isEmpty && mentionsAttachment(mail.text) { p.warnings.append("You mention an attachment but none is added") }
+        // 0.17 "Check names": a crowd, and a greeting for someone who is not among the people written to.
+        if everyone.count >= manyPeople { p.warnings.append("This goes to \(everyone.count) people — is that right?") }
+        if let name = greetingName(mail.text), !everyone.isEmpty, !greetsAnyone(name, in: everyone) {
+            p.warnings.append("The mail says “\(name)”, but nobody you write to is called \(name)")
+        }
         return p
+    }
+
+    public static let manyPeople = 8
+    static let notNames: Set<String> = ["all", "everyone", "everybody", "team", "there", "folks", "guys", "both", "friends", "sir", "madam", "again", "alla", "dig"]
+
+    /// "Hi Anna," / "Dear Anna Berg" / "Hej Anna!" at the top of what the user wrote → "Anna"; nil when there is no greeting with a name.
+    public static func greetingName(_ text: String) -> String? {
+        guard let first = ownLines(text).first(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty })?.trimmingCharacters(in: .whitespaces),
+              let re = try? NSRegularExpression(pattern: "^(?:hi|hello|hey|dear|hej|hallå|hallo|hi there,?|liebe|lieber|kära|käre)\\s+([\\p{Lu}][\\p{L}'’-]+)", options: [.caseInsensitive]),
+              let m = re.firstMatch(in: first, range: NSRange(first.startIndex..., in: first)), m.numberOfRanges > 1,
+              let r = Range(m.range(at: 1), in: first) else { return nil }
+        let name = String(first[r])
+        // The match is case-insensitive for the greeting word only if the name itself starts with a capital letter.
+        guard name.first?.isUppercase == true, !notNames.contains(name.lowercased()) else { return nil }
+        return name
+    }
+
+    static func greetsAnyone(_ name: String, in people: [Person]) -> Bool {
+        let n = name.lowercased()
+        return people.contains { p in
+            let tokens = p.name.lowercased().components(separatedBy: CharacterSet.letters.inverted).filter { !$0.isEmpty }
+            let local = p.address.lowercased().components(separatedBy: "@").first ?? ""
+            return tokens.contains(n) || local.components(separatedBy: CharacterSet.letters.inverted).contains(n) || local.hasPrefix(n)
+        }
     }
 
     // MARK: Typing
