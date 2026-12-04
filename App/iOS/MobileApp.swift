@@ -9,7 +9,7 @@ struct MobileApp: App {
     @Environment(\.scenePhase) private var phase
     var body: some Scene {
         WindowGroup {
-            MobileRoot().environment(model)
+            MobileGate { MobileRoot() }.environment(model)
                 .onOpenURL { model.open(url: $0) }
                 .onChange(of: phase) { _, now in
                     // Back in the app: check for mail at once (the repeat every 5 minutes only runs while it is open).

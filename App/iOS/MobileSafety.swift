@@ -1,0 +1,111 @@
+import SwiftUI
+import UniformTypeIdentifiers
+import MailCompanionCore
+
+/// 0.17 on the iPhone and iPad: the lock, the plain cover for the app switcher, and the Security page.
+
+/// While locked the lock screen shows instead of the mail. Whenever the app is not in front (the app switcher takes its picture then)
+/// a plain cover hides the mail. The cover is always on.
+struct MobileGate<Content: View>: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.scenePhase) private var phase
+    @State private var lock = AppLock.shared
+    @ViewBuilder var content: () -> Content
+    var body: some View {
+        let covered = lock.locked || (!lock.started && model.settings.appLock)
+        ZStack {
+            if covered { LockScreen() } else { content() }
+            if phase != .active && !covered { PrivacyCover() }
+        }
+        .onAppear { lock.appStarted(enabled: model.settings.appLock); MailCopyProtection.apply() }
+        .onChange(of: phase) { _, now in
+            // Locks right away when the app was left (a Quick Look or share sheet inside the app does not leave it).
+            if now == .background { lock.left() }
+            if now == .active { lock.returned(enabled: model.settings.appLock, after: 0) }
+        }
+    }
+}
+
+struct PrivacyCover: View {
+    var body: some View {
+        ZStack {
+            Theme.conversation.ignoresSafeArea()
+            Image(systemName: "lock.fill").font(.system(size: 44)).foregroundStyle(.white)
+        }
+        .accessibilityElement(children: .ignore).accessibilityLabel("AMS Mail Companion, hidden").accessibilityIdentifier("privacy-cover")
+    }
+}
+
+/// Settings > Security on the iPhone and iPad. A switch here takes effect at once, like the rest of the iPhone settings.
+struct MobileSecurity: View {
+    @Environment(AppModel.self) private var model
+    @State private var askSignOut = false
+    @State private var exporting = false
+    @State private var importing = false
+    @State private var pendingRestore: Data?
+    @State private var file = BackupFile(data: Data())
+
+    var body: some View {
+        @Bindable var m = model
+        List {
+            Section("What this app can reach") {
+                Text("Internet to your mail servers, Contacts photos, Calendar — nothing else").accessibilityIdentifier("security-reach")
+            }
+            Section {
+                if model.settings.accounts.isEmpty { Text("No account yet").foregroundStyle(.secondary) }
+                ForEach(model.settings.accounts) { a in
+                    Label { Text("\(a.name) · \(a.address)") } icon: { Image(systemName: "person.crop.circle").foregroundStyle(Theme.list) }
+                }
+            } header: { Text("Accounts signed in") } footer: { Text("Passwords live in the Keychain (iCloud Keychain), never in a file.") }
+            Section {
+                Toggle("Ask for Face ID or your passcode", isOn: $m.settings.appLock).tint(Theme.conversation).accessibilityIdentifier("security-lock")
+                if !AppLock.canAsk {
+                    Label("This device has no passcode, so the lock cannot work.", systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(.orange).font(.callout).accessibilityIdentifier("security-lock-unavailable")
+                }
+            } header: { Text("Lock") } footer: { Text("When on, the app is covered when it opens and every time you come back to it.") }
+            Section("On this device") {
+                Label { Text("The app switcher shows a plain cover instead of your mail. This is always on.") } icon: {
+                    Image(systemName: "lock.shield.fill").foregroundStyle(Theme.keys)
+                }.accessibilityIdentifier("security-cover")
+                Label { Text("The copy of your mail on this device is locked while the phone is locked, and is left out of backups.") } icon: {
+                    Image(systemName: "lock.shield.fill").foregroundStyle(Theme.keys)
+                }.accessibilityIdentifier("security-protection")
+            }
+            Section {
+                Button(role: .destructive) { askSignOut = true } label: { Label("Sign out everywhere", systemImage: "rectangle.portrait.and.arrow.right") }
+                    .buttonStyle(.borderedProminent).tint(.red).accessibilityIdentifier("security-sign-out")
+            }
+            Section {
+                Button { file = BackupFile(data: model.backupData() ?? Data()); exporting = true } label: { Label("Save my rules and answers to a file…", systemImage: "square.and.arrow.down") }
+                    .accessibilityIdentifier("security-backup-save")
+                Button { importing = true } label: { Label("Read them back from a file…", systemImage: "square.and.arrow.up") }
+                    .accessibilityIdentifier("security-backup-read")
+            } header: { Text("Backup of rules and answers") } footer: { Text("Filing rules, blocked senders, answers, keys and favourite folders. Never passwords, accounts or mail.") }
+        }
+        .navigationTitle("Security")
+        .confirmationDialog("Sign out everywhere?", isPresented: $askSignOut, titleVisibility: .visible) {
+            Button("Sign out everywhere", role: .destructive) { model.signOutEverywhere() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("This removes the saved passwords of every account from this device and from iCloud Keychain. Your settings stay. You sign in again with each app password.")
+        }
+        .fileExporter(isPresented: $exporting, document: file, contentType: .json, defaultFilename: BackupFile.name) { result in
+            if case .success = result { model.status = "Your rules and answers are saved in the file." }
+        }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
+            guard case let .success(url) = result else { return }
+            let ok = url.startAccessingSecurityScopedResource(); defer { if ok { url.stopAccessingSecurityScopedResource() } }
+            guard let data = try? Data(contentsOf: url) else { model.status = "Could not read the file."; return }
+            if SettingsBackup.decode(data) == nil { model.status = "That file is not a rules and answers file. Nothing was changed."; return }
+            pendingRestore = data
+        }
+        .confirmationDialog("Replace your current rules and answers?", isPresented: Binding(get: { pendingRestore != nil }, set: { if !$0 { pendingRestore = nil } }), titleVisibility: .visible) {
+            Button("Replace", role: .destructive) { if let d = pendingRestore { model.restoreBackup(d) }; pendingRestore = nil }
+            Button("Cancel", role: .cancel) { pendingRestore = nil }
+        } message: { Text("The file's rules, blocked senders, answers, keys and favourite folders take the place of the ones you have now.") }
+    }
+}
+
+/// A link in a mail's text that goes somewhere odd (a number, disguised letters, a short link): asked first, with the real address.
+struct RiskyLink: Identifiable { let id = UUID(); let url: URL; let reason: String }

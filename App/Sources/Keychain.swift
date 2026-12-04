@@ -49,4 +49,15 @@ enum Keychain {
         let b = SecItemDelete(base(accountID) as CFDictionary) == errSecSuccess
         return a || b
     }
+
+    /// "Sign out everywhere" (0.17): every copy of this account's password — on this device and in iCloud Keychain.
+    @discardableResult static func deleteEverywhere(accountID: String) -> Bool {
+        var any = base(accountID)
+        any[kSecAttrSynchronizable as String] = kSecAttrSynchronizableAny
+        any[kSecUseDataProtectionKeychain as String] = true
+        let a = SecItemDelete(any as CFDictionary) == errSecSuccess
+        var plain = base(accountID); plain[kSecAttrSynchronizable as String] = kSecAttrSynchronizableAny
+        let b = SecItemDelete(plain as CFDictionary) == errSecSuccess
+        return delete(accountID: accountID) || a || b
+    }
 }

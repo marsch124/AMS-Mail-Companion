@@ -110,8 +110,13 @@ struct MailWebView: NSViewRepresentable {
         }
         func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
             if action.navigationType == .linkActivated {
-                if let u = action.request.url, ["http", "https", "mailto"].contains(u.scheme?.lowercased() ?? "") { onLink(u) }
-                decisionHandler(.cancel); return
+                decisionHandler(.cancel)
+                guard let u = action.request.url, ["http", "https", "mailto"].contains(u.scheme?.lowercased() ?? "") else { return }
+                // 0.17: a link that is not where it says (or goes to a number, disguised letters, a short link) asks first, with the real address.
+                if let w = LinkCheckRules.warning(clicked: u, html: shownHTML) {
+                    DispatchQueue.main.async { if LinkGuard.confirm(w, url: u) { NSWorkspace.shared.open(u) } }
+                } else { onLink(u) }
+                return
             }
             let scheme = action.request.url?.scheme?.lowercased()
             decisionHandler(scheme == "http" || scheme == "https" ? .cancel : .allow)

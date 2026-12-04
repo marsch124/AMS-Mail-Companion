@@ -193,6 +193,7 @@ struct MobileSettings: View {
                     }
                 } header: { Text("Accounts") } footer: { Text("Accounts, rules and answers come from your Mac. Passwords come through iCloud Keychain.") }
                 Section {
+                    NavigationLink { MobileSecurity() } label: { Label("Security", systemImage: "lock.fill") }.accessibilityIdentifier("settings-security-link")
                     NavigationLink { ScrollView { GuideView().padding() }.navigationTitle("How it works") } label: { Label("How it works", systemImage: "questionmark.circle") }
                     NavigationLink { ScrollView { WhatsNewView().padding() }.navigationTitle("What's new") } label: { Label("What's new", systemImage: "sparkles") }
                 }
