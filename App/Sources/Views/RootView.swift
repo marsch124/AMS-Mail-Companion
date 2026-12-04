@@ -25,7 +25,7 @@ struct RootView: View {
         .onAppear { let open = openWindow; model.openMainWindowAction = { open(id: "main") } }
         .onChange(of: model.wantsSettings) { _, wants in if wants { model.wantsSettings = false; openSettings() } }
         .catchesKeys()
-        .task { model.loadSavedDrafts(); model.cleanForwardFiles() }
+        .task { model.loadScheduled(); model.loadSavedDrafts(); model.cleanForwardFiles() }   // scheduled mails first: their forwarded files must not be tidied away
         .task { await model.reminderClock() }
         .sheet(item: $model.sheet) { sheet in
             switch sheet {

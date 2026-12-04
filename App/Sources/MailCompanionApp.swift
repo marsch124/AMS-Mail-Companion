@@ -32,8 +32,8 @@ struct MailCompanionApp: App {
         .defaultSize(startSize)
         .commands { MailCommands(model: model) }
         WindowGroup("Write", id: "compose", for: String.self) { $id in
-            if let id { ComposeView(draftID: id).environment(model).id(model.effectiveLook).fontDesign(Theme.fontDesign) }
+            if let id { LockGate { ComposeView(draftID: id) }.environment(model).id(model.effectiveLook).fontDesign(Theme.fontDesign) }
         }
-        Settings { SettingsView().environment(model) }
+        Settings { LockGate { SettingsView() }.environment(model) }
     }
 }

@@ -91,4 +91,9 @@ final class SafetyRulesTests: XCTestCase {
         back = SettingsBackup.decode(Data("{\"version\":9,\"blockedSenders\":[\"a@b.example\"],\"future\":true}".utf8))
         XCTAssertEqual(back?.blockedSenders, ["a@b.example"])
     }
+
+    func testClickedLinkIsMatchedAfterWebKitTidiesIt() {
+        let html = "<a href=\"http://Evil.com\">www.bank.com</a>"
+        XCTAssertNotNil(LinkCheckRules.warning(clicked: URL(string: "http://evil.com/")!, html: html))
+    }
 }

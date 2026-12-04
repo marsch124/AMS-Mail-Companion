@@ -37,20 +37,22 @@ extension AppModel {
             let c = try? store.conversation(threadID: r.threadKey)
             let state = ReminderRules.state(r, in: c, own: ownAddressList, now: now)
             if state == .answered { continue }                       // an answer came: the reminder is done
-            if state == .overdue, !r.fired, let c { r.fired = true; back.append(c); note.append("No reply: " + c.subject) }
+            if state == .overdue, !r.fired, c != nil { r.fired = true; note.append("No reply yet: " + (c?.subject ?? r.subject)) }   // my own sent mail is never marked unread
             keepReminders.append(r)
         }
         s.reminders = keepReminders
         if s != settings { settings = s }
-        guard !back.isEmpty else { if !due.back.isEmpty { reload() }; return }
-        // They come back as waiting (not read), also on the server, so every device shows them.
-        for c in back {
-            guard let newest = c.newest else { continue }
-            try? store.save(messages: [{ var x = newest; x.isRead = false; return x }()])
-            if !settings.safeMode, let t = transport(for: newest.accountID) { Task { try? await t.setRead(false, [newest]) } }
+        guard !back.isEmpty || !note.isEmpty else { if !due.back.isEmpty { reload() }; return }
+        // Snoozed mail comes back as waiting (not read), also on the server. Safe mode changes nothing but the hiding.
+        if !settings.safeMode {
+            for c in back {
+                guard let newest = c.newest else { continue }
+                try? store.save(messages: [{ var x = newest; x.isRead = false; return x }()])
+                if let t = transport(for: newest.accountID) { Task { try? await t.setRead(false, [newest]) } }
+            }
         }
         reload()
-        status = note.count == 1 ? "Back: \(note[0])" : "\(note.count) conversations are back"
+        status = note.count == 1 ? "Back: \(note[0])" : "\(note.count) things are back"
     }
 
     func reminderClock() async {
@@ -89,11 +91,13 @@ extension AppModel {
         let due = scheduledSends.filter { $0.at <= now }
         guard !due.isEmpty else { return }
         scheduledSends.removeAll { s in due.contains { $0.mail.id == s.mail.id } }; saveScheduled()
+        for s in due { pendingSends.append(s.mail) }; writeDraftsNow()      // a quit during the send keeps the mail
         for s in due { await deliver(s.mail, step: UUID()) }
     }
     func sendScheduledNow(_ id: String) {
         guard let s = scheduledSends.first(where: { $0.mail.id == id }) else { return }
         scheduledSends.removeAll { $0.mail.id == id }; saveScheduled()
+        pendingSends.append(s.mail); writeDraftsNow()
         Task { await deliver(s.mail, step: UUID()) }
     }
     func scheduledBackToDrafts(_ id: String) {

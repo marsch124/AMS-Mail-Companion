@@ -76,13 +76,12 @@ struct ConversationColumn: View {
         }
         .onChange(of: model.conversations, initial: true) { marks.record(model.conversations) }
         .onChange(of: model.selectedConversationID) { old, _ in marks.forget(old); showAllEarlier = false; showQuoted = [] }
-        .environment(\.openURL, OpenURLAction { LinkGuard.action(for: $0) })
+        .environment(\.openURL, OpenURLAction { url in model.handleDetail(url) ? .handled : LinkGuard.action(for: url) })   // dates/amounts first, then the link check
         .confirmationDialog("Save anyway?", isPresented: Binding(get: { askSave != nil }, set: { if !$0 { askSave = nil } }), titleVisibility: .visible) {
             Button("Save anyway", role: .destructive) { if let s = askSave { save(s.a, of: s.m) }; askSave = nil }
             Button("Cancel", role: .cancel) { askSave = nil }
         } message: { Text("\(askSave?.a.filename ?? "This file") is a program file. Do not open it unless you expected it.") }
         .sheet(item: $original) { m in OriginalMailView(message: m, conversationID: m.threadID) }
-        .environment(\.openURL, OpenURLAction { url in model.handleDetail(url) ? .handled : .systemAction })   // 0.17 dates and amounts
         .alert(linkTitle, isPresented: Binding(get: { link != nil }, set: { if !$0 { link = nil } })) {
             Button("Open") { if let u = link { model.openURL(u) }; link = nil }
             Button("Cancel", role: .cancel) { link = nil }

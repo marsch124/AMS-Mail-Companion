@@ -69,7 +69,7 @@ enum GuideContent {
                 "Pictures from the internet stay hidden. A mail that has some shows a small round picture icon beside the icon bar: pink = hidden, green = shown; press it to switch (or press \(k(.loadPictures))).",
                 "A long web address shows as a short link, such as \"example.so \u{2197}\"; click it to open the page; the app asks before it opens.",
                 "Press \(k(.snooze)) to snooze a conversation until a time you pick; it leaves the list and comes back as waiting.",
-                "Press \(k(.remindIfNoReply)) when you wrote last: if nobody answers by the time you pick, it comes back as waiting.",
+                "Press \(k(.remindIfNoReply)) when you wrote last: if nobody answers by the time you pick, a line says so and the waiting list shows it.",
                 "Press \(k(.waitingList)) to see what you wait for, what is snoozed and what is scheduled to send.",
                 "A date or an amount in the mail text has a dotted underline: tap a date to add it to the calendar, tap an amount to copy it.",
                 "Press \(k(.readingView)) for bigger text and a wider column; it is off at the start and remembered.",

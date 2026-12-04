@@ -23,7 +23,7 @@ enum WhatsNewLog {
             WhatsNewGroup(title: "New: Remind me if no reply (Mac, iPhone and iPad)", lines: [
                 "Before: you had to remember who had not answered.",
                 "Now: press W on a conversation where you wrote last. Pick In 1 day, 3 days, 1 week or 2 weeks, always at 08:00.",
-                "At that time, if nobody but you has written since, the conversation comes back as waiting, once. If an answer came, the reminder goes away by itself.",
+                "At that time, if nobody but you has written since, a line at the bottom says \"No reply yet: …\" once, and the list Shift-W shows it in reddish words; your sent mail is not marked as not read. If an answer came, the reminder goes away by itself.",
             ]),
             WhatsNewGroup(title: "New: Waiting for a reply (Mac, iPhone and iPad)", lines: [
                 "Before: no list of what you wait for.",

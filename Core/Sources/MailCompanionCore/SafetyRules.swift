@@ -71,10 +71,10 @@ public enum LookalikeRules {
     static let brands: [Brand] = [
         Brand(name: "Apple", domains: ["apple.com", "icloud.com", "me.com", "mac.com", "itunes.com"], labels: ["apple"], needsServiceWord: false),
         Brand(name: "iCloud", domains: ["icloud.com", "apple.com", "me.com"], labels: ["icloud"], needsServiceWord: false),
-        Brand(name: "Google", domains: ["google.com", "gmail.com", "googlemail.com", "youtube.com", "google.se"], labels: ["google", "gmail"], needsServiceWord: false),
-        Brand(name: "Microsoft", domains: ["microsoft.com", "outlook.com", "live.com", "office.com", "office365.com", "hotmail.com", "microsoftonline.com", "msn.com"], labels: ["microsoft", "outlook"], needsServiceWord: false),
+        Brand(name: "Google", domains: ["google.com", "gmail.com", "googlemail.com", "youtube.com", "google.se", "google.de", "google.co.uk", "google.fr", "google.es", "google.it", "google.nl", "google.no", "google.dk", "google.fi"], labels: ["google", "gmail"], needsServiceWord: false),
+        Brand(name: "Microsoft", domains: ["microsoft.com", "outlook.com", "live.com", "office.com", "office365.com", "hotmail.com", "microsoftonline.com", "msn.com", "microsoft.se", "microsoft.de", "microsoft.co.uk", "microsoft.fr"], labels: ["microsoft", "outlook"], needsServiceWord: false),
         Brand(name: "PayPal", domains: ["paypal.com", "paypal.se", "paypal.de", "paypal.co.uk", "paypal.fr", "paypal.es", "paypal.it"], labels: ["paypal"], needsServiceWord: false),
-        Brand(name: "Amazon", domains: ["amazon.com", "amazon.se", "amazon.de", "amazon.co.uk", "amazon.fr", "amazon.es", "amazon.it", "amazon.nl", "amazonaws.com"], labels: ["amazon"], needsServiceWord: false),
+        Brand(name: "Amazon", domains: ["amazon.com", "amazon.se", "amazon.de", "amazon.co.uk", "amazon.fr", "amazon.es", "amazon.it", "amazon.nl", "amazon.ca", "amazon.com.au", "amazon.co.jp", "amazon.in", "amazon.pl", "amazon.com.br", "amazonaws.com"], labels: ["amazon"], needsServiceWord: false),
         Brand(name: "DHL", domains: ["dhl.com", "dhl.se", "dhl.de", "dhl.co.uk"], labels: [], needsServiceWord: false),
         Brand(name: "PostNord", domains: ["postnord.se", "postnord.com", "postnord.no", "postnord.dk", "postnord.fi"], labels: ["postnord"], needsServiceWord: false),
         Brand(name: "Swish", domains: ["swish.nu", "getswish.se", "getswish.net"], labels: ["swish", "getswish"], needsServiceWord: false),
@@ -207,9 +207,18 @@ public enum LinkCheckRules {
 
     /// The warning for a link clicked in a mail's HTML: looks at the words of every link that goes to this address.
     public static func warning(clicked url: URL, html: String) -> Warning? {
-        let same = anchors(inHTML: html).filter { $0.href == url.absoluteString || URL(string: $0.href)?.absoluteString == url.absoluteString }
+        let want = canonical(url.absoluteString)
+        let same = anchors(inHTML: html).filter { canonical($0.href) == want }
         for a in same { if let w = warning(text: a.text, url: url) { return w } }
         return warning(text: nil, url: url)
+    }
+
+    /// WebKit hands back a link in its own spelling (host in lower case, "/" added): compare links after the same tidying.
+    static func canonical(_ s: String) -> String {
+        guard var c = URLComponents(string: decode(s).trimmingCharacters(in: .whitespacesAndNewlines)) else { return s }
+        c.scheme = c.scheme?.lowercased(); c.host = c.host?.lowercased(); c.fragment = nil
+        if c.path.isEmpty { c.path = "/" }
+        return c.string ?? s
     }
 
     static func strip(_ s: String) -> String { s.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression) }
