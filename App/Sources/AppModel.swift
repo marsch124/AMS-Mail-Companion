@@ -8,6 +8,7 @@ final class AppModel {
     enum Sheet: Identifiable, Hashable {
         case move, goToFolder, commandBox, keys, statistics
         case addToCalendar     // the "Add to calendar" page (0.7)
+        case snooze, remind, waiting, files   // 0.17
         case fileAlways        // the Move box asking "where should this sender's mail always go?" (filing lane)
         var id: Self { self }
     }
@@ -143,6 +144,7 @@ final class AppModel {
             list.append((try? store.conversation(threadID: m.threadID)) ?? Conversation(id: m.threadID, messages: [m]))
         }
         list = ListRules.sorted(list, by: settings.listSort)
+        if !isSearching { list = SnoozeRules.hiding(list, snoozed: settings.snoozed, now: Date()) }   // 0.17: asleep until their time
         if list != conversations { conversations = list }
         let stillThere = chosenIDs.filter { id in list.contains { $0.id == id } }
         if stillThere != chosenIDs { chosenIDs = stillThere.count > 1 ? stillThere : [] }
@@ -237,7 +239,10 @@ final class AppModel {
         case .secondInbox: if canPerform(.secondInbox) { showInbox(number: 2) }
         case .addToCalendar: if selectedConversation != nil { sheet = .addToCalendar }
         case .readingView: settings.readingView.toggle()
-        case .snooze, .remindIfNoReply, .filesList, .waitingList: break   // 0.17: filled in by the reminders work
+        case .snooze: if canPerform(.snooze) { sheet = .snooze }
+        case .remindIfNoReply: if canPerform(.remindIfNoReply) { sheet = .remind }
+        case .waitingList: sheet = .waiting
+        case .filesList: sheet = .files
         }
     }
 
@@ -250,6 +255,8 @@ final class AppModel {
             if settings.safeMode, [.move, .putAway, .trash, .star, .markUnread, .reply, .replyAll, .forward].contains(action) { return false }
             return selectedConversation != nil
         case .newMail: return !settings.safeMode && !accounts.isEmpty
+        case .snooze: return !choosingSeveral && selectedConversation != nil && !isSearching
+        case .remindIfNoReply: return !choosingSeveral && !settings.safeMode && selectedConversation != nil && iWroteLast
         case .undo: return undoStep != nil
         case .blockSender: return !choosingSeveral && !settings.safeMode && selectedConversation != nil && canBlockSender
         case .unsubscribe: return !choosingSeveral && !settings.safeMode && canUnsubscribe

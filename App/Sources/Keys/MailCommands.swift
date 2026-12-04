@@ -39,7 +39,7 @@ struct MailCommands: Commands {
             Divider()
             item(.move); item(.putAway); item(.trash); item(.paragonTask); item(.addToCalendar)
             Divider()
-            item(.star); item(.markUnread)
+            item(.star); item(.markUnread); item(.snooze); item(.remindIfNoReply)
             Divider()
             item(.fileSenderAlways); item(.blockSender); item(.unsubscribe)
             Divider()
@@ -47,7 +47,7 @@ struct MailCommands: Commands {
         }
         CommandMenu("Go") {
             item(.search); item(.goToFolder); item(.nextConversation); item(.previousConversation)
-            item(.everythingWithPerson); item(.goThrough); item(.statistics)
+            item(.everythingWithPerson); item(.goThrough); item(.statistics); item(.waitingList); item(.filesList)
             Divider()
             item(.switchAccount); item(.firstInbox); item(.secondInbox)
             Divider()
@@ -55,7 +55,7 @@ struct MailCommands: Commands {
         }
         CommandGroup(after: .toolbar) {
             Divider()
-            item(.toggleFolders); item(.loadPictures)
+            item(.toggleFolders); item(.loadPictures); item(.readingView)
         }
         CommandGroup(replacing: .help) {
             item(.showKeys); item(.commandBox)

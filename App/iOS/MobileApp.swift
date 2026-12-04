@@ -39,6 +39,7 @@ struct MobileRoot: View {
         }
         .navigationSplitViewStyle(.balanced)
         .tint(Theme.list)
+        .task { await model.reminderClock() }
         .onAppear {
             columns = .all
             if model.accounts.count > 1 { model.select(folderID: ListRules.allInboxesID) }
@@ -47,11 +48,15 @@ struct MobileRoot: View {
         }
         // After Archive or Move from an open mail the next one shows, like on the Mac.
         .onChange(of: model.selectedConversationID) { _, id in if openID != nil || size == .regular { openID = id } }
-        .sheet(item: Binding(get: { m.sheet.flatMap { $0 == .move || $0 == .addToCalendar ? $0 : nil } }, set: { m.sheet = $0 })) { s in
+        .sheet(item: Binding(get: { m.sheet.flatMap { [.move, .addToCalendar, .snooze, .remind, .waiting, .files].contains($0) ? $0 : nil } }, set: { m.sheet = $0 })) { s in
             switch s {
             case .addToCalendar:
                 NavigationStack { ScrollView { AddToCalendarView().padding() }.navigationTitle("Add to calendar").navigationBarTitleDisplayMode(.inline) }
                     .environment(model)
+            case .snooze: NavigationStack { WhenBox(kind: .snooze).navigationBarTitleDisplayMode(.inline) }.environment(model)
+            case .remind: NavigationStack { WhenBox(kind: .remind).navigationBarTitleDisplayMode(.inline) }.environment(model)
+            case .waiting: NavigationStack { WaitingListView().navigationBarTitleDisplayMode(.inline) }.environment(model)
+            case .files: NavigationStack { FilesListView().navigationBarTitleDisplayMode(.inline) }.environment(model)
             default: MobileMoveSheet().environment(model)
             }
         }

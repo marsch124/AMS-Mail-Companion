@@ -24,6 +24,7 @@ struct RootView: View {
         .onChange(of: model.wantsSettings) { _, wants in if wants { model.wantsSettings = false; openSettings() } }
         .catchesKeys()
         .task { model.loadSavedDrafts(); model.cleanForwardFiles() }
+        .task { await model.reminderClock() }
         .sheet(item: $model.sheet) { sheet in
             switch sheet {
             case .move: MoveBox(purpose: .move)
@@ -33,6 +34,10 @@ struct RootView: View {
             case .statistics: StatisticsView()
             case .fileAlways: FileAlwaysBox()
             case .addToCalendar: AddToCalendarView()
+            case .snooze: WhenBox(kind: .snooze)
+            case .remind: WhenBox(kind: .remind)
+            case .waiting: WaitingListView()
+            case .files: FilesListView()
             }
         }
     }

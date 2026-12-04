@@ -105,6 +105,7 @@ public struct ReplyReminder: Codable, Hashable, Sendable, Identifiable {
     public var due: Date
     public var sentDate: Date               // the date of my mail; anything newer from another person counts as an answer
     public var subject: String
+    public var fired = false                // the "no reply yet" moment has passed and the conversation came back once
     public init(threadKey: String, due: Date, sentDate: Date, subject: String) {
         self.threadKey = threadKey; self.due = due; self.sentDate = sentDate; self.subject = subject
     }
