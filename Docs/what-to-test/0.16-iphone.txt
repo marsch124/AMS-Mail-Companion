@@ -1,0 +1,3 @@
+AMS Mail Companion 0.16 (29) - iPhone and iPad.
+
+New: search can ask the mail server too. Not tried on your real mail yet. Please try: (1) tap Search and type helena.kurki@ - only mail kept on the iPhone shows; (2) under the list's results line, tap "Search the server too" - does the progress line run, and do older mails join the list? (3) open one and open its text; (4) tap Stop while it runs - does it stop and keep what it found?

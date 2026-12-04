@@ -84,6 +84,7 @@ struct MobileList: View {
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 2) {
                 MobileUndoBar()
+                if model.isSearching { ServerSearchRow().padding(.horizontal, 12).padding(.vertical, 2) }
                 if !model.status.isEmpty {
                     Text(model.status).font(.caption).foregroundStyle(.secondary).lineLimit(1).padding(.bottom, 2)
                         .accessibilityIdentifier("status")

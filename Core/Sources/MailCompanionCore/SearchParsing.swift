@@ -22,6 +22,40 @@ public extension SearchQuery {
         return q
     }
 
+    /// The words the server is asked for: each word on its own (all must be there), a "quoted phrase" kept whole.
+    static func serverTerms(_ words: String) -> [String] {
+        var out: [String] = [], cur = "", inQuote = false
+        func flush() { let t = cur.trimmingCharacters(in: .whitespacesAndNewlines); if !t.isEmpty { out.append(t) }; cur = "" }
+        for ch in words {
+            if ch == "\"" || ch == "\u{201C}" || ch == "\u{201D}" { flush(); inQuote.toggle() }
+            else if ch.isWhitespace && !inQuote { flush() }
+            else { cur.append(ch) }
+        }
+        flush()
+        return out
+    }
+
+    /// The folders the server is asked in. Gmail: its "All Mail" holds everything. Others: every folder but Junk and Trash.
+    /// A chosen folder (or "This folder") narrows it to those.
+    static func serverFolders(all: [MailFolder], only: Set<String>?) -> [MailFolder] {
+        if let only { return all.filter { only.contains($0.id) } }
+        var out: [MailFolder] = []
+        for account in Dictionary(grouping: all, by: \.accountID).sorted(by: { $0.key < $1.key }) {
+            let fs = account.value
+            if let allMail = fs.first(where: { $0.role == .archive && $0.path.hasPrefix("[") }) { out.append(allMail); continue }
+            out += fs.filter { $0.role != .junk && $0.role != .trash && $0.role != .drafts }
+        }
+        return out
+    }
+
+    /// Whether a hit may be kept on this Mac right away. A folder the checks have never read is fine (its first check loads
+    /// the newest window anyway, see Syncer). In a folder they know, a mail newer than the newest known would make the
+    /// checks skip the mail in between: it is brought in by a check first.
+    static func keepsHit(uid: UInt32, folderTop: UInt32?, folderKnown: Bool) -> Bool {
+        guard folderKnown, let top = folderTop else { return true }
+        return uid <= top
+    }
+
     /// The folder words after `in:` ("in:travel" or `in:"book club"`), or nil.
     static func folderWords(in typed: String) -> String? {
         for t in tokens(typed) where !t.isQuoted {

@@ -6,6 +6,12 @@ public protocol MailUIDListing: MailTransport {
     func uids(in folder: MailFolder) async throws -> [UInt32]
 }
 
+/// 0.16 "Search the server too": the server's own SEARCH in one folder (headers only, newest hits first, at most `limit`).
+/// `IMAPTransport` fits; the screen asks `transport as? MailServerSearching`.
+public protocol MailServerSearching: MailTransport {
+    func searchServer(_ query: SearchQuery, in folder: MailFolder, limit: Int) async throws -> [MailMessage]
+}
+
 /// Read, starred, answered — what can change on a mail that is already on this Mac.
 public struct MailFlags: Hashable, Sendable {
     public var isRead, isStarred, isAnswered: Bool
@@ -59,14 +65,17 @@ public enum Syncer {
         for folder in wanted {
             // UIDVALIDITY changed on the server: the uids we remember mean nothing. Drop this folder's mails from the device copy
             // (the server is never touched) and load the folder afresh. First time we see a value, we only remember it.
+            var firstVisit = false
             if let now = try await transport.uidValidity(of: folder) {
+                firstVisit = try store.uidValidity(forFolder: folder.id) == nil
                 if let before = try store.uidValidity(forFolder: folder.id), before != now {
                     try store.remove(messageIDs: try store.messages(inFolder: folder.id).map(\.id))
                     stored = nil
                 }
                 try store.setUIDValidity(now, forFolder: folder.id)
             }
-            let top = try store.highestUID(inFolder: folder.id)
+            // A folder never read by a check but holding mail kept from a server search (0.16): load its newest window as for a new folder.
+            let top = firstVisit ? nil : try store.highestUID(inFolder: folder.id)
             var incoming: [MailMessage]
             var flagsOnly: [UInt32: MailFlags] = [:]
             if let top, let lister = transport as? MailFlagListing {

@@ -35,8 +35,12 @@ final class AppModel {
     var bodyStamp = 0
     var sheet: Sheet?
     var drafts: [OutgoingMail] = []                   // open Write windows (compose lane)
-    var searchText = "" { didSet { if searchText != oldValue { reload() } } }
-    var searchFilters = SearchQuery() { didSet { if searchFilters != oldValue { reload() } } }                 // from / date / attachment / folder buttons
+    var searchText = "" { didSet { if searchText != oldValue { stopServerSearch(forget: true); reload() } } }
+    var searchFilters = SearchQuery() { didSet { if searchFilters != oldValue { stopServerSearch(forget: true); reload() } } }
+    var serverHits: [MailMessage] = []                // 0.16 "Search the server too": what the server found for this search
+    var serverSearchLine: String?                     // "Searching the server… 12 of 165 folders · 7 found" while it runs; the ending words after
+    var serverSearchBusy = false
+    var serverSearchTask: Task<Void, Never>?                 // from / date / attachment / folder buttons
     var searchFocused = false
     var personFilter: Person?                         // "Everything with this person"
     var undoStep: UndoableStep?
@@ -128,7 +132,8 @@ final class AppModel {
             var found = (try? store.search(q, limit: settings.searchPlace == .thisFolder && q.folderID == nil ? 2000 : 500)) ?? []
             // "Search in: This folder" (0.8): the folder on show, or both inboxes for All Inboxes.
             if settings.searchPlace == .thisFolder && q.folderID == nil { let here = shownFolderIDs; found = Array(found.filter { here.contains($0.folderID) }.prefix(500)) }
-            messages = found
+            let have = Set(found.map(\.id))
+            messages = (found + serverHits.filter { !have.contains($0.id) && (!q.hasAttachment || $0.hasAttachment) && (q.folderID == nil || $0.folderID == q.folderID) }).sorted { $0.date == $1.date ? $0.id < $1.id : $0.date > $1.date }
         } else if showsAllInboxes {
             messages = ListRules.merged(inboxFolderIDs.map { (try? store.messages(inFolder: $0)) ?? [] })
         } else { messages = selectedFolderID.flatMap { try? store.messages(inFolder: $0) } ?? [] }

@@ -1,0 +1,3 @@
+AMS Mail Companion 0.16 (29) - Mac only.
+
+New: search can ask the mail server too. Not tried on your real mail yet. Please try: (1) press / and type helena.kurki@ - only the mail kept on the Mac shows; (2) under the search field, press "Search the server too" - does the line "Searching the server... 12 of 165 folders - 7 found" run, and do older mails from her join the list at once? (3) open one and answer it; (4) press Esc while it runs - does it stop and keep what it found? (5) pick one folder and search again: does it ask only that folder?

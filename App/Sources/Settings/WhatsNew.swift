@@ -7,6 +7,23 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.16", date: "4 Dec 2026", groups: [
+            WhatsNewGroup(title: "Read this first", lines: [
+                "Search can now ask the mail server too, so older mail that is not kept on this device is found. Not tried on your real mail yet.",
+            ]),
+            WhatsNewGroup(title: "New: Search the server too", lines: [
+                "Before, search looked only at the mail kept on this device: the Inbox and the folders you had opened. Older mail was never found, although Apple Mail and Spark found it.",
+                "Now, under the search field, the results line has a button \"Search the server too\". It asks the mail server itself, folder by folder.",
+                "Gmail: only its \"All Mail\" folder is asked, as it holds everything. iCloud and other services: every folder except Junk and Trash. If you chose a folder, or \"Search in: This folder\", only that folder is asked.",
+                "While it runs, a line says for example \"Searching the server\u{2026} 12 of 165 folders \u{00B7} 7 found\". The button turns into a Stop button; Esc stops it too.",
+                "What it finds joins the list at once, newest first, shown with the normal list rows. It is saved on this device, so you can open and answer it.",
+                "Limits: at most 40 found per folder and 300 in all.",
+                "Works the same on the Mac and on iPhone and iPad: the button sits under the list's results line.",
+            ]),
+            WhatsNewGroup(title: "Guide", lines: [
+                "How it works: the Search part has one new line about the button. It is a plain text button, so there is no new sign; no mark or colour changed its meaning.",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.15.3", date: "3 Dec 2026", groups: [
             WhatsNewGroup(title: "Read this first", lines: [
                 "Mac. The key for All keys is now Shift-Command-? (⇧⌘?), the same key as in every AMS app.",

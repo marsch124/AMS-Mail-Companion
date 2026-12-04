@@ -5,7 +5,7 @@ import SwiftMail
 /// Talks to one mail account over IMAP (reading, moving, flags) and SMTP (sending).
 /// Connects when first needed, with TLS; logs in with the user name and the app password; reconnects once when the line dropped;
 /// runs one command at a time. The password is asked for at each connect and never kept in a log or in an error.
-public final class IMAPTransport: MailTransport, MailUIDListing, MailFlagListing, @unchecked Sendable {
+public final class IMAPTransport: MailTransport, MailUIDListing, MailFlagListing, MailServerSearching, @unchecked Sendable {
 
     /// Ways to deviate from the real servers — for tests against a local throwaway server only.
     public struct Options: Sendable {
@@ -117,6 +117,34 @@ public final class IMAPTransport: MailTransport, MailUIDListing, MailFlagListing
             let found: UIDSet = try await server.search(criteria: [.all])
             self.open.forgetAnswer()          // the next check asks the server afresh
             return found.toArray().map(\.value).sorted()
+        }
+    }
+
+    /// 0.16: the server's own SEARCH in one folder — the words must all be there (header or text), newest hits first, headers only.
+    public func searchServer(_ query: SearchQuery, in folder: MailFolder, limit: Int) async throws -> [MailMessage] {
+        var criteria: [SearchCriteria] = SearchQuery.serverTerms(query.words).map { word in
+            switch query.field {
+            case .all: .text(word)
+            case .subject: .subject(word)
+            case .from: .from(word)
+            case .to: .or(.to(word), .cc(word))
+            }
+        }
+        if let f = query.from, !f.isEmpty { criteria.append(.from(f)) }
+        if let d = query.after { criteria.append(.since(d)) }
+        if let d = query.before { criteria.append(.before(d)) }
+        guard !criteria.isEmpty else { return [] }
+        let accountID = account.id
+        let found = criteria
+        return try await run { server in
+            let selection = try await self.select(folder.path, on: server)
+            guard selection.messageCount > 0 else { return [] }
+            let hits: UIDSet = try await server.search(criteria: found)
+            self.open.forgetAnswer()
+            let newest = hits.toArray().sorted { $0.value > $1.value }.prefix(max(limit, 1))
+            guard !newest.isEmpty else { return [] }
+            let infos = try await server.fetchMessageInfosBulk(using: UIDSet(Array(newest)), options: EngineMapping.listOptions, headerFields: EngineMapping.listHeaderFields)
+            return infos.compactMap { EngineMapping.message(from: $0, accountID: accountID, folderPath: folder.path) }.sorted { $0.uid > $1.uid }
         }
     }
 

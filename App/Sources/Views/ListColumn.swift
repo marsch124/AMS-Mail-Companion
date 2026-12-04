@@ -87,6 +87,7 @@ struct ListColumn: View {
                 }
                 if model.isSearching {
                     Text(resultsLine).font(.caption).foregroundStyle(.secondary).accessibilityIdentifier("results-line")
+                    ServerSearchRow()
                 }
             }.padding(8)
             SortBar()
@@ -398,3 +399,4 @@ private struct SearchInMenu: View {
         .accessibilityIdentifier("search-in-menu")
     }
 }
+

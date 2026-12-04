@@ -72,6 +72,7 @@ enum GuideContent {
             GuidePart(slug: "search", title: "Search", symbol: "magnifyingglass", tint: Theme.search, lines: [
                 "Press \(k(.search)) and type; results appear while you type.",
                 "Narrow it by sender, date, file, account or folder with the buttons under the search line: \"All accounts\" picks one mail service, \"In folder…\" one folder.",
+                "The button \"Search the server too\" under the search line also asks the mail server, so older mail that is not kept on this device is found.",
                 "Or type a whole sentence, such as \"the invoice from Harbour office last spring\", and press \"Read my sentence\" or Return: the line \"Looking for: …\" says what it picked out.",
                 "\"Search my exact words instead\" searches your sentence word by word, without the filters.",
                 "A sentence is read on this Mac only, in English only; nothing leaves the Mac.",
