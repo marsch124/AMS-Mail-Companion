@@ -46,6 +46,7 @@ final class AppModel {
     var personFilter: Person?                         // "Everything with this person"
     var undoStep: UndoableStep?
     var picturesAllowed: Set<String> = []             // conversation ids whose remote pictures may load
+    var calendarStartHint: Date?                      // 0.17: a tapped date in a mail: "Add to calendar" starts there
     var status = ""                                   // "Up to date · checked 14:02", or what went wrong, in plain words
     var isSyncing = false
     var checkFinished: Date?                          // when the last check for mail ended (the button shows "Checked")

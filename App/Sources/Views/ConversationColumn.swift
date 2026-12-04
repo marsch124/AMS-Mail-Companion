@@ -72,6 +72,7 @@ struct ConversationColumn: View {
         .onChange(of: model.conversations, initial: true) { marks.record(model.conversations) }
         .onChange(of: model.selectedConversationID) { old, _ in marks.forget(old); showAllEarlier = false; showQuoted = [] }
         .sheet(item: $original) { m in OriginalMailView(message: m, conversationID: m.threadID) }
+        .environment(\.openURL, OpenURLAction { url in model.handleDetail(url) ? .handled : .systemAction })   // 0.17 dates and amounts
         .alert(linkTitle, isPresented: Binding(get: { link != nil }, set: { if !$0 { link = nil } })) {
             Button("Open") { if let u = link { model.openURL(u) }; link = nil }
             Button("Cancel", role: .cancel) { link = nil }
@@ -134,7 +135,7 @@ struct ConversationColumn: View {
                 if designed {
                     DesignedMailBody(html: html, blockRemote: !model.picturesAllowed.contains(c.id)) { link = $0 }
                 } else {
-                    Text(parts.map { readable($0.fresh) } ?? AttributedString("Loading…")).font(.body).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+                    Text(parts.map { readable($0.fresh) } ?? AttributedString("Loading…")).font(model.settings.readingView ? .title3 : .body).lineSpacing(model.settings.readingView ? 4 : 0).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
                 }
                 if !designed, let q = parts?.quoted {
                     let on = showQuoted.contains(m.id)
@@ -154,7 +155,7 @@ struct ConversationColumn: View {
             }
             .padding(8)
             .background(MailCard(colour: colour))
-            .frame(maxWidth: designed ? .infinity : 560, alignment: own ? .trailing : .leading)
+            .frame(maxWidth: designed ? .infinity : (model.settings.readingView ? 720 : 560), alignment: own ? .trailing : .leading)
             if !own && !designed { Spacer(minLength: 40) }
         }
     }
@@ -226,7 +227,17 @@ func readable(_ text: String) -> AttributedString {
     var out = AttributedString()
     for part in LinkRules.parts(text) {
         switch part {
-        case let .text(t): out += AttributedString(t)
+        case let .text(t):
+            // 0.17: dates and amounts carry a dotted underline; a tap adds the date to the calendar or copies the amount.
+            var at = t.startIndex
+            for h in DetailRules.hits(in: t) where h.range.lowerBound >= at {
+                out += AttributedString(String(t[at..<h.range.lowerBound]))
+                var a = AttributedString(String(t[h.range]))
+                a.link = DetailRules.url(for: h.kind); a.foregroundColor = .primary
+                a.underlineStyle = Text.LineStyle(pattern: .dot, color: .secondary)
+                out += a; at = h.range.upperBound
+            }
+            out += AttributedString(String(t[at...]))
         case let .link(label, url):
             var a = AttributedString(label)
             a.link = url

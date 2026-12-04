@@ -135,9 +135,10 @@ struct AddToCalendarView: View {
     private func start() async {
         guard let c = model.selectedConversation, let m = c.newest else { return }
         let body = model.bodies[m.id]
-        let p = CalendarRules.proposal(subject: m.subject, sender: m.from.name.isEmpty ? m.from.address : m.from.name, sent: m.date,
+        var p = CalendarRules.proposal(subject: m.subject, sender: m.from.name.isEmpty ? m.from.address : m.from.name, sent: m.date,
                                        text: body?.text ?? m.preview, html: body?.html, now: Date(), calendar: .current)
         var d = p.draft
+        if let hint = model.calendarStartHint { d.moveStart(to: hint); p.timeFound = true; model.calendarStartHint = nil; p.readFrom = "the date you tapped" }   // 0.17
         if let pictures = pictureCalendars {
             calendars = pictures; d.calendarID = pictures.first?.id ?? ""
         } else if await CalendarAdder.shared.access() {

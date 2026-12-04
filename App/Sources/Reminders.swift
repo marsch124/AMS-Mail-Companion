@@ -57,6 +57,23 @@ extension AppModel {
         while !Task.isCancelled { processDue(); try? await Task.sleep(for: .seconds(60)) }
     }
 
+    /// A tap on a dotted date or amount in a mail's text (0.17). A date opens "Add to calendar"; an amount is copied.
+    func handleDetail(_ url: URL) -> Bool {
+        guard let kind = DetailRules.kind(of: url) else { return false }
+        switch kind {
+        case .date(let d):
+            calendarStartHint = d; sheet = .addToCalendar
+        case .amount(let text):
+            #if os(macOS)
+            NSPasteboard.general.clearContents(); NSPasteboard.general.setString(text, forType: .string)
+            #else
+            UIPasteboard.general.string = text
+            #endif
+            status = "Copied \(text)"
+        }
+        return true
+    }
+
     /// Shows one conversation wherever it lives: its own folder opens and the conversation is chosen.
     func open(threadKey: String) {
         guard let c = try? store.conversation(threadID: threadKey), let m = c.newest else { return }
