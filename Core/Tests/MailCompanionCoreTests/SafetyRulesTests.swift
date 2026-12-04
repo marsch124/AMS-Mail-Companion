@@ -96,4 +96,13 @@ final class SafetyRulesTests: XCTestCase {
         let html = "<a href=\"http://Evil.com\">www.bank.com</a>"
         XCTAssertNotNil(LinkCheckRules.warning(clicked: URL(string: "http://evil.com/")!, html: html))
     }
+
+    func testRestoreKeepsWhatTheFileDoesNotHold() {
+        var s = AppSettings(); s.blockedSenders = ["a@x.com"]; s.standardAnswers = [StandardAnswer(title: "t", text: "x")]
+        let file = Data("{\"version\":1,\"blockedSenders\":[\"b@y.com\"]}".utf8)
+        guard let b = SettingsBackup.decode(file) else { return XCTFail() }
+        b.apply(to: &s)
+        XCTAssertEqual(s.blockedSenders, ["b@y.com"]); XCTAssertEqual(s.standardAnswers.count, 1)
+        XCTAssertTrue(b.question(now: s).contains("stay as they are: Filing rules, Standard answers"))
+    }
 }

@@ -1,0 +1,5 @@
+AMS Mail Companion 0.17.1 (31) - iPhone and iPad.
+
+Changed: restoring a backup file now keeps what the file does not hold. Please try: Settings > Security > "Read them back from a file…" with a file you saved earlier - does the question list the parts with "now" and "from the file" numbers?
+
+Not tried on your real mail yet.

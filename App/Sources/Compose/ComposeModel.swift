@@ -218,7 +218,7 @@ extension AppModel {
     func cleanForwardFiles() {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("AMS Mail Companion forward", isDirectory: true)
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: root.path) else { return }
-        let keep = Set(drafts.map(\.id) + pendingSends.map(\.id) + scheduledSends.map(\.mail.id))
+        let keep = Set(drafts.map(\.id) + pendingSends.map(\.id))
         for n in names where !keep.contains(n) { try? FileManager.default.removeItem(at: root.appendingPathComponent(n)) }
     }
 }

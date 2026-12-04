@@ -7,6 +7,22 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.17.1", date: "4 Dec 2026", groups: [
+            WhatsNewGroup(title: "Read this first", lines: [
+                "Send later is gone, as you asked. Restoring a backup file is safer now.",
+            ]),
+            WhatsNewGroup(title: "Changed: Send later is removed (Mac)", lines: [
+                "Before: the Write window had a \"Send later\" menu beside Send, and a \"Scheduled to send\" block in the Shift-W list.",
+                "Now: both are gone. A mail that was still waiting from 0.17 goes back to your drafts when the app starts, so nothing is lost.",
+            ]),
+            WhatsNewGroup(title: "Fixed: restoring a backup file (Mac, iPhone and iPad)", lines: [
+                "Before: a file that lacked a part, or whose part could not be read, silently emptied that part in your settings, and the question did not say so.",
+                "Now: only the parts the file really holds replace anything. The question lists each of them with the number now and the number in the file, for example \"Blocked senders: 3 now → 5 from the file\", and names the parts that stay as they are.",
+            ]),
+            WhatsNewGroup(title: "Guide", lines: [
+                "How it works: the lines about Send later and \"Scheduled to send\" are removed. No sign changed.",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.17", date: "4 Dec 2026", groups: [
             WhatsNewGroup(title: "Read this first", lines: [
                 "New things: seven safety helps (risky files, fake sender, link check, app lock, privacy cover, Security page, backup file), Snooze, Remind me if no reply, a list of what you wait for, All files, dates and amounts you can tap, a Reading view, Send later (Mac), two new warnings before you send, Reply ideas (Mac) and four new filing rule helps.",

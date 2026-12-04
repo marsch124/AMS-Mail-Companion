@@ -205,13 +205,6 @@ struct ComposeView: View {
                 Button("Save as draft and close") { model.saveAsDraft(draftID: draftID); closer.close() }
                     .accessibilityIdentifier("compose-save-draft")
                 Spacer()
-                Menu {
-                    ForEach(WhenRules.snoozeChoices(now: Date()), id: \.id) { c in
-                        Button("\(c.title) · \(WhenRules.words(c.date, now: Date()))") { laterPressed(c.date) }
-                    }
-                } label: { Label("Send later", systemImage: "clock") }
-                    .menuStyle(.borderlessButton).fixedSize().font(.callout).foregroundStyle(Theme.list)
-                    .disabled(model.settings.safeMode).accessibilityIdentifier("compose-send-later")
                 Button { sendPressed() } label: {
                     HStack(spacing: 6) { Text(warnedOnce ? "Send anyway" : "Send"); Text("⌘↩").font(.caption.monospaced()).opacity(0.85) }
                 }
@@ -221,14 +214,6 @@ struct ComposeView: View {
                 .accessibilityIdentifier("compose-send")
             }
         }
-    }
-
-    private func laterPressed(_ date: Date) {
-        showBlocking = true
-        let p = problems
-        guard p.blocking.isEmpty else { return }
-        if !p.warnings.isEmpty && !warnedOnce { warnedOnce = true; return }
-        if model.sendLater(draftID: draftID, at: date) { closer.close() }
     }
 
     private func sendPressed() {

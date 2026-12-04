@@ -29,6 +29,9 @@ public struct SettingsBackup: Codable, Equatable, Sendable {
     public var standardAnswers: [StandardAnswer] = []
     public var keys: [String: KeyStroke] = [:]
     public var favouriteFolderIDs: [String] = []
+    /// Which parts the file really holds (and could be read). Only these replace anything; the others stay as they are.
+    public var present: Set<String> = Set(Part.allCases.map(\.rawValue))
+    public enum Part: String, CaseIterable, Sendable { case filingRules, blockedSenders, standardAnswers, keys, favouriteFolderIDs }
 
     public init() {}
     public init(from s: AppSettings) {
@@ -38,12 +41,15 @@ public struct SettingsBackup: Codable, Equatable, Sendable {
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         version = (try? c.decode(Int.self, forKey: .version)) ?? 1
-        filingRules = (try? c.decode([FilingRule].self, forKey: .filingRules)) ?? []
-        blockedSenders = (try? c.decode([String].self, forKey: .blockedSenders)) ?? []
-        standardAnswers = (try? c.decode([StandardAnswer].self, forKey: .standardAnswers)) ?? []
-        keys = (try? c.decode([String: KeyStroke].self, forKey: .keys)) ?? [:]
-        favouriteFolderIDs = (try? c.decode([String].self, forKey: .favouriteFolderIDs)) ?? []
+        var found = Set<String>()
+        if let v = try? c.decode([FilingRule].self, forKey: .filingRules) { filingRules = v; found.insert("filingRules") }
+        if let v = try? c.decode([String].self, forKey: .blockedSenders) { blockedSenders = v; found.insert("blockedSenders") }
+        if let v = try? c.decode([StandardAnswer].self, forKey: .standardAnswers) { standardAnswers = v; found.insert("standardAnswers") }
+        if let v = try? c.decode([String: KeyStroke].self, forKey: .keys) { keys = v; found.insert("keys") }
+        if let v = try? c.decode([String].self, forKey: .favouriteFolderIDs) { favouriteFolderIDs = v; found.insert("favouriteFolderIDs") }
+        present = found
     }
+    enum CodingKeys: String, CodingKey { case version, filingRules, blockedSenders, standardAnswers, keys, favouriteFolderIDs }
 
     public func encoded() throws -> Data {
         let e = JSONEncoder(); e.outputFormatting = [.prettyPrinted, .sortedKeys]; return try e.encode(self)
@@ -56,7 +62,26 @@ public struct SettingsBackup: Codable, Equatable, Sendable {
     }
     /// Puts these into the settings; everything else (accounts, look …) stays as it is.
     public func apply(to s: inout AppSettings) {
-        s.filingRules = filingRules; s.blockedSenders = blockedSenders; s.standardAnswers = standardAnswers
-        s.keys = keys; s.favouriteFolderIDs = favouriteFolderIDs
+        if present.contains("filingRules") { s.filingRules = filingRules }
+        if present.contains("blockedSenders") { s.blockedSenders = blockedSenders }
+        if present.contains("standardAnswers") { s.standardAnswers = standardAnswers }
+        if present.contains("keys") { s.keys = keys }
+        if present.contains("favouriteFolderIDs") { s.favouriteFolderIDs = favouriteFolderIDs }
+    }
+
+    /// The words of the question before a restore: what is replaced (with the numbers now and in the file) and what stays.
+    public func question(now s: AppSettings) -> String {
+        func line(_ name: String, _ key: String, _ now: Int, _ file: Int) -> (Bool, String) {
+            present.contains(key) ? (true, "\(name): \(now) now → \(file) from the file") : (false, name)
+        }
+        let all = [line("Filing rules", "filingRules", s.filingRules.count, filingRules.count),
+                   line("Blocked senders", "blockedSenders", s.blockedSenders.count, blockedSenders.count),
+                   line("Standard answers", "standardAnswers", s.standardAnswers.count, standardAnswers.count),
+                   line("Your own keys", "keys", s.keys.count, keys.count),
+                   line("Favourite folders", "favouriteFolderIDs", s.favouriteFolderIDs.count, favouriteFolderIDs.count)]
+        let replaced = all.filter(\.0).map(\.1), kept = all.filter { !$0.0 }.map(\.1)
+        var t = replaced.isEmpty ? "Nothing in this file can be used." : "These are replaced — " + replaced.joined(separator: "; ") + "."
+        if !kept.isEmpty { t += " Not in the file, so they stay as they are: " + kept.joined(separator: ", ") + "." }
+        return t
     }
 }

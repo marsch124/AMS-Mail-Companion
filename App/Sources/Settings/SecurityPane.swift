@@ -75,7 +75,7 @@ struct SecurityPane: View {
         .confirmationDialog("Replace your current rules and answers?", isPresented: Binding(get: { pendingRestore != nil }, set: { if !$0 { pendingRestore = nil } }), titleVisibility: .visible) {
             Button("Replace", role: .destructive) { if let d = pendingRestore { model.restoreBackup(d) }; pendingRestore = nil }
             Button("Cancel", role: .cancel) { pendingRestore = nil }
-        } message: { Text("The file's rules, blocked senders, answers, keys and favourite folders take the place of the ones you have now.") }
+        } message: { Text(pendingRestore.flatMap { SettingsBackup.decode($0) }.map { $0.question(now: model.settings) } ?? "") }
     }
 
     private func save() {
