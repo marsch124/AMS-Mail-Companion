@@ -67,7 +67,7 @@ struct FilingPane: View {
         let account = model.account(accountID)?.name ?? ""
         return HStack(spacing: 8) {
             Image(systemName: RuleEditor.icon(rule.lines.first?.field ?? .from)).foregroundStyle(Theme.folders)
-            Text(FilingRules.summary(of: rule)).font(.body).lineLimit(2)
+            Text(FilingRules.summary(of: rule, fromFolderName: rule.fromFolderID.flatMap { id in model.folders.first { $0.id == id }?.name })).font(.body).lineLimit(2)
             // The folder stands right beside its rule: the two belong together.
             if let folder {
                 Text("→ \(folder.name)").font(.body.weight(.semibold)).foregroundStyle(Theme.folders)
@@ -100,12 +100,16 @@ struct RuleEditor: View {
     @State private var lines: [RuleCondition]
     @State private var typed = ""
     @State private var picked: MailFolder?
+    @State private var lookIn: MailFolder?               // 0.17: nil = the Inbox
+    @State private var lookTyping = false
+    @State private var lookTyped = ""
+    @State private var source: [MailMessage] = []        // the mails the preview counts (loaded when the folders change)
 
     init(rule: FilingRule?, isNew: Bool, save: @escaping (FilingRule) -> Void, cancel: @escaping () -> Void) {
         original = rule; self.isNew = isNew; self.save = save; self.cancel = cancel
         _match = State(initialValue: rule?.effectiveMatch ?? .all)
         let l = rule?.lines ?? []
-        _lines = State(initialValue: l.isEmpty ? [RuleCondition(field: .from, words: "")] : l.map { RuleCondition(field: $0.field, words: $0.words) })
+        _lines = State(initialValue: l.isEmpty ? [RuleCondition(field: .from, words: "")] : l.map { RuleCondition(field: $0.field, words: $0.words, negate: $0.negate) })
     }
 
     static func icon(_ f: RuleField) -> String {
@@ -125,10 +129,44 @@ struct RuleEditor: View {
         return Array(FolderMatcher.hits(for: typed, in: model.folders.filter(FilingRules.isFilable), recent: model.settings.recentFolderIDs).prefix(5))
     }
     private var kept: [RuleCondition] { lines.filter { !$0.choices.isEmpty } }
-    private var refusal: String? { FilingRules.ruleRefusal(FilingRule(match: match, conditions: kept, folderID: ""), own: own) }
+    private var refusal: String? {
+        if let f = picked, let l = lookIn, f.accountID != l.accountID { return "“Look in” and “Move to” must be in the same account." }
+        return FilingRules.ruleRefusal(FilingRule(match: match, conditions: kept, folderID: picked?.id ?? "", fromFolderID: lookIn?.id), own: own)
+    }
     private var rule: FilingRule? {
         guard let f = picked, refusal == nil else { return nil }
-        return FilingRule(id: original?.id ?? UUID().uuidString, match: match, conditions: kept, folderID: f.id)
+        return FilingRule(id: original?.id ?? UUID().uuidString, match: match, conditions: kept, folderID: f.id, fromFolderID: lookIn?.id)
+    }
+    private var lookHits: [FolderMatcher.Hit] {
+        guard lookTyping, !lookTyped.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
+        let pool = model.folders.filter { FilingRules.isFilable($0) && (picked == nil || $0.accountID == picked!.accountID) }
+        return Array(FolderMatcher.hits(for: lookTyped, in: pool, recent: model.settings.recentFolderIDs).prefix(5))
+    }
+    /// 0.17 rule preview: "This rule would catch 14 mails in the Inbox", with up to 3 subjects.
+    @ViewBuilder private var preview: some View {
+        if picked != nil, refusal == nil, !kept.isEmpty {
+            let r = FilingRule(match: match, conditions: kept, folderID: picked?.id ?? "", fromFolderID: lookIn?.id)
+            let c = FilingRules.previewCount(rule: r, inbox: source)
+            let place = lookIn.map { "in \($0.name)" } ?? "in the Inbox"
+            VStack(alignment: .leading, spacing: 1) {
+                Group {
+                    if c.needsText > 0 {
+                        Text("\(c.yes == 0 ? "No mail fits so far" : "This rule would catch at least \(c.yes) mail\(c.yes == 1 ? "" : "s") \(place)") — mail text is only checked when the app checks for mail")
+                    } else if c.yes == 0 {
+                        Text("No mail \(place) fits")
+                    } else {
+                        Text("This rule would catch \(c.yes) mail\(c.yes == 1 ? "" : "s") \(place)")
+                    }
+                }.font(.caption).foregroundStyle(Theme.folders).accessibilityIdentifier("rule-preview")
+                ForEach(Array(FilingRules.previewSubjects(rule: r, inbox: source).enumerated()), id: \.offset) { i, subject in
+                    Text("e.g. \(subject)").font(.caption).foregroundStyle(.secondary).lineLimit(1).accessibilityIdentifier("rule-preview-sample-\(i)")
+                }
+            }
+        }
+    }
+    private func reloadSource() {
+        guard let p = picked else { source = []; return }
+        source = model.previewSourceMail(accountID: p.accountID, lookIn: lookIn)
     }
 
     var body: some View {
@@ -146,7 +184,9 @@ struct RuleEditor: View {
                     Picker("", selection: $line.field) {
                         ForEach(RuleField.allCases) { f in Label(f.title, systemImage: Self.icon(f)).tag(f) }
                     }.labelsHidden().frame(width: 130).accessibilityIdentifier("rule-field-\(line.id)")
-                    Text("has").foregroundStyle(.secondary)
+                    Picker("", selection: $line.negate) {
+                        Text("has").tag(false); Text("does not have").tag(true)
+                    }.labelsHidden().fixedSize().accessibilityIdentifier("rule-negate-\(line.id)")
                     TextField(placeholder(line.field), text: $line.words).textFieldStyle(.roundedBorder)
                         .accessibilityIdentifier("rule-words-\(line.id)")
                     Button { lines.removeAll { $0.id == line.id } } label: { Label("Remove line", systemImage: "minus.circle") }
@@ -158,6 +198,30 @@ struct RuleEditor: View {
                 Button { lines.append(RuleCondition(field: .subject, words: "")) } label: { Label("Add line", systemImage: "plus") }
                     .accessibilityIdentifier("rule-add-line")
                 Text("Several choices in one line? Separate them with commas — any one is enough.").font(.caption).foregroundStyle(.secondary)
+            }
+            HStack(spacing: 6) {
+                Text("Look in").foregroundStyle(Theme.folders)
+                Menu("\(lookIn?.name ?? "Inbox")") {
+                    Button("Inbox") { lookIn = nil; lookTyping = false; lookTyped = "" }
+                    Button("Another folder…") { lookTyping = true }
+                }.fixedSize().accessibilityIdentifier("rule-look-in")
+                if lookTyping {
+                    TextField("Type letters of a folder", text: $lookTyped).textFieldStyle(.roundedBorder).accessibilityIdentifier("rule-look-field")
+                }
+            }
+            if !lookHits.isEmpty {
+                VStack(alignment: .leading, spacing: 0) {
+                    ForEach(lookHits) { h in
+                        Button { lookIn = h.folder; lookTyping = false; lookTyped = "" } label: {
+                            HStack(spacing: 6) {
+                                Text(h.folder.name).font(.body)
+                                Text(FolderMatcher.pathLabel(h.folder, accountName: model.account(h.folder.accountID)?.name ?? ""))
+                                    .font(.caption).foregroundStyle(.secondary)
+                                Spacer()
+                            }.padding(.vertical, 2).padding(.horizontal, 6).contentShape(Rectangle())
+                        }.buttonStyle(.plain).accessibilityIdentifier("rule-look-hit-\(h.folder.name)")
+                    }
+                }
             }
             Divider()
             HStack(spacing: 6) {
@@ -187,6 +251,7 @@ struct RuleEditor: View {
                 Text("Mail text lines: the app first fetches the text of Inbox mail, so older mail may follow one check later.")
                     .font(.caption).foregroundStyle(.secondary)
             }
+            preview
             if let no = refusal, !kept.isEmpty {
                 Text(no).font(.caption).foregroundStyle(Theme.folders).accessibilityIdentifier("rule-refused")
             }
@@ -201,7 +266,11 @@ struct RuleEditor: View {
         .padding(14).frame(width: 600)
         .onAppear {
             if let o = original, picked == nil, let f = model.folders.first(where: { $0.id == o.folderID }) { picked = f; typed = f.name }
+            if let o = original, lookIn == nil, let id = o.fromFolderID, let f = model.folders.first(where: { $0.id == id }) { lookIn = f }
+            reloadSource()
         }
+        .onChange(of: picked) { reloadSource() }
+        .onChange(of: lookIn) { reloadSource() }
         .accessibilityElement(children: .contain).accessibilityIdentifier("rule-editor")
     }
 }

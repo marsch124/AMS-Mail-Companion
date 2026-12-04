@@ -89,14 +89,15 @@ extension AppModel {
     func applyFiling() async -> String? {
         guard !settings.safeMode, !settings.filingRules.isEmpty else { return nil }
         let inbox = inboxMail()
+        let others = otherSourceMail()
         func args(_ texts: [String: String]) -> [(folder: MailFolder, mails: [MailMessage])] {
             FilingRules.plan(inbox: inbox, rules: settings.filingRules, folders: folders, blocked: settings.blockedSenders,
-                             own: ownAddresses, skip: FilingMemory.tried, texts: texts)
+                             own: ownAddresses, skip: FilingMemory.tried, texts: texts, others: others)
         }
         // 0.9: "Mail text" lines need the mail's text — known ones from the device, then at most 40 fetched per check, newest first.
         var texts: [String: String] = [:]
         var want = FilingRules.wantText(inbox: inbox, rules: settings.filingRules, folders: folders, blocked: settings.blockedSenders,
-                                        own: ownAddresses, skip: FilingMemory.tried)
+                                        own: ownAddresses, skip: FilingMemory.tried, others: others)
         if !want.isEmpty {
             for m in want { if let b = bodies[m.id] ?? (try? store.body(for: m.id)) { texts[m.id] = b.text } }
             want = want.filter { texts[$0.id] == nil }.sorted { $0.date > $1.date }
@@ -142,6 +143,32 @@ extension AppModel {
               FilingRules.refusal(of: sender, own: ownAddresses) == nil,
               !FilingRules.hasRule(for: sender, in: settings.filingRules) else { return }
         ruleOffer = RuleOffer(step: step.id, sender: sender, senderName: first.from.display, folderID: to.id)
+    }
+
+    /// 0.17: the newest mails (at most 200 per folder) of the folders that rules look in instead of the Inbox.
+    private func otherSourceMail() -> [MailMessage] {
+        let ids = Set(settings.filingRules.compactMap(\.fromFolderID))
+        return folders.filter { ids.contains($0.id) && FilingRules.isFilable($0) }
+            .flatMap { Array(((try? store.messages(inFolder: $0.id)) ?? []).prefix(FilingRules.perFolderLimit)) }
+    }
+
+    /// 0.17 rule preview: the mails a rule would look at — the Inbox of the account of its folder, or the newest of its "Look in" folder.
+    func previewSourceMail(accountID: String, lookIn: MailFolder?) -> [MailMessage] {
+        if let f = lookIn { return Array(((try? store.messages(inFolder: f.id)) ?? []).prefix(FilingRules.perFolderLimit)) }
+        return folders.filter { $0.role == .inbox && $0.accountID == accountID }
+            .flatMap { Array(((try? store.messages(inFolder: $0.id)) ?? []).prefix(3000)) }
+    }
+
+    /// 0.17 "Where this sender's mail went before": up to 3 folder ids among `candidates`, from the mail the app already holds.
+    func foldersWhereSenderWent(_ sender: Person, among candidates: [MailFolder]) -> [String] {
+        var mails = (try? store.messages(fromAddress: sender.address)) ?? []
+        if let at = sender.address.lastIndex(of: "@") {
+            let d = sender.address[sender.address.index(after: at)...].lowercased()
+            if !BlockRules.sharedProviders.contains(String(d)) {
+                mails += (try? store.search({ var q = SearchQuery(); q.from = "@" + d; return q }(), limit: 500)) ?? []
+            }
+        }
+        return FolderSuggestionRules.suggest(for: sender, in: mails, folders: candidates).map(\.id)
     }
 
     private func inboxMail() -> [MailMessage] {

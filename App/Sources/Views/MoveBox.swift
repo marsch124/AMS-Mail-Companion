@@ -46,7 +46,7 @@ struct MoveBox: View {
         pool = folders
         // Moving: the folders where this sender's mail usually goes come first, as "Suggested" (one database question, once).
         let sender = purpose == .move ? model.selectedConversation?.messages.last(where: { m in !model.accounts.contains { $0.address.caseInsensitiveCompare(m.from.address) == .orderedSame } })?.from : nil
-        suggested = sender.map { SenderSuggestions.folderIDs(for: $0, in: model.store) } ?? []
+        suggested = sender.map { model.foldersWhereSenderWent($0, among: pool) } ?? []
         if purpose == .rule, subjectWords.isEmpty { subjectWords = FilingRules.cleanSubject(model.filingSource?.subject ?? "") }
         refresh()
     }
@@ -94,7 +94,7 @@ struct MoveBox: View {
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
                         let sug = ordered.filter(\.isSuggested), rest = ordered.filter { !$0.isSuggested }
-                        if !sug.isEmpty { section("Suggested", sug, offset: 0) }
+                        if !sug.isEmpty { section(typed.trimmingCharacters(in: .whitespaces).isEmpty ? "Where this sender's mail went before" : "Suggested", sug, offset: 0) }
                         if !rest.isEmpty { section(typed.trimmingCharacters(in: .whitespaces).isEmpty ? "Recent" : "Matching", rest, offset: sug.count) }
                         if ordered.isEmpty && !typed.isEmpty { Text("No folder matches").font(.callout).foregroundStyle(.secondary).padding(4) }
                         if typed.trimmingCharacters(in: .whitespaces).isEmpty {
