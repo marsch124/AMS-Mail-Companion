@@ -1,5 +1,5 @@
-AMS Mail Companion 0.17.2 (33) - iPhone and iPad.
+AMS Mail Companion 0.17.2 (34) - iPhone and iPad.
 
-Changed: the "Up to date · checked 14:02" line is now at the top of the Folders page and the mail list. Please try: pull the mail list down - do you see a spinner and "Checking for mail…", then a tick that bounces (green for 3 seconds, then grey) and the time? Does pulling down on the Folders page do the same?
+Changed: the "Up to date · checked 14:02" line now floats briefly over the top of the Folders page and the mail list (it takes no room). Please try: pull the mail list down - do you see a spinner and "Checking for mail…", then a green tick that bounces - and does it disappear by itself after 3 seconds and the time? Does pulling down on the Folders page do the same?
 
 Not tried on your real mail yet.

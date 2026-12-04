@@ -37,7 +37,7 @@ struct MobileFolders: View {
         }
         .searchable(text: $typed, placement: .sidebar, prompt: "Find a folder")
         .refreshable { await model.sync(listFolders: false) }
-        .safeAreaInset(edge: .top, spacing: 0) { MobileStatusBar() }
+        .overlay(alignment: .top) { MobileStatusBar() }
         .navigationTitle("Folders")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -72,7 +72,7 @@ struct MobileList: View {
         .accessibilityIdentifier("conversation-list")
         .searchable(text: $m.searchText, prompt: "Search all mail")
         .refreshable { await model.sync(listFolders: false) }
-        .safeAreaInset(edge: .top, spacing: 0) { MobileStatusBar() }
+        .overlay(alignment: .top) { MobileStatusBar() }
         .navigationTitle(model.isSearching ? "Search" : (model.shownFolderName ?? "Mail"))
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
@@ -103,30 +103,36 @@ struct MobileList: View {
 struct MobileStatusBar: View {
     @Environment(AppModel.self) private var model
     @State private var bounce = 0
-    @State private var fresh = false      // the tick is coloured only for 3 seconds after a check, then it goes grey
+    @State private var fresh = false      // the line stays only 3 seconds after a check, then it is gone
     private var problem: Bool { model.syncProblem != nil }
     var body: some View {
         let text = model.isSyncing ? "Checking for mail…" : model.status
-        if !text.isEmpty {
-            HStack(spacing: 4) {
-                if model.isSyncing { ProgressView().controlSize(.mini) }
-                else {
-                    Image(systemName: problem ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
-                        .foregroundStyle(problem ? Color.orange : (fresh ? Color.green : Color.secondary.opacity(0.6)))
-                        .symbolEffect(.bounce, value: bounce)
+        Group {
+            if !text.isEmpty && (model.isSyncing || fresh || problem) {
+                HStack(spacing: 4) {
+                    if model.isSyncing { ProgressView().controlSize(.mini) }
+                    else {
+                        Image(systemName: problem ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
+                            .foregroundStyle(problem ? Color.orange : Color.green)
+                            .symbolEffect(.bounce, value: bounce)
+                    }
+                    Text(text).lineLimit(1)
                 }
-                Text(text).lineLimit(1).contentTransition(.opacity)
+                .font(.caption2).foregroundStyle(.secondary)
+                .padding(.horizontal, 8).padding(.vertical, 3)
+                .background(.ultraThinMaterial, in: Capsule())
+                .padding(.top, 4)
+                .transition(.opacity.combined(with: .move(edge: .top)))
+                .accessibilityIdentifier("status")
             }
-            .font(.caption2).foregroundStyle(.tertiary)
-            .frame(maxWidth: .infinity).padding(.vertical, 2)
-            .animation(.easeInOut(duration: 0.3), value: text)
-            .animation(.easeInOut(duration: 0.6), value: fresh)
-            .onChange(of: model.isSyncing) { _, now in
-                guard !now else { return }
-                bounce += 1; fresh = true
-                Task { try? await Task.sleep(for: .seconds(3)); fresh = false }
-            }
-            .accessibilityIdentifier("status")
+        }
+        .animation(.easeInOut(duration: 0.3), value: model.isSyncing)
+        .animation(.easeInOut(duration: 0.3), value: fresh)
+        .allowsHitTesting(false)
+        .onChange(of: model.isSyncing) { _, now in
+            guard !now else { return }
+            bounce += 1; fresh = true
+            Task { try? await Task.sleep(for: .seconds(3)); fresh = false }
         }
     }
 }
