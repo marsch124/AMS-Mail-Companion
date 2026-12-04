@@ -9,7 +9,7 @@ enum WhatsNewLog {
     static let entries: [WhatsNewEntry] = [
         WhatsNewEntry(version: "0.17", date: "4 Dec 2026", groups: [
             WhatsNewGroup(title: "Read this first", lines: [
-                "Ten new things: Snooze, Remind me if no reply, a list of what you wait for, All files, dates and amounts you can tap, a Reading view, Send later (Mac), two new warnings before you send, Reply ideas (Mac) and four new filing rule helps.",
+                "New things: seven safety helps (risky files, fake sender, link check, app lock, privacy cover, Security page, backup file), Snooze, Remind me if no reply, a list of what you wait for, All files, dates and amounts you can tap, a Reading view, Send later (Mac), two new warnings before you send, Reply ideas (Mac) and four new filing rule helps.",
                 "Not tried on your real mail yet.",
             ]),
             WhatsNewGroup(title: "New: Snooze (Mac, iPhone and iPad)", lines: [
@@ -78,6 +78,18 @@ enum WhatsNewLog {
             ]),
             WhatsNewGroup(title: "New keys", lines: [
                 "⇧Z Snooze, W Remind me if no reply, ⇧W Waiting for a reply, ⇧F All files, V Reading view. They show in the All keys window and in Settings under Keys.",
+            ]),
+            WhatsNewGroup(title: "New: Safety and Security (Mac, iPhone and iPad)", lines: [
+                "Before: Safety had only Safe mode; a program file or a fake sender looked like any other mail, and nobody could lock the app.",
+                "Risky files: a program or script file shows a red line \"Program file — do not open unless you expected it\"; zip files, Office files with macros and web-page files show an orange line. A name like invoice.pdf.exe is called out as a program dressed up as a document. The Mac asks \"Save anyway?\", the iPhone \"Open anyway?\".",
+                "Fake sender: a red banner at the top of a conversation, for example \"Looks like a fake sender: the name says Apple, the address is …\". It also fires when the name shows a different address, for xn-- look-alike domains and for a domain one letter off a big name such as paypa1.com.",
+                "Link check: when a link's words show one web address but it goes to another, or to a number address or a link shortener, the app asks first and shows the real address in full. Normal links open as before.",
+                "App lock (Settings › Security, Save to switch): \"AMS Mail Companion is locked\" with an Unlock button, using Touch ID or Face ID with your password as the way back. The Mac locks at start and after more than a minute away; the iPhone whenever the app was in the background. The Mac lock covers the main window only.",
+                "iPhone: when the app is not in front, the picture in the app switcher shows a lock, not your mail. Always on.",
+                "Mail copy: on the iPhone the copy of your mail is protected by Apple's file protection and left out of backups. On the Mac the Security page says whether FileVault is on, or that the app cannot check. The copy is not encrypted by the app itself.",
+                "Security page (new tab on the Mac, Settings › Security on the iPhone): what the app can reach, the accounts and where the passwords live, the lock, the FileVault line, and a red \"Sign out everywhere\" that asks first and removes the saved passwords of all accounts from this device and iCloud Keychain.",
+                "Backup: \"Save my rules and answers to a file…\" and \"Read them back from a file…\" (rules, blocked senders, answers, your own keys, favourite folders). Never passwords, accounts or mail. Reading back asks \"Replace your current rules and answers?\".",
+                "Not done: a \"new sender\" note on files, and a name-with-another-address check beyond the brand list.",
             ]),
             WhatsNewGroup(title: "Guide", lines: [
                 "How it works: new one-sentence lines in Conversations, Write and send, Filing rules, Keys and On iPhone and iPad. Signs in this app: the dotted underline is new. No new pictures.",

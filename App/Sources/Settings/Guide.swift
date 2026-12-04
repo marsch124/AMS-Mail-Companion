@@ -182,6 +182,10 @@ enum GuideContent {
                 "Safe mode in Settings makes the app read only; press Save there to switch it.",
                 "Pictures stay blocked until you allow them.",
                 "Passwords stay in your iCloud Keychain.",
+                "A red line on a file means a program or script: do not open it unless you expected it.",
+                "A red banner \"Looks like a fake sender\" means the name and the address do not fit.",
+                "A link that goes somewhere other than its words shows says where first; you decide.",
+                "Settings › Security: lock with Touch ID or Face ID, FileVault check, Sign out everywhere, backup file of your rules.",
             ]),
         ]
     }
