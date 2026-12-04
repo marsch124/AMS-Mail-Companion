@@ -103,23 +103,29 @@ struct MobileList: View {
 struct MobileStatusBar: View {
     @Environment(AppModel.self) private var model
     @State private var bounce = 0
+    @State private var fresh = false      // the tick is coloured only for 3 seconds after a check, then it goes grey
     private var problem: Bool { model.syncProblem != nil }
     var body: some View {
         let text = model.isSyncing ? "Checking for mail…" : model.status
         if !text.isEmpty {
-            HStack(spacing: 6) {
-                if model.isSyncing { ProgressView().controlSize(.small) }
+            HStack(spacing: 4) {
+                if model.isSyncing { ProgressView().controlSize(.mini) }
                 else {
                     Image(systemName: problem ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
-                        .foregroundStyle(problem ? Color.orange : Color.green)
+                        .foregroundStyle(problem ? Color.orange : (fresh ? Color.green : Color.secondary.opacity(0.6)))
                         .symbolEffect(.bounce, value: bounce)
                 }
-                Text(text).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                    .contentTransition(.opacity)
+                Text(text).lineLimit(1).contentTransition(.opacity)
             }
-            .frame(maxWidth: .infinity).padding(.vertical, 5).background(.bar)
-            .animation(.easeInOut(duration: 0.25), value: text)
-            .onChange(of: model.isSyncing) { _, now in if !now { bounce += 1 } }
+            .font(.caption2).foregroundStyle(.tertiary)
+            .frame(maxWidth: .infinity).padding(.vertical, 2)
+            .animation(.easeInOut(duration: 0.3), value: text)
+            .animation(.easeInOut(duration: 0.6), value: fresh)
+            .onChange(of: model.isSyncing) { _, now in
+                guard !now else { return }
+                bounce += 1; fresh = true
+                Task { try? await Task.sleep(for: .seconds(3)); fresh = false }
+            }
             .accessibilityIdentifier("status")
         }
     }

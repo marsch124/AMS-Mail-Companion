@@ -13,11 +13,11 @@ enum WhatsNewLog {
             ]),
             WhatsNewGroup(title: "Changed: the check line moved to the top (iPhone and iPad)", lines: [
                 "Before: \"Up to date · checked 14:02\" sat at the very bottom of the mail list, far below the mails, and the Folders page showed nothing.",
-                "Now: a slim line sits under the title on both the Folders page and the mail list, always in view.",
+                "Now: a small, quiet grey line (no bar behind it) sits under the title on both the Folders page and the mail list, always in view.",
             ]),
             WhatsNewGroup(title: "New: a visible check when you pull down (iPhone and iPad)", lines: [
                 "While it checks, the line shows a small spinner and \"Checking for mail…\".",
-                "When it ends, a green tick bounces and the line says \"Up to date · checked\" with the time. An orange ! shows instead when something went wrong.",
+                "When it ends, a tick bounces and shows green for 3 seconds, then goes grey and the line says \"Up to date · checked\" with the time. An orange ! shows instead when something went wrong.",
                 "Pulling down now also works on the Folders page and checks your Inboxes.",
             ]),
         ]),
