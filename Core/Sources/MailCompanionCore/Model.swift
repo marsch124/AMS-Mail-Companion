@@ -202,19 +202,22 @@ public struct FilingRule: Codable, Hashable, Sendable, Identifiable {
     public var folderID: String            // where the mail goes (MailFolder.id — the account is part of it)
     public var match: RuleMatch = .all     // 0.9: all lines must fit, or any one is enough
     public var conditions: [RuleCondition] = []   // 0.9: when not empty, these lines count and `sender`/`subjectContains` are empty
+    public var fromFolderID: String? = nil         // 0.17: the folder the rule looks in; nil = the Inbox (every older rule)
     public init(id: String = UUID().uuidString, sender: String, subjectContains: String? = nil, folderID: String) {
         self.id = id; self.sender = sender; self.subjectContains = subjectContains; self.folderID = folderID
     }
-    public init(id: String = UUID().uuidString, match: RuleMatch, conditions: [RuleCondition], folderID: String) {
+    public init(id: String = UUID().uuidString, match: RuleMatch, conditions: [RuleCondition], folderID: String, fromFolderID: String? = nil) {
         self.id = id; self.sender = ""; self.subjectContains = nil; self.folderID = folderID; self.match = match; self.conditions = conditions
+        self.fromFolderID = fromFolderID
     }
-    enum CodingKeys: String, CodingKey { case id, sender, subjectContains, folderID, match, conditions }
+    enum CodingKeys: String, CodingKey { case id, sender, subjectContains, folderID, match, conditions, fromFolderID }
     public init(from decoder: Decoder) throws {          // rules saved before 0.9 have no match or lines
         let c = try decoder.container(keyedBy: CodingKeys.self)
         id = try c.decode(String.self, forKey: .id); sender = try c.decode(String.self, forKey: .sender)
         subjectContains = try c.decodeIfPresent(String.self, forKey: .subjectContains); folderID = try c.decode(String.self, forKey: .folderID)
         match = (try? c.decodeIfPresent(RuleMatch.self, forKey: .match)) ?? .all
         conditions = (try? c.decodeIfPresent([RuleCondition].self, forKey: .conditions)) ?? []
+        fromFolderID = (try? c.decodeIfPresent(String.self, forKey: .fromFolderID)) ?? nil
     }
     /// The rule's lines, for both kinds: a ⇧M rule becomes "From is …" (+ "Subject has …").
     public var lines: [RuleCondition] {
@@ -250,7 +253,23 @@ public struct RuleCondition: Codable, Hashable, Sendable, Identifiable {
     public var id: String
     public var field: RuleField
     public var words: String
-    public init(id: String = UUID().uuidString, field: RuleField, words: String) { self.id = id; self.field = field; self.words = words }
+    /// 0.17: true = "does not have" — the line fits when the words are NOT there.
+    public var negate: Bool = false
+    public init(id: String = UUID().uuidString, field: RuleField, words: String, negate: Bool = false) {
+        self.id = id; self.field = field; self.words = words; self.negate = negate
+    }
+    enum CodingKeys: String, CodingKey { case id, field, words, negate }
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id); field = try c.decode(RuleField.self, forKey: .field)
+        words = try c.decode(String.self, forKey: .words)
+        negate = (try? c.decodeIfPresent(Bool.self, forKey: .negate)) ?? false
+    }
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(id, forKey: .id); try c.encode(field, forKey: .field); try c.encode(words, forKey: .words)
+        if negate { try c.encode(true, forKey: .negate) }
+    }
     /// The choices of this line: "anna@example.com, @shop.example" → two; empty pieces dropped.
     public var choices: [String] {
         words.split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
