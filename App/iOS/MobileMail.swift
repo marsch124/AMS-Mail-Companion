@@ -78,6 +78,12 @@ struct MobileActionBar: View {
             button("Move", MailAction.move.symbol, Theme.moveTint, .move, "bar-move")
             button("Calendar", MailAction.addToCalendar.symbol, .red, .addToCalendar, "bar-calendar")
             button("PARAGON", MailAction.paragonTask.symbol, Theme.keys, .paragonTask, "bar-paragon")
+            Menu {     // 0.17
+                ForEach([MailAction.snooze, .remindIfNoReply, .waitingList, .filesList], id: \.self) { a in
+                    Button { model.perform(a) } label: { Label(a.title, systemImage: a.symbol) }.disabled(!model.canPerform(a))
+                }
+            } label: { item("More", "ellipsis.circle", Theme.search) }
+                .accessibilityIdentifier("bar-more")
         }
         .padding(.vertical, 6).padding(.horizontal, 4)
         .background(.bar)
