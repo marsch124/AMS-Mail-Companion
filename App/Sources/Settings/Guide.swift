@@ -168,7 +168,7 @@ enum GuideContent {
             ]),
             GuidePart(slug: "iphone", title: "On iPhone and iPad", symbol: "iphone", tint: Theme.list, lines: [
                 "The iPad shows three columns like the Mac; the iPhone shows one at a time: folders, list, mail.",
-                "Pull the list down to check for mail; the app also checks every 5 minutes while it is open.",
+                "Pull the list or the folders down to check for mail: the line at the top shows a spinner, then a green tick and the time (orange ! = a problem). It also checks every 5 minutes while open.",
                 "The four swipes work as on the Mac.",
                 "At the bottom of a mail: Reply, Archive, Move, Calendar and PARAGON.",
                 "Tap a file under the mail text to look at it; Share from there sends it on.",

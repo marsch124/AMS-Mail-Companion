@@ -36,6 +36,8 @@ struct MobileFolders: View {
             }
         }
         .searchable(text: $typed, placement: .sidebar, prompt: "Find a folder")
+        .refreshable { await model.sync(listFolders: false) }
+        .safeAreaInset(edge: .top, spacing: 0) { MobileStatusBar() }
         .navigationTitle("Folders")
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
@@ -70,6 +72,7 @@ struct MobileList: View {
         .accessibilityIdentifier("conversation-list")
         .searchable(text: $m.searchText, prompt: "Search all mail")
         .refreshable { await model.sync(listFolders: false) }
+        .safeAreaInset(edge: .top, spacing: 0) { MobileStatusBar() }
         .navigationTitle(model.isSearching ? "Search" : (model.shownFolderName ?? "Mail"))
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
@@ -85,16 +88,39 @@ struct MobileList: View {
             VStack(spacing: 2) {
                 MobileUndoBar()
                 if model.isSearching { ServerSearchRow().padding(.horizontal, 12).padding(.vertical, 2) }
-                if !model.status.isEmpty {
-                    Text(model.status).font(.caption).foregroundStyle(.secondary).lineLimit(1).padding(.bottom, 2)
-                        .accessibilityIdentifier("status")
-                }
             }
         }
         .overlay {
             if model.conversations.isEmpty {
                 ContentUnavailableView(model.isSearching ? "Nothing found" : "No mail here", systemImage: model.isSearching ? "magnifyingglass" : "tray")
             }
+        }
+    }
+}
+
+/// The check line at the TOP of the folders and the mail list: a spinner while it checks, then a green tick that
+/// bounces and "Up to date · checked 14:02" (orange "!" when something went wrong).
+struct MobileStatusBar: View {
+    @Environment(AppModel.self) private var model
+    @State private var bounce = 0
+    private var problem: Bool { model.syncProblem != nil }
+    var body: some View {
+        let text = model.isSyncing ? "Checking for mail…" : model.status
+        if !text.isEmpty {
+            HStack(spacing: 6) {
+                if model.isSyncing { ProgressView().controlSize(.small) }
+                else {
+                    Image(systemName: problem ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
+                        .foregroundStyle(problem ? Color.orange : Color.green)
+                        .symbolEffect(.bounce, value: bounce)
+                }
+                Text(text).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    .contentTransition(.opacity)
+            }
+            .frame(maxWidth: .infinity).padding(.vertical, 5).background(.bar)
+            .animation(.easeInOut(duration: 0.25), value: text)
+            .onChange(of: model.isSyncing) { _, now in if !now { bounce += 1 } }
+            .accessibilityIdentifier("status")
         }
     }
 }

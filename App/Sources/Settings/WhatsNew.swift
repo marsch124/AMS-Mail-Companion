@@ -7,6 +7,20 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.17.2", date: "4 Dec 2026", groups: [
+            WhatsNewGroup(title: "Read this first", lines: [
+                "On iPhone and iPad you now SEE that mail is being checked, and when it last was.",
+            ]),
+            WhatsNewGroup(title: "Changed: the check line moved to the top (iPhone and iPad)", lines: [
+                "Before: \"Up to date · checked 14:02\" sat at the very bottom of the mail list, far below the mails, and the Folders page showed nothing.",
+                "Now: a slim line sits under the title on both the Folders page and the mail list, always in view.",
+            ]),
+            WhatsNewGroup(title: "New: a visible check when you pull down (iPhone and iPad)", lines: [
+                "While it checks, the line shows a small spinner and \"Checking for mail…\".",
+                "When it ends, a green tick bounces and the line says \"Up to date · checked\" with the time. An orange ! shows instead when something went wrong.",
+                "Pulling down now also works on the Folders page and checks your Inboxes.",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.17.1", date: "4 Dec 2026", groups: [
             WhatsNewGroup(title: "Read this first", lines: [
                 "Send later is gone, as you asked. Restoring a backup file is safer now.",
