@@ -5,6 +5,7 @@ import MailCompanionCore
 struct MobileMail: View {
     @Environment(AppModel.self) private var model
     var showsBar = true
+    @State private var risky: RiskyLink?
 
     var body: some View {
         let _ = model.bodyStamp
@@ -12,12 +13,21 @@ struct MobileMail: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(c.newest?.subject ?? "").font(.title3.weight(.semibold)).accessibilityIdentifier("mail-subject")
+                    ForEach(model.fakeSenderBanners(c), id: \.self) { FakeSenderBanner(text: $0) }
                     ForEach(c.messages) { m in MobileMessage(m: m, c: c) }
                 }
                 .padding(.horizontal, 14).padding(.vertical, 8)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .navigationBarTitleDisplayMode(.inline)
+            .environment(\.openURL, OpenURLAction { url in
+                guard let w = LinkCheckRules.warning(text: nil, url: url) else { return .systemAction }
+                risky = RiskyLink(url: url, reason: w.reason); return .handled
+            })
+            .alert("Check this link before you open it", isPresented: Binding(get: { risky != nil }, set: { if !$0 { risky = nil } }), presenting: risky) { r in
+                Button("Don't open", role: .cancel) {}
+                Button("Open anyway", role: .destructive) { UIApplication.shared.open(r.url) }
+            } message: { r in Text(r.reason + "\n\nThis link goes to:\n" + r.url.absoluteString) }
             .safeAreaInset(edge: .bottom) {
                 VStack(spacing: 4) {
                     MobileUndoBar()

@@ -12,11 +12,12 @@ struct MobileFiles: View {
     @State private var loading: String?
     @State private var failed: Set<String> = []
     @State private var shown: URL?
+    @State private var askOpen: MailAttachment?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             ForEach(files) { a in
-                Button { open(a) } label: {
+                Button { if RiskyFileRules.check(a.filename).risk == .danger { askOpen = a } else { open(a) } } label: {
                     HStack(spacing: 8) {
                         Image(systemName: AttachmentRules.symbol(for: a)).font(.title3).foregroundStyle(tint).frame(width: 26)
                         VStack(alignment: .leading, spacing: 1) {
@@ -35,6 +36,7 @@ struct MobileFiles: View {
                 .disabled(loading != nil)
                 .accessibilityIdentifier("file-row")
                 .accessibilityLabel("Open \(a.filename)")
+                FileRiskLine(finding: RiskyFileRules.check(a.filename))
                 if failed.contains(a.id) {
                     Text("Could not get the file. Check the connection and tap again.").font(.caption).foregroundStyle(.red)
                         .accessibilityIdentifier("file-problem")
@@ -42,6 +44,10 @@ struct MobileFiles: View {
             }
         }
         .quickLookPreview($shown)
+        .confirmationDialog("Open anyway?", isPresented: Binding(get: { askOpen != nil }, set: { if !$0 { askOpen = nil } }), titleVisibility: .visible, presenting: askOpen) { a in
+            Button("Open anyway", role: .destructive) { open(a); askOpen = nil }
+            Button("Cancel", role: .cancel) { askOpen = nil }
+        } message: { a in Text("\(a.filename) is a program file. Do not open it unless you expected it.") }
         .task {
             // Pictures: open the first file at once.
             if PictureSetup.name == "file-open", let a = files.first { open(a) }

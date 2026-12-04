@@ -6,7 +6,9 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
-    var body: some View {
+    var body: some View { LockGate { content } }
+
+    @ViewBuilder private var content: some View {
         @Bindable var model = model
         let look = model.effectiveLook
         let _ = Theme.apply(look)      // before anything below draws

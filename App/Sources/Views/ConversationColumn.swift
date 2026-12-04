@@ -24,6 +24,7 @@ struct ConversationColumn: View {
     @State private var showQuoted: Set<String> = []
     @State private var original: MailMessage?
     @State private var link: URL?
+    @State private var askSave: (a: MailAttachment, m: MailMessage)?
     @Environment(\.colorScheme) private var scheme     // the "New" label: dark letters on the light night colours
 
     private func actionRow(_ actions: [MailAction]) -> some View {
@@ -47,6 +48,10 @@ struct ConversationColumn: View {
                         }
                     }.padding(8)
                     Divider()
+                    let fakes = model.fakeSenderBanners(c)
+                    if !fakes.isEmpty {
+                        VStack(spacing: 4) { ForEach(fakes, id: \.self) { FakeSenderBanner(text: $0) } }.padding(.horizontal, 8).padding(.top, 8)
+                    }
                     ScrollView { mails(c).padding(8) }
                     Divider()
                     // One row when the window is wide enough, else two — never cut off, never scrolled away.
@@ -71,6 +76,11 @@ struct ConversationColumn: View {
         }
         .onChange(of: model.conversations, initial: true) { marks.record(model.conversations) }
         .onChange(of: model.selectedConversationID) { old, _ in marks.forget(old); showAllEarlier = false; showQuoted = [] }
+        .environment(\.openURL, OpenURLAction { LinkGuard.action(for: $0) })
+        .confirmationDialog("Save anyway?", isPresented: Binding(get: { askSave != nil }, set: { if !$0 { askSave = nil } }), titleVisibility: .visible) {
+            Button("Save anyway", role: .destructive) { if let s = askSave { save(s.a, of: s.m) }; askSave = nil }
+            Button("Cancel", role: .cancel) { askSave = nil }
+        } message: { Text("\(askSave?.a.filename ?? "This file") is a program file. Do not open it unless you expected it.") }
         .sheet(item: $original) { m in OriginalMailView(message: m, conversationID: m.threadID) }
         .environment(\.openURL, OpenURLAction { url in model.handleDetail(url) ? .handled : .systemAction })   // 0.17 dates and amounts
         .alert(linkTitle, isPresented: Binding(get: { link != nil }, set: { if !$0 { link = nil } })) {
@@ -144,12 +154,17 @@ struct ConversationColumn: View {
                     if on { Text(readable(q)).font(.callout).foregroundStyle(.secondary).textSelection(.enabled) }
                 }
                 ForEach(body?.attachments ?? []) { a in
-                    HStack(spacing: 6) {
-                        Image(systemName: "paperclip").foregroundStyle(.secondary)
-                        Text(a.filename).font(.callout)
-                        Text(ByteCountFormatter.string(fromByteCount: Int64(a.size), countStyle: .file)).font(.caption).foregroundStyle(.secondary)
-                        Spacer()
-                        Button("Save…") { save(a, of: m) }.controlSize(.small)
+                    let risk = RiskyFileRules.check(a.filename)
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "paperclip").foregroundStyle(.secondary)
+                            Text(a.filename).font(.callout)
+                            Text(ByteCountFormatter.string(fromByteCount: Int64(a.size), countStyle: .file)).font(.caption).foregroundStyle(.secondary)
+                            Spacer()
+                            Button("Save…") { if risk.risk == .danger { askSave = (a, m) } else { save(a, of: m) } }.controlSize(.small)
+                                .accessibilityIdentifier("attachment-save")
+                        }
+                        FileRiskLine(finding: risk)
                     }
                 }
             }
