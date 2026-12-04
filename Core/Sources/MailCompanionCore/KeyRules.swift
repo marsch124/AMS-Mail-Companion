@@ -135,9 +135,9 @@ public enum KeyRules {
 
     /// The actions grouped as the menus are.
     public static let groups: [(title: String, actions: [MailAction])] = [
-        ("Mail", [.newMail, .reply, .replyAll, .forward, .move, .fileSenderAlways, .putAway, .trash, .paragonTask, .addToCalendar, .star, .markUnread, .undo, .blockSender, .unsubscribe]),
-        ("Go", [.search, .goToFolder, .goThrough, .nextConversation, .previousConversation, .openConversation, .back, .everythingWithPerson, .switchAccount, .firstInbox, .secondInbox, .checkNow, .statistics]),
-        ("View", [.toggleFolders, .loadPictures]),
+        ("Mail", [.newMail, .reply, .replyAll, .forward, .move, .fileSenderAlways, .putAway, .trash, .paragonTask, .addToCalendar, .star, .markUnread, .snooze, .remindIfNoReply, .undo, .blockSender, .unsubscribe]),
+        ("Go", [.search, .goToFolder, .goThrough, .nextConversation, .previousConversation, .openConversation, .back, .everythingWithPerson, .switchAccount, .firstInbox, .secondInbox, .checkNow, .statistics, .waitingList, .filesList]),
+        ("View", [.toggleFolders, .loadPictures, .readingView]),
         ("Help", [.commandBox, .showKeys, .settings]),
     ]
 
@@ -145,12 +145,12 @@ public enum KeyRules {
     public static let cardGroups: [(title: String, actions: [MailAction])] = [
         ("Write & reply", [.newMail, .reply, .replyAll, .forward]),
         ("File & sort", [.move, .fileSenderAlways, .putAway, .trash]),
-        ("Mark & undo", [.star, .markUnread, .undo]),
+        ("Mark & undo", [.star, .markUnread, .snooze, .remindIfNoReply, .undo]),
         ("Tasks & blocking", [.paragonTask, .addToCalendar, .blockSender, .unsubscribe]),
-        ("Go & find", [.search, .goToFolder, .goThrough, .everythingWithPerson, .statistics]),
+        ("Go & find", [.search, .goToFolder, .goThrough, .everythingWithPerson, .statistics, .waitingList, .filesList]),
         ("Move around", [.nextConversation, .previousConversation, .openConversation, .back]),
         ("Accounts & mail", [.switchAccount, .firstInbox, .secondInbox, .checkNow]),
-        ("View & help", [.toggleFolders, .loadPictures, .commandBox, .showKeys, .settings]),
+        ("View & help", [.toggleFolders, .loadPictures, .readingView, .commandBox, .showKeys, .settings]),
     ]
 
     /// The Command-K box: every typed word must start a word of the title; then words found inside a word.

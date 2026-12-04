@@ -236,6 +236,8 @@ final class AppModel {
         case .firstInbox: if canPerform(.firstInbox) { showInbox(number: 1) }
         case .secondInbox: if canPerform(.secondInbox) { showInbox(number: 2) }
         case .addToCalendar: if selectedConversation != nil { sheet = .addToCalendar }
+        case .readingView: settings.readingView.toggle()
+        case .snooze, .remindIfNoReply, .filesList, .waitingList: break   // 0.17: filled in by the reminders work
         }
     }
 

@@ -13,6 +13,7 @@ public enum MailAction: String, Codable, CaseIterable, Sendable, Identifiable {
     case fileSenderAlways                                     // new in 0.3
     case switchAccount, firstInbox, secondInbox               // new in 0.5
     case addToCalendar                                        // new in 0.7
+    case snooze, remindIfNoReply, readingView, filesList, waitingList   // new in 0.17
     public var id: String { rawValue }
 
     /// The word on the button — plain words, no mail jargon.
@@ -29,6 +30,8 @@ public enum MailAction: String, Codable, CaseIterable, Sendable, Identifiable {
         case .fileSenderAlways: "Always file this sender"
         case .switchAccount: "Switch account"; case .firstInbox: "First account's Inbox"; case .secondInbox: "Second account's Inbox"
         case .addToCalendar: "Add to calendar"
+        case .snooze: "Snooze"; case .remindIfNoReply: "Remind me if no reply"; case .readingView: "Reading view"
+        case .filesList: "All files"; case .waitingList: "Waiting for a reply"
         }
     }
 
@@ -46,6 +49,8 @@ public enum MailAction: String, Codable, CaseIterable, Sendable, Identifiable {
         case .fileSenderAlways: "folder.badge.plus"
         case .switchAccount: "arrow.left.arrow.right"; case .firstInbox: "1.circle"; case .secondInbox: "2.circle"
         case .addToCalendar: "calendar.badge.plus"
+        case .snooze: "moon.zzz"; case .remindIfNoReply: "bell.badge"; case .readingView: "text.justify.leading"
+        case .filesList: "paperclip"; case .waitingList: "hourglass"
         }
     }
 }
@@ -78,5 +83,7 @@ public extension MailAction {
         .fileSenderAlways: .init("m", shift: true),
         .switchAccount: .init("i"), .firstInbox: .init("1", command: true), .secondInbox: .init("2", command: true),
         .addToCalendar: .init("c", shift: true),
+        .snooze: .init("z", shift: true), .remindIfNoReply: .init("w"), .readingView: .init("v"),
+        .filesList: .init("f", shift: true), .waitingList: .init("w", shift: true),
     ]
 }

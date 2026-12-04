@@ -35,6 +35,11 @@ public struct AppSettings: Codable, Hashable, Sendable {
     // New in 0.14
     public var unreadOnly = false                      // the list shows only mail not read yet
     public var contactPhotos = true                    // round sender pictures use the Contacts photo when there is one
+    // New in 0.17
+    public var appLock = false                         // Face ID / Touch ID / password when the app opens
+    public var readingView = false                     // wide letters, one calm column
+    public var snoozed: [SnoozeEntry] = []            // conversations hidden until a time
+    public var reminders: [ReplyReminder] = []        // "remind me if no reply"
     public init() {}
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -64,6 +69,10 @@ public struct AppSettings: Codable, Hashable, Sendable {
         designedMail = (try? c.decode(Bool.self, forKey: .designedMail)) ?? true
         unreadOnly = (try? c.decode(Bool.self, forKey: .unreadOnly)) ?? false
         contactPhotos = (try? c.decode(Bool.self, forKey: .contactPhotos)) ?? true
+        appLock = (try? c.decode(Bool.self, forKey: .appLock)) ?? false
+        readingView = (try? c.decode(Bool.self, forKey: .readingView)) ?? false
+        snoozed = (try? c.decode([SnoozeEntry].self, forKey: .snoozed)) ?? []
+        reminders = (try? c.decode([ReplyReminder].self, forKey: .reminders)) ?? []
     }
     public func key(for action: MailAction) -> KeyStroke? { keys[action.rawValue] ?? MailAction.defaultKeys[action] }
     public mutating func noteUse(of folderID: String) {
@@ -78,5 +87,25 @@ public enum MenuBarMark: String, Codable, Sendable, CaseIterable, Identifiable {
     public var id: String { rawValue }
     public var title: String {
         switch self { case .number: "Filled envelope with the number"; case .dot: "Filled envelope only"; case .plain: "Nothing — the envelope stays plain" }
+    }
+}
+
+/// A conversation hidden until `until` (0.17). It comes back at the top as waiting.
+public struct SnoozeEntry: Codable, Hashable, Sendable, Identifiable {
+    public var id: String { threadKey }
+    public var threadKey: String            // Conversation.id
+    public var until: Date
+    public init(threadKey: String, until: Date) { self.threadKey = threadKey; self.until = until }
+}
+
+/// "Remind me if nobody answers" (0.17): at `due` the conversation returns as waiting when no newer mail from someone else came.
+public struct ReplyReminder: Codable, Hashable, Sendable, Identifiable {
+    public var id: String { threadKey }
+    public var threadKey: String
+    public var due: Date
+    public var sentDate: Date               // the date of my mail; anything newer from another person counts as an answer
+    public var subject: String
+    public init(threadKey: String, due: Date, sentDate: Date, subject: String) {
+        self.threadKey = threadKey; self.due = due; self.sentDate = sentDate; self.subject = subject
     }
 }
