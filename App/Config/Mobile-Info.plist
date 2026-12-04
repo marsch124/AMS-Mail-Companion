@@ -41,6 +41,8 @@
 	</array>
 	<key>NSCalendarsFullAccessUsageDescription</key>
 	<string>AMS Mail Companion puts an event from a mail into your calendar when you press Add to calendar.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>AMS Mail Companion asks for Face ID to unlock the app and keep your mail private.</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

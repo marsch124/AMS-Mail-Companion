@@ -14,8 +14,8 @@ settings:
     DEVELOPMENT_TEAM: D24ENP83QQ
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.16"
-    CURRENT_PROJECT_VERSION: "29"
+    MARKETING_VERSION: "0.17"
+    CURRENT_PROJECT_VERSION: "30"
 packages:
   MailCompanionCore:
     path: Core
@@ -133,6 +133,7 @@ targets:
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         UISupportedInterfaceOrientations~ipad: [UIInterfaceOrientationPortrait, UIInterfaceOrientationPortraitUpsideDown, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
         NSCalendarsFullAccessUsageDescription: AMS Mail Companion puts an event from a mail into your calendar when you press Add to calendar.
+        NSFaceIDUsageDescription: AMS Mail Companion asks for Face ID to unlock the app and keep your mail private.
         LSApplicationQueriesSchemes: [amspara]
         CFBundleURLTypes:
           - CFBundleURLName: com.schabbauer.AMSMailCompanion
