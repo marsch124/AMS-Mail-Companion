@@ -38,7 +38,7 @@ struct OriginalMailView: View {
             }
             Divider()
             MailWebView(html: html, blockRemote: !allowed) { link = $0 }
-                .id(allowed).accessibilityIdentifier("original-web")
+                .background(Color.white).id(allowed).accessibilityIdentifier("original-web")
         }
         .frame(minWidth: 560, minHeight: 440)
         .alert(linkTitle, isPresented: Binding(get: { link != nil }, set: { if !$0 { link = nil } })) {
@@ -67,6 +67,7 @@ struct MailWebView: NSViewRepresentable {
         config.defaultWebpagePreferences.allowsContentJavaScript = false
         let web: WKWebView = onHeight != nil ? PassScrollWebView(frame: .zero, configuration: config) : WKWebView(frame: .zero, configuration: config)
         if onHeight != nil { web.setValue(false, forKey: "drawsBackground") }
+        web.appearance = NSAppearance(named: .aqua)   // 0.18.1: mail's own night styles (dark text on our dark page) never apply: always paper-light
         web.navigationDelegate = context.coordinator
         context.coordinator.shownHTML = html
         let load = { web.loadHTMLString(html, baseURL: nil) }
