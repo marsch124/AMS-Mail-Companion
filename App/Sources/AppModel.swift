@@ -45,6 +45,7 @@ final class AppModel {
     var searchFocused = false
     var personFilter: Person?                         // "Everything with this person"
     var undoStep: UndoableStep?
+    var darkMail: Set<String> = []                    // 0.18.2: conversation ids whose designed mail is shown dark (the default is a light page)
     var picturesAllowed: Set<String> = []             // conversation ids whose remote pictures may load
     var calendarStartHint: Date?                      // 0.17: a tapped date in a mail: "Add to calendar" starts there
     var status = ""                                   // "Up to date · checked 14:02", or what went wrong, in plain words
@@ -406,7 +407,12 @@ final class AppModel {
 
     /// `listFolders: true` ("Check for mail now") reads the folder list from the server even when it was read a moment ago.
     func sync(folderIDs: [String]? = nil, listFolders force: Bool = false) async {
-        guard !isDemo else { return }
+        if isDemo {   // invented mail: pretend a check takes a moment, so the check note can be seen in pictures
+            guard !isSyncing else { return }
+            isSyncing = true; try? await Task.sleep(for: .seconds(1.5))
+            status = "Up to date · checked " + Date().formatted(date: .omitted, time: .shortened); isSyncing = false
+            return
+        }
         if isSyncing {
             // Before 0.4 a check asked for while another ran was dropped (pressing C then did nothing). Now it follows.
             let ids = folderIDs.map(Set.init)

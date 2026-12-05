@@ -7,6 +7,13 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.18.2", date: "5 Dec 2026", groups: [
+            WhatsNewGroup(title: "New: light or dark page for a mail (Mac)", lines: [
+                "Before: a designed mail was always shown on a light page, with no way to change it.",
+                "Now: a small round icon beside the icon bar switches the page. Orange sun = light page (the start), indigo moon = dark page. Press it to swap; it is remembered for that conversation while the app is open.",
+                "On a dark page, mails that have their own night styling use them, and plain mail gets light text. Show original follows the same choice.",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.18.1", date: "5 Dec 2026", groups: [
             WhatsNewGroup(title: "Fixed: mail that was unreadable at night (Mac)", lines: [
                 "Before: in night mode some designed mail, such as an Uber receipt, showed dark text on a dark page, so parts like Total, Trip fare and Tip could not be read.",

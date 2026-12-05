@@ -43,6 +43,7 @@ struct ConversationColumn: View {
                             Text(c.summary).font(.callout).foregroundStyle(.secondary).accessibilityIdentifier("conversation-summary")
                         }.frame(maxWidth: .infinity, alignment: .leading)
                         HStack(spacing: 6) {
+                            if model.settings.designedMail { DarkMailButton(conversationID: c.id) }
                             if hasPictures(c) { PicturesButton(conversationID: c.id) }
                             TopBar()
                         }
@@ -140,7 +141,7 @@ struct ConversationColumn: View {
                     Button("Show original") { original = m }.buttonStyle(.link).font(.caption).accessibilityIdentifier("show-original")
                 }
                 if designed {
-                    DesignedMailBody(html: html, blockRemote: !model.picturesAllowed.contains(c.id)) { link = $0 }
+                    DesignedMailBody(html: html, blockRemote: !model.picturesAllowed.contains(c.id), dark: model.darkMail.contains(c.id)) { link = $0 }
                 } else {
                     Text(parts.map { readable($0.fresh) } ?? AttributedString("Loading…")).font(model.settings.readingView ? .title3 : .body).lineSpacing(model.settings.readingView ? 4 : 0).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
                 }

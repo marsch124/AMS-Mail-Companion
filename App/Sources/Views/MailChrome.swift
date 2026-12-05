@@ -68,17 +68,18 @@ struct TopBar: View {
 struct DesignedMailBody: View {
     let html: String
     let blockRemote: Bool
+    var dark: Bool = false
     let onLink: (URL) -> Void
     @State private var height: CGFloat = 60
 
     private var page: String {
-        "<meta name=\"viewport\" content=\"width=device-width\"><style>:root{color-scheme:light} html{overflow-y:hidden} body{margin:8px;font-family:-apple-system,Helvetica,sans-serif;font-size:14px;color:#111;word-wrap:break-word} img{max-width:100%;height:auto} table{max-width:100%}</style>" + html
+        "<meta name=\"viewport\" content=\"width=device-width\"><style>\(dark ? ":root{color-scheme:dark} html{background:#1c1c1e}" : ":root{color-scheme:light}") html{overflow-y:hidden} body{margin:8px;font-family:-apple-system,Helvetica,sans-serif;font-size:14px;color:\(dark ? "#e8e8ed" : "#111");word-wrap:break-word} img{max-width:100%;height:auto} table{max-width:100%}</style>" + html
     }
     var body: some View {
-        MailWebView(html: page, blockRemote: blockRemote, onHeight: { height = min(max($0, 40), 20000) }, onLink: onLink)
+        MailWebView(html: page, blockRemote: blockRemote, dark: dark, onHeight: { height = min(max($0, 40), 20000) }, onLink: onLink)
             .id(blockRemote)
             .frame(height: height)
-            .background(Color.white)
+            .background(dark ? Color(white: 0.11) : Color.white)
             .clipShape(RoundedRectangle(cornerRadius: 6))
             .accessibilityIdentifier("designed-mail")
     }
@@ -106,5 +107,27 @@ struct PicturesButton: View {
         .help(shown ? "Pictures shown — click to hide them" : "Pictures from the internet are hidden — click to show them")
         .accessibilityLabel(shown ? "Pictures shown" : "Pictures hidden")
         .accessibilityIdentifier("pictures-button")
+    }
+}
+
+/// 0.18.2: the page switch beside the pictures icon. Orange sun = the mail sits on a light page (the start); indigo moon = on a dark page. Press to swap.
+struct DarkMailButton: View {
+    @Environment(AppModel.self) private var model
+    let conversationID: String
+    var body: some View {
+        let dark = model.darkMail.contains(conversationID)
+        let colour = dark ? Color.indigo : Color.orange
+        Button {
+            if dark { model.darkMail.remove(conversationID) } else { model.darkMail.insert(conversationID) }
+        } label: {
+            Image(systemName: dark ? "moon.fill" : "sun.max.fill").frame(width: 26, height: 20)
+        }
+        .buttonStyle(.borderless).foregroundStyle(colour)
+        .padding(.horizontal, 6).padding(.vertical, 3)
+        .background(Capsule().fill(colour.opacity(0.16)))
+        .focusEffectDisabled()
+        .help(dark ? "Mail shown on a dark page — click for a light page" : "Mail shown on a light page — click for a dark page")
+        .accessibilityLabel(dark ? "Dark page" : "Light page")
+        .accessibilityIdentifier("dark-mail-button")
     }
 }

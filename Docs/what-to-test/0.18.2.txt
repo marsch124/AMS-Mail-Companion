@@ -1,0 +1,7 @@
+AMS Mail Companion 0.18.2 (38) - Mac only.
+
+New: a sun/moon icon beside the icon bar switches a designed mail between a light and a dark page. Please try:
+1. Open the Uber receipt. Is the small orange sun beside the icon bar there, and is the mail on a light page, readable?
+2. Press the sun. Does it turn to an indigo moon, with the mail on a dark page? Is every part readable?
+3. Press "Show original". Does it follow the same page?
+4. Open another conversation. Is it back on the light page?

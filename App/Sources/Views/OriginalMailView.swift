@@ -10,6 +10,7 @@ struct OriginalMailView: View {
     let conversationID: String
     @State private var link: URL?
 
+    private var dark: Bool { model.darkMail.contains(conversationID) }
     private var allowed: Bool { model.picturesAllowed.contains(conversationID) }
     private var html: String {
         _ = model.bodyStamp
@@ -37,8 +38,8 @@ struct OriginalMailView: View {
                 }.padding(.horizontal, 8).padding(.bottom, 6)
             }
             Divider()
-            MailWebView(html: html, blockRemote: !allowed) { link = $0 }
-                .background(Color.white).id(allowed).accessibilityIdentifier("original-web")
+            MailWebView(html: html, blockRemote: !allowed, dark: dark) { link = $0 }
+                .background(dark ? Color(white: 0.11) : Color.white).id(allowed).accessibilityIdentifier("original-web")
         }
         .frame(minWidth: 560, minHeight: 440)
         .alert(linkTitle, isPresented: Binding(get: { link != nil }, set: { if !$0 { link = nil } })) {
@@ -57,6 +58,7 @@ final class PassScrollWebView: WKWebView {
 struct MailWebView: NSViewRepresentable {
     let html: String
     let blockRemote: Bool
+    var dark: Bool = false
     var onHeight: ((CGFloat) -> Void)? = nil
     let onLink: (URL) -> Void
 
@@ -67,7 +69,7 @@ struct MailWebView: NSViewRepresentable {
         config.defaultWebpagePreferences.allowsContentJavaScript = false
         let web: WKWebView = onHeight != nil ? PassScrollWebView(frame: .zero, configuration: config) : WKWebView(frame: .zero, configuration: config)
         if onHeight != nil { web.setValue(false, forKey: "drawsBackground") }
-        web.appearance = NSAppearance(named: .aqua)   // 0.18.1: mail's own night styles (dark text on our dark page) never apply: always paper-light
+        web.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)   // 0.18.1: mail's own night styles (dark text on our dark page) never apply: always paper-light
         web.navigationDelegate = context.coordinator
         context.coordinator.shownHTML = html
         let load = { web.loadHTMLString(html, baseURL: nil) }
@@ -83,6 +85,7 @@ struct MailWebView: NSViewRepresentable {
     func updateNSView(_ web: WKWebView, context: Context) {
         let c = context.coordinator
         c.onLink = onLink; c.onHeight = onHeight
+        web.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
         if c.shownHTML != html { c.shownHTML = html; web.loadHTMLString(html, baseURL: nil) }   // a refetched text shows at once
         else if onHeight != nil { c.measure(web, after: 0.05) }                                  // the width changed: wrapping changes
     }
