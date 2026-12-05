@@ -18,11 +18,7 @@ struct OriginalMailView: View {
         let t = (b?.text ?? "").replacingOccurrences(of: "&", with: "&amp;").replacingOccurrences(of: "<", with: "&lt;")
         return "<pre style=\"font-family: -apple-system; white-space: pre-wrap\">\(t)</pre>"
     }
-    private var linkTitle: String {
-        guard let u = link else { return "" }
-        let s = (u.host ?? u.absoluteString) + u.path + (u.query.map { "?" + $0 } ?? "")
-        return "Open " + (s.count > 60 ? String(s.prefix(60)) + "…" : s) + "?"
-    }
+    private var linkTitle: String { link.map { LinkRules.question(for: $0).title } ?? "" }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -48,7 +44,7 @@ struct OriginalMailView: View {
         .alert(linkTitle, isPresented: Binding(get: { link != nil }, set: { if !$0 { link = nil } })) {
             Button("Open") { if let u = link { model.openURL(u) }; link = nil }
             Button("Cancel", role: .cancel) { link = nil }
-        } message: { Text(link?.absoluteString ?? "") }
+        } message: { Text(link.map { LinkRules.question(for: $0).detail } ?? "") }
     }
 }
 

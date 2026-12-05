@@ -28,4 +28,19 @@ final class LinkRulesTests: XCTestCase {
         XCTAssertEqual(LinkRules.parts("See example.com tomorrow"), [.text("See example.com tomorrow")])
         XCTAssertEqual(PreviewRules.line("Join on Zoom: https://zoom.us/j/123 at 9"), "Join on Zoom: at 9")
     }
+
+    func testQuestionNamesTheRealSiteBehindAClickCounter() {
+        let url = URL(string: "https://c.vialoops.com/CL0/https:%2F%2Fdrime.cloud%2Fdocs%2F1%2F010001a2469b74ee/1/010001a2469b74ee-0ee635f3-815a/4inqmuql6_A4J3ZK-Dv1QUB5jOew52pHGyRKYP13t6eg=452")!
+        let q = LinkRules.question(for: url)
+        XCTAssertEqual(q.title, "Open drime.cloud?")
+        XCTAssertTrue(q.detail.hasPrefix("drime.cloud/docs/1/010001a2469b74ee"))
+        XCTAssertTrue(q.detail.contains("c.vialoops.com"))
+        XCTAssertFalse(q.detail.contains("4inqmuql6"))
+    }
+
+    func testQuestionForAPlainLinkIsShort() {
+        let q = LinkRules.question(for: URL(string: "https://www.bbc.co.uk/news/world?ocid=abc")!)
+        XCTAssertEqual(q.title, "Open bbc.co.uk?")
+        XCTAssertTrue(q.detail.hasPrefix("bbc.co.uk/news/world"))
+    }
 }

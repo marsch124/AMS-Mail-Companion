@@ -7,6 +7,16 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.17.3", date: "5 Dec 2026", groups: [
+            WhatsNewGroup(title: "Read this first", lines: [
+                "The question before a link opens is now readable: it names the real site and keeps the rest short.",
+            ]),
+            WhatsNewGroup(title: "Changed: the "Open …?" question (Mac)", lines: [
+                "Before: a mail's tracking link gave \"Open c.vialoops.com/CL0/https://drime.cloud/docs/1/010001a2469b74…?\" with the whole long address underneath.",
+                "Now: \"Open drime.cloud?\", then one short line \"drime.cloud/docs/1/010001a2469b74…\". When the link first goes through a click counter, a plain note says so (\"The link first goes through c.vialoops.com, which usually counts who clicks.\"). The long tail after a \"?\" is left out of the question.",
+                "Plain links get the same short question. The Open button still opens the link exactly as the mail has it.",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.17.2", date: "4 Dec 2026", groups: [
             WhatsNewGroup(title: "Read this first", lines: [
                 "On iPhone and iPad you now SEE that mail is being checked, and when it last was.",

@@ -56,6 +56,53 @@ public enum LinkRules {
         return bits.suffix(keep).joined(separator: ".") + " ↗"
     }
 
+    // MARK: The question before a link opens
+
+    /// 0.17.3: what the "Open …?" question says. Mail senders wrap every link in a click counter
+    /// ("c.vialoops.com/CL0/https:%2F%2Fdrime.cloud%2F…/4inqm…"); the question names the real site and keeps the rest short.
+    public struct Question: Equatable, Sendable {
+        public var title: String      // "Open drime.cloud?"
+        public var detail: String     // "drime.cloud/docs/1/010001a2…"
+    }
+
+    public static func question(for url: URL) -> Question {
+        if url.scheme?.lowercased() == "mailto" {
+            let a = url.absoluteString.dropFirst("mailto:".count).prefix { $0 != "?" }
+            return Question(title: "Write to \(shorten(String(a), 40))?", detail: "")
+        }
+        let target = destination(of: url)
+        let host = (target.host ?? url.host ?? url.absoluteString).lowercased()
+        let shownHost = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+        var detail = shorten(shownHost + (target.path == "/" ? "" : target.path), 70)
+        if target.query != nil { detail += "\n(with extra details after the “?”, left out here)" }
+        if let via = (target == url ? nil : url.host?.lowercased()), via != host {
+            detail += "\n\nThe link first goes through \(via), which usually counts who clicks."
+        }
+        return Question(title: "Open \(shorten(shownHost, 40))?", detail: detail)
+    }
+
+    /// The real address inside a click-counter link; the link itself when there is none.
+    public static func destination(of url: URL) -> URL {
+        let s = url.absoluteString
+        guard let first = s.range(of: "://") else { return url }
+        let rest = s[first.upperBound...]
+        for marker in ["https://", "http://", "https:%2F%2F", "http:%2F%2F", "https%3A%2F%2F", "http%3A%2F%2F", "https:/", "http:/"] {
+            guard let r = rest.range(of: marker, options: .caseInsensitive) else { continue }
+            var inner = String(rest[r.lowerBound...])
+            // An address written with %2F ends where the sender's own plain "/" starts again.
+            if inner.lowercased().contains("%2f"), let cut = inner.firstIndex(of: "/"), !inner.hasPrefix("https:/"), !inner.hasPrefix("http:/") {
+                inner = String(inner[..<cut])
+            }
+            inner = inner.removingPercentEncoding ?? inner
+            if inner.hasPrefix("https:/") && !inner.hasPrefix("https://") { inner = "https://" + inner.dropFirst("https:/".count) }
+            if inner.hasPrefix("http:/") && !inner.hasPrefix("http://") { inner = "http://" + inner.dropFirst("http:/".count) }
+            if let u = URL(string: inner), u.host?.contains(".") == true { return u }
+        }
+        return url
+    }
+
+    private static func shorten(_ s: String, _ n: Int) -> String { s.count > n ? String(s.prefix(n)) + "…" : s }
+
     // MARK: Helpers
 
     private static func links(in text: String) -> [(Range<String.Index>, URL)] {

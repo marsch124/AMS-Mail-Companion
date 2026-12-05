@@ -85,7 +85,7 @@ struct ConversationColumn: View {
         .alert(linkTitle, isPresented: Binding(get: { link != nil }, set: { if !$0 { link = nil } })) {
             Button("Open") { if let u = link { model.openURL(u) }; link = nil }
             Button("Cancel", role: .cancel) { link = nil }
-        } message: { Text(link?.absoluteString ?? "") }
+        } message: { Text(link.map { LinkRules.question(for: $0).detail } ?? "") }
     }
 
     /// 0.15.1: designed mail is on and one of this conversation's mails has pictures from the internet (hidden or shown).
@@ -96,11 +96,7 @@ struct ConversationColumn: View {
             return ["src=\"http", "src='http", "src=http", "url(http", "url('http", "url(\"http", "background=\"http"].contains { h.contains($0) }
         }
     }
-    private var linkTitle: String {
-        guard let u = link else { return "" }
-        let s = (u.host ?? u.absoluteString) + u.path
-        return "Open " + (s.count > 60 ? String(s.prefix(60)) + "…" : s) + "?"
-    }
+    private var linkTitle: String { link.map { LinkRules.question(for: $0).title } ?? "" }
 
     @ViewBuilder private func mails(_ c: Conversation) -> some View {
         let all = c.messages

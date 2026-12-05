@@ -1,0 +1,6 @@
+AMS Mail Companion 0.17.3 (35) - Mac.
+
+Honest word first: I have not seen this on your real mail. Please try:
+1. Click a link in a newsletter whose address is long and full of letters (a tracking link). Does the question say "Open <the real site>?" with one short line below, instead of the long address?
+2. Does it say which click counter the link goes through?
+3. Does the Open button still take you to the right page?
