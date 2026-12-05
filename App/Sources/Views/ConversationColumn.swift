@@ -99,19 +99,19 @@ struct ConversationColumn: View {
     private var linkTitle: String { link.map { LinkRules.question(for: $0).title } ?? "" }
 
     @ViewBuilder private func mails(_ c: Conversation) -> some View {
-        let all = c.messages
+        let all = Array(c.messages.reversed())   // 0.18: newest on top
         let collapse = all.count > 4 && !showAllEarlier
-        let older = collapse ? Array(all.dropLast(2)) : []
-        let open = collapse ? Array(all.suffix(2)) : all
+        let older = collapse ? Array(all.dropFirst(2)) : []
+        let open = collapse ? Array(all.prefix(2)) : all
         VStack(spacing: 8) {
+            ForEach(open) { m in card(m, in: c) }
             if collapse {
                 ForEach(older) { m in
                     Text("\(m.from.display) · \(first(m))").font(.callout).foregroundStyle(.secondary).lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                Button("Show \(older.count) earlier messages") { showAllEarlier = true }.buttonStyle(.link).accessibilityIdentifier("show-earlier-messages")
+                Button("Open the \(older.count) older messages") { showAllEarlier = true }.buttonStyle(.link).accessibilityIdentifier("show-earlier-messages")
             }
-            ForEach(open) { m in card(m, in: c) }
         }
     }
 
@@ -125,8 +125,10 @@ struct ConversationColumn: View {
         let own = isOwn(m), colour = Theme.person(m.from, in: c)
         let body = model.bodies[m.id]
         let parts = body.map { QuoteFolder.split($0.text) }
-        let html = model.settings.designedMail ? (body?.html ?? "") : ""
-        let designed = !html.isEmpty
+        let fullHTML = model.settings.designedMail ? (body?.html ?? "") : ""
+        let htmlParts = QuoteFolder.splitHTML(fullHTML)
+        let html = (htmlParts.quoted != nil && !showQuoted.contains(m.id)) ? htmlParts.fresh : fullHTML
+        let designed = !fullHTML.isEmpty
         return HStack {
             if own && !designed { Spacer(minLength: 40) }
             VStack(alignment: .leading, spacing: 4) {
@@ -141,6 +143,11 @@ struct ConversationColumn: View {
                     DesignedMailBody(html: html, blockRemote: !model.picturesAllowed.contains(c.id)) { link = $0 }
                 } else {
                     Text(parts.map { readable($0.fresh) } ?? AttributedString("Loading…")).font(model.settings.readingView ? .title3 : .body).lineSpacing(model.settings.readingView ? 4 : 0).textSelection(.enabled).frame(maxWidth: .infinity, alignment: .leading)
+                }
+                if designed, htmlParts.quoted != nil {
+                    let on = showQuoted.contains(m.id)
+                    Button(on ? "Hide earlier text" : "Show earlier text") { if on { showQuoted.remove(m.id) } else { showQuoted.insert(m.id) } }
+                        .buttonStyle(.link).font(.caption).accessibilityIdentifier("show-earlier-text")
                 }
                 if !designed, let q = parts?.quoted {
                     let on = showQuoted.contains(m.id)

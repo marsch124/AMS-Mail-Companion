@@ -60,9 +60,9 @@ enum GuideContent {
                 "Closing the window keeps the app running in the menu bar; Quit ends it, and \"Open at login\" brings the envelope back after a restart.",
             ]),
             GuidePart(slug: "conversations", title: "Conversations", symbol: "bubble.left.and.bubble.right", tint: Theme.conversation, lines: [
-                "A conversation reads like a chat: oldest mail first, each mail once.",
+                "A conversation shows the newest mail first, at the top and open; the next-newest is open too, and older mails follow as grey one-liners (iPhone and iPad: newest first too, all open).",
                 "Every person has a colour, and your own mails stand on the right.",
-                "Repeated quotes are folded away; you read only what is new.",
+                "Repeated quotes are folded away, also in designed mail; \"Show earlier text\" brings them back. A button under the one-liners, \"Open the 12 older messages\", opens them all.",
                 "On the Mac a mail shows as its sender designed it, with colours and layout; Settings under Look has the switch \"Show mail as designed\".",
                 "A bar of icons over the mail has Reply, Reply to all, Forward, Archive, Move, Trash and Star; rest the pointer on one to see its key.",
                 "Under the mail the bottom bar has all the buttons with their keys: Reply, Reply to all, Move, Archive, PARAGON task, Add to calendar, Star, Trash, Always file this sender, Block sender, and Unsubscribe when the mail offers it.",

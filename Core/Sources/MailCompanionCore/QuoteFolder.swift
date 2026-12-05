@@ -15,6 +15,31 @@ public enum QuoteFolder {
         return Parts(fresh: fresh, quoted: quoted.isEmpty ? nil : quoted)
     }
 
+    /// 0.18: the same split for designed (HTML) mail. Cuts where the repeated earlier conversation starts
+    /// (quote block, Gmail quote, Outlook reply header, a rule followed by From:/Från:). Nothing new left before the cut = no fold.
+    public static func splitHTML(_ html: String) -> (fresh: String, quoted: String?) {
+        let cuts = [
+            #"<blockquote\b"#, #"<div[^>]*class=["'][^"']*gmail_quote"#, #"<div[^>]*id=["'](?:divRplyFwdMsg|appendonsend)["']"#,
+            #"<hr\b[^>]*>(?:\s|<[^>]*>)*(?:from|från|von|de)\s*:"#,
+            #"<(?:b|strong)>\s*(?:from|från|von|de)\s*:"#
+        ]
+        var first: String.Index?
+        for c in cuts {
+            guard let r = try? NSRegularExpression(pattern: c, options: .caseInsensitive),
+                  let m = r.firstMatch(in: html, range: NSRange(html.startIndex..., in: html)),
+                  let rg = Range(m.range, in: html) else { continue }
+            if first == nil || rg.lowerBound < first! { first = rg.lowerBound }
+        }
+        guard let at = first else { return (html, nil) }
+        let fresh = String(html[..<at])
+        let visible = fresh.replacingOccurrences(of: "<style[\\s\\S]*?</style>", with: "", options: [.regularExpression, .caseInsensitive])
+            .replacingOccurrences(of: "<[^>]*>", with: "", options: .regularExpression)
+            .replacingOccurrences(of: "&nbsp;", with: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if visible.isEmpty { return (html, nil) }
+        return (fresh, String(html[at...]))
+    }
+
     /// The new words on one line, cut to `max` characters with "…".
     public static func preview(_ text: String, max: Int = 140) -> String {
         let one = split(text).fresh.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")

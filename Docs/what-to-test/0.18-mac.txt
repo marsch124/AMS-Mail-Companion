@@ -1,0 +1,7 @@
+AMS Mail Companion 0.18 (36) - Mac.
+
+Honest word first: I have not seen this on your real mail. Please try:
+1. Open a long conversation (more than 4 mails). Is the newest mail at the top and open, with the next-newest open too?
+2. Are the older mails grey one-liners below, newest first, and does "Open the N older messages" open them all?
+3. In a designed (HTML) mail from a long thread: is the old conversation hidden behind "Show earlier text", and does the button show and hide it?
+4. Does the header still read like "14 messages, 2 people"?

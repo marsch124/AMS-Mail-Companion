@@ -7,6 +7,29 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.18", date: "5 Dec 2026", groups: [
+            WhatsNewGroup(title: "Read this first", lines: [
+                "A conversation now starts with the newest mail, open at the top. A long thread is no longer endless.",
+            ]),
+            WhatsNewGroup(title: "Changed: newest mail first (Mac)", lines: [
+                "Before: a conversation showed the oldest mail first and the newest last, so you had to scroll down to reach it. With more than 4 mails, the oldest were grey one-liners and only the last 2 were open.",
+                "Now: the newest mail is at the top and open, the next-newest is open too, and the older ones follow as grey one-liners, newest first.",
+                "The header, such as \"14 messages, 2 people\", is unchanged.",
+            ]),
+            WhatsNewGroup(title: "Changed: the button under the one-liners (Mac)", lines: [
+                "Before: the button said \"Show 12 earlier messages\".",
+                "Now: it says \"Open the 12 older messages\" and opens all of them in full.",
+            ]),
+            WhatsNewGroup(title: "Changed: designed mail folds away the old conversation (Mac)", lines: [
+                "Before: a mail shown as its sender designed it repeated the whole earlier conversation inside, so a thread of 14 mails was endless.",
+                "Now: the repeated earlier text (quoted replies, \"From:\" and \"Från:\" blocks, Outlook reply headers) is folded away behind a small \"Show earlier text\" button. Press it to read the text, and \"Hide earlier text\" to fold it again.",
+                "Plain-text mail already worked like this; designed mail now does too.",
+            ]),
+            WhatsNewGroup(title: "Changed: newest mail first (iPhone and iPad)", lines: [
+                "Before: the conversation showed the oldest mail first.",
+                "Now: the newest mail is at the top. All mails stay open there; the grey one-liners and the \"Open the older messages\" button are on the Mac only.",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.17.3", date: "5 Dec 2026", groups: [
             WhatsNewGroup(title: "Read this first", lines: [
                 "The question before a link opens is now readable: it names the real site and keeps the rest short.",

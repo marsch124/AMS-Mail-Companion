@@ -49,6 +49,16 @@ final class LogicTests: XCTestCase {
     }
 
     // 2
+    func testQuoteFolderSplitsHTML() {
+        let a = QuoteFolder.splitHTML("<div>Hej!</div><div>On 9 Sep, Anna wrote:</div><blockquote type=\"cite\">old</blockquote>")
+        XCTAssertTrue(a.fresh.contains("Hej!")); XCTAssertFalse(a.fresh.contains("old")); XCTAssertNotNil(a.quoted)
+        let b = QuoteFolder.splitHTML("<p>Thanks</p><hr><div><b>Från:</b> Anna</div><p>older</p>")
+        XCTAssertEqual(b.fresh, "<p>Thanks</p>"); XCTAssertNotNil(b.quoted)
+        let c = QuoteFolder.splitHTML("<blockquote>only a quote</blockquote>")   // nothing new: no fold
+        XCTAssertNil(c.quoted)
+        XCTAssertNil(QuoteFolder.splitHTML("<p>Plain mail</p>").quoted)
+    }
+
     func testQuoteFolderSplitsAllKinds() {
         XCTAssertEqual(QuoteFolder.split("Sounds good\n\n> old\n> older").fresh, "Sounds good")
         let en = QuoteFolder.split("Yes!\n\nOn Mon, 3 Mar 2027 at 09:00, Anna Berg\n<anna@example.com> wrote:\n> hi")

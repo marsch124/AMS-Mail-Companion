@@ -14,7 +14,7 @@ struct MobileMail: View {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(c.newest?.subject ?? "").font(.title3.weight(.semibold)).accessibilityIdentifier("mail-subject")
                     ForEach(model.fakeSenderBanners(c), id: \.self) { FakeSenderBanner(text: $0) }
-                    ForEach(c.messages) { m in MobileMessage(m: m, c: c) }
+                    ForEach(c.messages.reversed()) { m in MobileMessage(m: m, c: c) }
                 }
                 .padding(.horizontal, 14).padding(.vertical, 8)
                 .frame(maxWidth: .infinity, alignment: .leading)
