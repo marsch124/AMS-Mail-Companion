@@ -6,6 +6,16 @@ final class EngineTextTests: XCTestCase {
         let html = "<html><head><style>p{color:red}</style><title>x</title></head><body><script>alert(1)</script><p>Hi&nbsp;Anna,</p><p>Tea &amp; cake at 9&#58;00?<br>Bring the <b>book</b>.</p><ul><li>One</li><li>Two</li></ul><!-- hidden --></body></html>"
         XCTAssertEqual(EngineText.plainText(fromHTML: html), "Hi Anna,\nTea & cake at 9:00?\nBring the book.\n\n- One\n- Two")
     }
+    func testHTMLSourceInATextPartBecomesReadable() {
+        let src = "<!DOCTYPE html PUBLIC '-//W3C//DTD XHTML 1.0 Strict//EN' 'x.dtd'>\n<html>\n<head>\n<meta name='viewport' content='width=device-width'>\n<title></title>\n<style type='text/css'>\nbody { margin: 0; }\n</style>\n</head>\n<body><table><tr><td>Your hub is ready</td></tr></table><p>Hi Martin,</p></body></html>"
+        XCTAssertTrue(EngineText.looksLikeHTMLSource(src))
+        XCTAssertEqual(MailBody(text: src).text, "Your hub is ready\n\nHi Martin,")
+    }
+    func testPlainMailMentioningATagStaysAsWritten() {
+        let t = "Use the <b> tag for bold.\nSee you."
+        XCTAssertFalse(EngineText.looksLikeHTMLSource(t))
+        XCTAssertEqual(MailBody(text: t).text, t)
+    }
     func testEntitiesNumericAndNamed() {
         XCTAssertEqual(EngineText.decodeEntities("K&auml;se &#x4F;K &euro;5 &unknown; &#228;"), "Käse OK €5 &unknown; ä")
     }

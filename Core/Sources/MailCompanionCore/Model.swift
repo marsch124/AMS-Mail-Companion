@@ -109,7 +109,7 @@ public struct MailBody: Codable, Hashable, Sendable {
     public var html: String?
     public var attachments: [MailAttachment]
     public init(text: String, html: String? = nil, attachments: [MailAttachment] = []) {
-        self.text = text; self.html = html; self.attachments = attachments
+        self.text = EngineText.readableText(text); self.html = html; self.attachments = attachments   // HTML source in a text part is made readable here, so stored mails are fixed too
     }
 }
 

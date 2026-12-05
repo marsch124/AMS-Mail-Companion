@@ -32,6 +32,20 @@ public enum EngineText {
         return lines.joined(separator: "\n")
     }
 
+    /// True when a "plain text" part is really HTML source (some senders put the whole page in the text part).
+    /// Strict on purpose: a document start, or a head/body pair, so mail that merely mentions a tag stays as written.
+    public static func looksLikeHTMLSource(_ text: String) -> Bool {
+        let head = text.prefix(2000).lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        if head.hasPrefix("<!doctype html") || head.hasPrefix("<html") { return true }
+        let t = text.lowercased()
+        return t.contains("<head>") && t.contains("<body")
+    }
+
+    /// The text to show: HTML source in a text part becomes readable text, anything else stays as it is.
+    public static func readableText(_ text: String) -> String {
+        looksLikeHTMLSource(text) ? plainText(fromHTML: text) : text
+    }
+
     private static func replace(_ pattern: String, in s: String, with template: String) -> String {
         guard let re = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive, .dotMatchesLineSeparators]) else { return s }
         return re.stringByReplacingMatches(in: s, range: NSRange(s.startIndex..., in: s), withTemplate: NSRegularExpression.escapedTemplate(for: template))
