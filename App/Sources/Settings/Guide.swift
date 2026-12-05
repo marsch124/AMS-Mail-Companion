@@ -63,7 +63,7 @@ enum GuideContent {
                 "A conversation shows the newest mail first, at the top and open; the next-newest is open too, and older mails follow as grey one-liners (iPhone and iPad: newest first too, all open).",
                 "Every person has a colour, and your own mails stand on the right.",
                 "Repeated quotes are folded away, also in designed mail; \"Show earlier text\" brings them back. A button under the one-liners, \"Open the 12 older messages\", opens them all.",
-                "On the Mac a mail shows as its sender designed it, with colours and layout; Settings under Look has the switch \"Show mail as designed\".",
+                "On the Mac a mail shows as its sender designed it, with colours and layout, always on a light page so it stays readable at night; Settings under Look has the switch \"Show mail as designed\".",
                 "A bar of icons over the mail has Reply, Reply to all, Forward, Archive, Move, Trash and Star; rest the pointer on one to see its key.",
                 "Under the mail the bottom bar has all the buttons with their keys: Reply, Reply to all, Move, Archive, PARAGON task, Add to calendar, Star, Trash, Always file this sender, Block sender, and Unsubscribe when the mail offers it.",
                 "Pictures from the internet stay hidden. A mail that has some shows a small round picture icon beside the icon bar: pink = hidden, green = shown; press it to switch (or press \(k(.loadPictures))).",

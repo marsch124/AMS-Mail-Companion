@@ -1,0 +1,6 @@
+AMS Mail Companion 0.18.1 (37) - Mac only.
+
+Fixed: some mail was unreadable in night mode (dark text on a dark page). Please try, with the Mac in night mode:
+1. Open the Uber receipt "Your Saturday morning trip with Uber". Can you read Total, Trip fare and Tip?
+2. Press "Show original" on it. Is it readable too?
+3. Open two or three other designed mails (newsletters). Do they look right on a light page?
