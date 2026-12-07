@@ -1,0 +1,6 @@
+AMS Mail Companion 0.19 (39) - iPhone and iPad.
+
+Honest word first: built and tested with invented mail only, not tried on your real mail. Please try:
+1. Open Settings. Under "Swipes" find "Long swipe deletes without asking" (it is off at the start). Switch it on; it works at once.
+2. Swipe a mail far from right to left. Does it go to the Trash with no question? Does the Undo bar bring it back?
+3. Switch it off again. Is the question "Move this mail to the Trash?" back?

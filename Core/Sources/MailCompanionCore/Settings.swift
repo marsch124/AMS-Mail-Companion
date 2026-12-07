@@ -40,6 +40,8 @@ public struct AppSettings: Codable, Hashable, Sendable {
     public var readingView = false                     // wide letters, one calm column
     public var snoozed: [SnoozeEntry] = []            // conversations hidden until a time
     public var reminders: [ReplyReminder] = []        // "remind me if no reply"
+    // New in 0.19
+    public var trashWithoutAsking = false              // on: a long swipe to the left moves the mail to the Trash with no question
     public init() {}
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -73,6 +75,7 @@ public struct AppSettings: Codable, Hashable, Sendable {
         readingView = (try? c.decode(Bool.self, forKey: .readingView)) ?? false
         snoozed = (try? c.decode([SnoozeEntry].self, forKey: .snoozed)) ?? []
         reminders = (try? c.decode([ReplyReminder].self, forKey: .reminders)) ?? []
+        trashWithoutAsking = (try? c.decode(Bool.self, forKey: .trashWithoutAsking)) ?? false
     }
     public func key(for action: MailAction) -> KeyStroke? { keys[action.rawValue] ?? MailAction.defaultKeys[action] }
     public mutating func noteUse(of folderID: String) {

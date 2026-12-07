@@ -24,7 +24,7 @@ struct MobileRoot: View {
     @Environment(\.horizontalSizeClass) private var size
     @State private var column: NavigationSplitViewColumn = .content
     @State private var openID: String?          // the mail shown on the iPhone; on the iPad the selected one
-    @State private var showSettings = false
+    @State private var showSettings = PictureSetup.name == "settings"   // --picture settings opens the Settings page
     @State private var columns: NavigationSplitViewVisibility = .all     // iPad: three columns like the Mac (his pick)
 
     var body: some View {

@@ -5,14 +5,20 @@ import MailCompanionCore
 struct SafetyPane: View {
     @Environment(AppModel.self) private var model
     @State private var draft: Bool?
+    @State private var draftNoAsk: Bool?
 
     var body: some View {
         let safe = Binding<Bool>(get: { draft ?? model.settings.safeMode }, set: { draft = $0 })
+        let noAsk = Binding<Bool>(get: { draftNoAsk ?? model.settings.trashWithoutAsking }, set: { draftNoAsk = $0 })
         VStack(spacing: 0) {
             Form {
                 Section {
                     Toggle("Safe mode", isOn: safe).tint(Theme.conversation).accessibilityIdentifier("safety-safe-mode")
                     Text("Read only: nothing is moved, sent or changed while this is on.").font(.callout).foregroundStyle(.secondary)
+                }
+                Section("Swipes") {
+                    Toggle("Long swipe deletes without asking", isOn: noAsk).tint(Theme.conversation).accessibilityIdentifier("safety-trash-no-ask")
+                    Text("Off: a long swipe from right to left asks before the mail goes to the Trash. On: it goes at once. Undo brings it back.").font(.callout).foregroundStyle(.secondary)
                 }
                 Section("Always true") {
                     fact("Nothing is ever deleted for real — Trash only")
@@ -22,8 +28,10 @@ struct SafetyPane: View {
             }
             .formStyle(.grouped)
             Divider()
-            DraftBar(changed: safe.wrappedValue != model.settings.safeMode, idPrefix: "safety", cancel: { draft = nil }, save: {
-                model.settings.safeMode = safe.wrappedValue; draft = nil
+            DraftBar(changed: safe.wrappedValue != model.settings.safeMode || noAsk.wrappedValue != model.settings.trashWithoutAsking,
+                     idPrefix: "safety", cancel: { draft = nil; draftNoAsk = nil }, save: {
+                var s = model.settings; s.safeMode = safe.wrappedValue; s.trashWithoutAsking = noAsk.wrappedValue
+                model.settings = s; draft = nil; draftNoAsk = nil
             })
         }
         .accessibilityElement(children: .contain).accessibilityIdentifier("settings-safety")

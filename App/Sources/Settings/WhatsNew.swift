@@ -7,6 +7,23 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.19", date: "7 Dec 2026", groups: [
+            WhatsNewGroup(title: "New: long swipe to the Trash without the question", lines: [
+                "Before: a long swipe from right to left on a mail, and the red Trash button of the short swipe, always asked \"Move this mail to the Trash?\" first.",
+                "Now: there is a switch \"Long swipe deletes without asking\". When it is on, a long swipe from right to left moves the mail to the Trash at once, with no question. The red Trash button of the short swipe does the same.",
+                "It is off at the start, so nothing changes until you turn it on. While it is off, the question is asked as before.",
+                "The Undo bar still brings the mail back. Nothing is deleted for real: the mail only goes to the Trash.",
+                "In Safe mode the swipe stays switched off.",
+            ]),
+            WhatsNewGroup(title: "Where the switch is", lines: [
+                "Mac: Settings, then Safety. Press Save to keep the change; Cancel throws it away.",
+                "iPhone and iPad: Settings, under the heading \"Swipes\". It works at once; press Done to close the page.",
+                "Your choice travels through iCloud to your other devices.",
+            ]),
+            WhatsNewGroup(title: "Not changed", lines: [
+                "Right-click Trash, the Delete key and the panel for several chosen mails never asked a question, and still do not.",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.18.2", date: "5 Dec 2026", groups: [
             WhatsNewGroup(title: "New: light or dark page for a mail (Mac)", lines: [
                 "Before: a designed mail was always shown on a light page, with no way to change it.",

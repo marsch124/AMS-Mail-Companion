@@ -176,7 +176,8 @@ struct MobileSettings: View {
         return "\(i?["CFBundleShortVersionString"] as? String ?? "") (\(i?["CFBundleVersion"] as? String ?? ""))"
     }
     var body: some View {
-        NavigationStack {
+        @Bindable var m = model
+        return NavigationStack {
             List {
                 Section {
                     if model.settings.accounts.isEmpty {
@@ -192,6 +193,9 @@ struct MobileSettings: View {
                         }
                     }
                 } header: { Text("Accounts") } footer: { Text("Accounts, rules and answers come from your Mac. Passwords come through iCloud Keychain.") }
+                Section {
+                    Toggle("Long swipe deletes without asking", isOn: $m.settings.trashWithoutAsking).tint(Theme.conversation).accessibilityIdentifier("settings-trash-no-ask")
+                } header: { Text("Swipes") } footer: { Text("Off: a long swipe from right to left asks before the mail goes to the Trash. On: it goes at once. Undo brings it back.") }
                 Section {
                     NavigationLink { MobileSecurity() } label: { Label("Security", systemImage: "lock.fill") }.accessibilityIdentifier("settings-security-link")
                     NavigationLink { ScrollView { GuideView().padding() }.navigationTitle("How it works") } label: { Label("How it works", systemImage: "questionmark.circle") }

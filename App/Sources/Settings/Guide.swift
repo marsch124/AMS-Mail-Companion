@@ -30,7 +30,7 @@ enum GuideContent {
             GuidePart(slug: "list-swipe", title: "The mail list", symbol: "hand.draw", tint: Theme.list, lines: [
                 "Swipe a mail from left to right: a short swipe uncovers Move and Archive, and a long swipe archives it.",
                 "Swipe a mail from right to left: a short swipe uncovers Read or Unread and Trash, and a long swipe moves it to the Trash.",
-                "The Trash always asks first: \"Move this mail to the Trash?\"; Undo brings it back.",
+                "The Trash asks first (\"Move this mail to the Trash?\"), unless \"Long swipe deletes without asking\" is on in Settings; Undo brings it back.",
                 "A right-click on a row gives the same choices.",
                 "The small menu \"Sort by\" above the list has Newest first, Oldest first, Sender A\u{2013}Z, Subject A\u{2013}Z and Not read first; it is remembered.",
                 "The button next to Sort (an envelope with a dot; hover says \"Unread only\") shows only mail you have not read; the mail you have open stays in the list until you pick another; it is remembered.",
@@ -179,6 +179,7 @@ enum GuideContent {
             GuidePart(slug: "safety", title: "Safety", symbol: "lock.shield", tint: Theme.conversation, lines: [
                 "Nothing is ever deleted for real; Trash only.",
                 "Safe mode in Settings makes the app read only; press Save there to switch it.",
+                "The Trash question of the long swipe can be switched off there: \"Long swipe deletes without asking\".",
                 "Pictures stay blocked until you allow them.",
                 "Passwords stay in your iCloud Keychain.",
                 "A red line on a file means a program or script: do not open it unless you expected it.",
@@ -300,7 +301,7 @@ private struct SignsSection: View {
             sign(AnyView(Capsule().fill(Theme.list).frame(width: 30, height: 3)), "Thin blue bar in Go through: how far you are through the list.")
             sign(AnyView(Capsule().fill(Theme.conversation).frame(width: 30, height: 2)), "Thin red line on the Undo bar: the time left to take it back.")
             sign(AnyView(Image(systemName: "lock.shield.fill").foregroundStyle(Theme.keys)), "Lock with a shield in Safety: always true, whatever you set.")
-            sign(AnyView(HStack(spacing: 2) { Rectangle().fill(Theme.folders).frame(width: 14, height: 10); Rectangle().fill(Theme.list).frame(width: 14, height: 10); Rectangle().fill(.red).frame(width: 14, height: 10) }), "On a swipe: violet = Archive, lighter violet = Move, blue = Read or Unread, red = Trash (it asks \"Move this mail to the Trash?\" first).")
+            sign(AnyView(HStack(spacing: 2) { Rectangle().fill(Theme.folders).frame(width: 14, height: 10); Rectangle().fill(Theme.list).frame(width: 14, height: 10); Rectangle().fill(.red).frame(width: 14, height: 10) }), "On a swipe: violet = Archive, lighter violet = Move, blue = Read or Unread, red = Trash (it asks \"Move this mail to the Trash?\" first, unless you switched the question off in Settings).")
             sign(AnyView(Label("Open", systemImage: "eye").font(.caption).foregroundStyle(Theme.list)), "A row with a file symbol, a name and \"Open\" (in the sender's colour): a file of the mail; tap to look at it.")
             sign(AnyView(Text("Could not get\u{2026}").font(.caption).foregroundStyle(.red)), "Red words under a file: it could not be fetched; tap again.")
             sign(AnyView(Text("example.so \u{2197}").font(.caption).foregroundStyle(Theme.list)), "\"example.so \u{2197}\": a link to a web page; click it to open.")

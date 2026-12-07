@@ -1,0 +1,7 @@
+AMS Mail Companion 0.19 (39) - Mac.
+
+Honest word first: built and tested with invented mail only, not tried on your real mail. Please try:
+1. Open Settings, then Safety. Find "Long swipe deletes without asking" (it is off at the start). Switch it on and press Save.
+2. Swipe a mail far from right to left. Does it go to the Trash at once, with no question? Does the Undo bar bring it back?
+3. Switch it off again and press Save. Is the question "Move this mail to the Trash?" back?
+4. Does the red Trash button of the short swipe follow the switch too?

@@ -21,6 +21,15 @@ final class SettingsTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(AppSettings.self, from: try e.encode(s)), s)
         XCTAssertEqual(s.key(for: .reply)?.label, "Y")
     }
+    /// 0.19: the question before the Trash stays unless he switches it off; the choice goes to his other devices.
+    func testTrashWithoutAskingIsOffAtStartAndTravels() throws {
+        XCTAssertFalse(AppSettings().trashWithoutAsking)
+        XCTAssertFalse(try decode(#"{"safeMode": true}"#).trashWithoutAsking)          // a file from 0.18 keeps the question
+        XCTAssertTrue(try decode(#"{"trashWithoutAsking": true}"#).trashWithoutAsking)
+        var remote = AppSettings(); remote.trashWithoutAsking = true
+        XCTAssertTrue(SettingsSync.differ(remote, AppSettings()))
+        XCTAssertTrue(SettingsSync.applying(remote, onto: AppSettings()).trashWithoutAsking)
+    }
     func testGarbledFileFailsToDecodeSoItIsNeverTakenForEmptySettings() {
         XCTAssertThrowsError(try decode("not json at all {"))
     }

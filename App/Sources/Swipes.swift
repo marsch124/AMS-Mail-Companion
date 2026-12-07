@@ -3,7 +3,8 @@ import MailCompanionCore
 
 /// 0.10: the same four swipes on the Mac, iPhone and iPad (his choice, 2 Dec 2026).
 /// Left to right: short = Move (uncovers the button to press), long = Archive.
-/// Right to left: short = Unread / Read (uncovers the button), long = Trash — always asks first.
+/// Right to left: short = Unread / Read (uncovers the button), long = Trash — asks first,
+/// unless "Long swipe deletes without asking" is on in Settings (0.19, his ask 7 Dec 2026). Undo takes it back either way.
 struct MailSwipes: ViewModifier {
     @Environment(AppModel.self) private var model
     let c: Conversation
@@ -16,7 +17,7 @@ struct MailSwipes: ViewModifier {
                     .tint(Theme.moveTint).disabled(model.settings.safeMode)
             }
             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
-                Button { model.trashAsk = c } label: { Label("Trash", systemImage: MailAction.trash.symbol) }
+                Button { if model.settings.trashWithoutAsking { model.act(.trash, on: c) } else { model.trashAsk = c } } label: { Label("Trash", systemImage: MailAction.trash.symbol) }
                     .tint(.red).disabled(model.settings.safeMode)
                 Button { model.setRead(c.hasUnread, conversations: [c]) } label: {
                     Label(c.hasUnread ? "Read" : "Unread", systemImage: c.hasUnread ? "envelope.open" : "envelope.badge")
