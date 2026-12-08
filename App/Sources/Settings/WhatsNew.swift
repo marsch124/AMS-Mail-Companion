@@ -7,6 +7,12 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.19.1", date: "8 Dec 2026", groups: [
+            WhatsNewGroup(title: "New: a course line in How it works", lines: [
+                "Before: How it works began with the first part of the guide.",
+                "Now: it begins with the line \"Course: learn it with a practice screen \u{2197}\". It opens this app's course in the browser \u{2014} a practice screen where you try every part without touching your own mail. The arrow means it opens a web page, as in the sign \"example.so \u{2197}\".",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.19", date: "7 Dec 2026", groups: [
             WhatsNewGroup(title: "New: long swipe to the Trash without the question", lines: [
                 "Before: a long swipe from right to left on a mail, and the red Trash button of the short swipe, always asked \"Move this mail to the Trash?\" first.",
