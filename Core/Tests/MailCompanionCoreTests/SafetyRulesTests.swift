@@ -92,6 +92,29 @@ final class SafetyRulesTests: XCTestCase {
         XCTAssertEqual(back?.blockedSenders, ["a@b.example"])
     }
 
+    func testLockedBackupRoundTrip() throws {
+        var s = AppSettings(); s.blockedSenders = ["spam@example.com"]
+        s.standardAnswers = [StandardAnswer(title: "Thanks", text: "Thank you, Anna Berg")]
+        let locked = try SettingsBackup(from: s).protected(password: "harbour-office")
+        XCTAssertTrue(SettingsBackup.isProtected(locked))
+        XCTAssertFalse(String(decoding: locked, as: UTF8.self).contains("spam@example.com"))
+        XCTAssertNil(SettingsBackup.decode(locked))                     // not readable as a plain file
+        let plain = try XCTUnwrap(SettingsBackup.open(locked, password: "harbour-office"))
+        XCTAssertEqual(SettingsBackup.decode(plain)?.blockedSenders, ["spam@example.com"])
+        XCTAssertFalse(SettingsBackup.isProtected(try SettingsBackup(from: s).encoded()))  // plain files stay as before
+        XCTAssertEqual(SettingsBackup.passwordProblem("short", again: "short"), "The password needs at least 8 characters.")
+        XCTAssertEqual(SettingsBackup.passwordProblem("long enough", again: "long enougH"), "The two passwords are not the same.")
+        XCTAssertNil(SettingsBackup.passwordProblem("long enough", again: "long enough"))
+    }
+
+    func testLockedBackupWrongPasswordFailsPlainly() throws {
+        let locked = try SettingsBackup().protected(password: "harbour-office")
+        XCTAssertNil(SettingsBackup.open(locked, password: "harbour-offices"))
+        XCTAssertNil(SettingsBackup.open(locked, password: ""))
+        XCTAssertNil(SettingsBackup.open(Data(locked.prefix(30)), password: "harbour-office"))   // cut short
+        XCTAssertNil(SettingsBackup.open(Data("{\"keys\":{}}".utf8), password: "harbour-office"))  // a plain file
+    }
+
     func testClickedLinkIsMatchedAfterWebKitTidiesIt() {
         let html = "<a href=\"http://Evil.com\">www.bank.com</a>"
         XCTAssertNotNil(LinkCheckRules.warning(clicked: URL(string: "http://evil.com/")!, html: html))

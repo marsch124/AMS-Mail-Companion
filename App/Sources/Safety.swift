@@ -223,7 +223,12 @@ extension AppModel {
              ? "Signed out everywhere: the saved passwords and the mail copy on this device are removed. Your mail stays on the servers."
              : "Signed out everywhere: the saved passwords are removed. Sign in again to read mail.", .warning, action: .signIn)
     }
-    func backupData() -> Data? { try? SettingsBackup(from: settings).encoded() }
+    /// 0.21: with a password the file is locked (the password itself is never kept).
+    func backupData(password: String? = nil) -> Data? {
+        let b = SettingsBackup(from: settings)
+        if let p = password { return try? b.protected(password: p) }
+        return try? b.encoded()
+    }
     /// False when the file is not a rules and answers file.
     @discardableResult func restoreBackup(_ data: Data) -> Bool {
         guard let b = SettingsBackup.decode(data) else { tell("That file is not a rules and answers file. Nothing was changed.", .warning); return false }
@@ -250,7 +255,12 @@ struct BackupFile: FileDocument {
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper { FileWrapper(regularFileWithContents: data) }
     /// 0.21: the name says it is private (it holds sender addresses and your own answers, in plain text).
     static let name = "AMS Mail Companion rules and answers (private)"
-    static let warning = "This file is not locked: it holds your filing rules, blocked senders and answers in plain text. Keep it somewhere private."
+    static let warning = "Without a password the file holds your filing rules, blocked senders and answers in plain text. Keep it somewhere private."
+    /// 0.21: the words in the save window, after the choice.
+    static func saveMessage(locked: Bool) -> String {
+        locked ? "This file is locked with your password. Without the password it cannot be read back."
+               : "This file is not locked: it holds your filing rules, blocked senders and answers in plain text. Keep it somewhere private."
+    }
 }
 
 // MARK: Protecting the mail copy
