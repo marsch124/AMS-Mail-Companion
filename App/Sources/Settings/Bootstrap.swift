@@ -178,6 +178,6 @@ extension AppModel {
     static func openMailStore(_ model: AppModel) -> MailStoring {
         let path = SettingsStore.localFolder.appendingPathComponent("mail.sqlite").path
         do { return try SQLiteStore(path: path) }
-        catch { model.status = "Could not open the mail copy on this Mac — it is left untouched. Mail is loaded fresh for now."; return MemoryStore() }
+        catch { model.tell("Could not open the mail copy on this Mac — it is left untouched. Mail is loaded fresh for now.", .problem); return MemoryStore() }
     }
 }

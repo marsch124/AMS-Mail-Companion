@@ -181,7 +181,7 @@ extension AppModel {
     /// 0.21: an amsmailcompanion:// link (from a PARAGON task) is not followed while the app is locked.
     func openLink(_ url: URL) {
         guard !AppLock.shared.covers(enabled: settings.appLock) else {
-            status = "The app is locked. Unlock it, then open the link again."; return
+            tell("The app is locked. Unlock it, then open the link again.", .info); return
         }
         open(url: url)
     }
