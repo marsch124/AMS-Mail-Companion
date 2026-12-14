@@ -191,7 +191,7 @@ struct ConversationColumn: View {
         guard panel.runModal() == .OK, let url = panel.url, let t = model.transport(for: m.accountID) else { return }
         Task {
             do { try await t.attachmentData(a, of: m).write(to: url) }
-            catch { model.status = "Could not save the file: \(error.localizedDescription)" }
+            catch { model.tellProblem("Could not save the file.", error, service: model.account(m.accountID)?.name) }
         }
     }
 }

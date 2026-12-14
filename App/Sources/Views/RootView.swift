@@ -14,6 +14,8 @@ struct RootView: View {
         let _ = Theme.apply(look)      // before anything below draws
         VStack(spacing: 0) {
             DemoBanner()
+            SafeModeStrip()          // 0.21: why so much is grey
+            NoticeBanner()           // 0.21: what happened, until it is closed (problems) or for a few seconds
             if model.goingThrough { GoThroughView() } else {
             ThreeColumns()
             }

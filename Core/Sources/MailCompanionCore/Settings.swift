@@ -98,7 +98,9 @@ public struct SnoozeEntry: Codable, Hashable, Sendable, Identifiable {
     public var id: String { threadKey }
     public var threadKey: String            // Conversation.id
     public var until: Date
-    public init(threadKey: String, until: Date) { self.threadKey = threadKey; self.until = until }
+    /// 0.21: when it was snoozed (nil in files of 0.20 and older). A reply from someone else after this wakes it early.
+    public var setAt: Date?
+    public init(threadKey: String, until: Date, setAt: Date? = nil) { self.threadKey = threadKey; self.until = until; self.setAt = setAt }
 }
 
 /// "Remind me if nobody answers" (0.17): at `due` the conversation returns as waiting when no newer mail from someone else came.

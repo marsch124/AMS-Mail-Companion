@@ -18,6 +18,12 @@ public protocol MailTransport: Sendable {
     func uidValidity(of folder: MailFolder) async throws -> UInt32?
 }
 
+/// 0.21: a transport that says whether the copy in Sent was made (`IMAPTransport` fits). The mail is sent either way;
+/// false = sent, but no copy is in the Sent folder. The app asks `transport as? MailSendingWithCopy`.
+public protocol MailSendingWithCopy: MailTransport {
+    func sendKeepingCopy(_ mail: OutgoingMail, from account: MailAccount) async throws -> Bool
+}
+
 public extension MailTransport {
     func uidValidity(of folder: MailFolder) async throws -> UInt32? { nil }
 }

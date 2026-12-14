@@ -36,8 +36,8 @@ final class AppModel {
     var bodyStamp = 0
     var sheet: Sheet?
     var drafts: [OutgoingMail] = []                   // open Write windows (compose lane)
-    var searchText = "" { didSet { if searchText != oldValue { stopServerSearch(forget: true); reload() } } }
-    var searchFilters = SearchQuery() { didSet { if searchFilters != oldValue { stopServerSearch(forget: true); reload() } } }
+    var searchText = "" { didSet { if searchText != oldValue { stopServerSearch(forget: true); reload(mailChanged: false) } } }
+    var searchFilters = SearchQuery() { didSet { if searchFilters != oldValue { stopServerSearch(forget: true); reload(mailChanged: false) } } }
     var serverHits: [MailMessage] = []                // 0.16 "Search the server too": what the server found for this search
     var serverSearchLine: String?                     // "Searching the server… 12 of 165 folders · 7 found" while it runs; the ending words after
     var serverSearchBusy = false
@@ -81,6 +81,13 @@ final class AppModel {
     var undoAlso: [UndoableStep] = []
     // New in 0.10
     var trashAsk: Conversation?                       // a long swipe to the left asks before the Trash
+    // New in 0.21 (lane state)
+    var wantsAddAccount = false                       // iPhone: "Add my mail account" on the invented-mail strip (lane ui opens the sheet)
+    var notice: Notice?                               // what happened, in the banner at the top (Notices.swift)
+    /// Read / star changes the server has not confirmed yet: tried again at each check, never flipped back meanwhile.
+    var pendingFlags: [PendingFlagChange] = []
+    /// Undo step id → the server part of that move (true = the server moved the mails). Undo waits for it.
+    @ObservationIgnored var serverMoves: [UUID: (until: Date, task: Task<Bool, Never>)] = [:]
 
     init(demo: Bool) {
         isDemo = demo
@@ -123,7 +130,8 @@ final class AppModel {
     func reloadFolders() { let f = (try? store.folders()) ?? []; if f != folders { folders = f } }
 
     /// Rebuilds the list from the device copy: the folder's conversations, or the search's.
-    func reload() {
+    /// `mailChanged: false` (typing a search, another folder): the waiting counts and the menu bar list are left as they are.
+    func reload(mailChanged: Bool = true) {
         let messages: [MailMessage]
         if let p = personFilter { messages = (try? store.messages(fromAddress: p.address)) ?? [] }
         else if isSearching {
@@ -146,17 +154,18 @@ final class AppModel {
             list.append((try? store.conversation(threadID: m.threadID)) ?? Conversation(id: m.threadID, messages: [m]))
         }
         list = ListRules.sorted(list, by: settings.listSort)
-        if !isSearching { list = SnoozeRules.hiding(list, snoozed: settings.snoozed, now: Date()) }   // 0.17: asleep until their time
+        if !isSearching { list = SnoozeRules.hiding(list, snoozed: settings.snoozed, now: Date(), own: ownAddressList) }   // 0.17: asleep until their time (0.21: or a reply)
         if list != conversations { conversations = list }
         let stillThere = chosenIDs.filter { id in list.contains { $0.id == id } }
         if stillThere != chosenIDs { chosenIDs = stillThere.count > 1 ? stillThere : [] }
-        var waiting: [String: Int] = waitingCounts
-        if !isSearching || waitingCounts.isEmpty { waiting = [:]; for f in folders where f.role == .inbox { waiting[f.id] = ((try? store.messages(inFolder: f.id)) ?? []).filter { !$0.isRead }.count } }
-        if waiting != waitingCounts { waitingCounts = waiting }
-        var inboxMail: [MailMessage] = []
-        for f in folders where f.role == .inbox { inboxMail += (try? store.messages(inFolder: f.id)) ?? [] }
-        let menu = MenuBarRules.newest(inboxMail, limit: settings.menuListSize)
-        if menu != menuMail { menuMail = menu }
+        // 0.21: each Inbox is read once (it was read twice), and only when mail may have changed.
+        if mailChanged || waitingCounts.isEmpty {
+            var waiting: [String: Int] = [:]; var inboxMail: [MailMessage] = []
+            for f in folders where f.role == .inbox { let ms = (try? store.messages(inFolder: f.id)) ?? []; waiting[f.id] = ms.filter { !$0.isRead }.count; inboxMail += ms }
+            if waiting != waitingCounts { waitingCounts = waiting }
+            let menu = MenuBarRules.newest(inboxMail, limit: settings.menuListSize)
+            if menu != menuMail { menuMail = menu }
+        }
         if selectedConversationID == nil || !list.contains(where: { $0.id == selectedConversationID }) { selectedConversationID = list.first?.id }
         loadBodies()
         // The top of the list is fetched ahead, quietly.
@@ -167,7 +176,7 @@ final class AppModel {
         personFilter = nil; searchFilters = SearchQuery(); sentenceTyped = nil; sentenceLine = nil; sentenceBusy = false; searchText = ""; chosenIDs = []
         selectedFolderID = folderID
         if folderID == ListRules.allInboxesID { reload(); let ids = inboxFolderIDs; Task { await sync(folderIDs: ids) }; return }
-        settings.noteUse(of: folderID); reload(); Task { await sync(folderIDs: [folderID]) }
+        settings.noteUse(of: folderID); reload(mailChanged: false); Task { await sync(folderIDs: [folderID]) }
     }
     func select(conversationID: String) {
         chosenIDs = []
@@ -207,16 +216,23 @@ final class AppModel {
     // MARK: Doing
 
     func perform(_ action: MailAction) {
+        // 0.21 (U-M20): a key that cannot do its job now says why instead of doing nothing.
+        if !canPerform(action), let why = reasonCannot(action) { tell(why); return }
         switch action {
         case .move:
-            if Set(actionMessages.map(\.accountID)).count > 1 { status = "Move works on one account at a time — Archive works on both"; return }
+            if Set(actionMessages.map(\.accountID)).count > 1 { tell("Move works on one account at a time — Archive works on both."); return }
             if !actionMessages.isEmpty { sheet = .move }
         case .goToFolder: sheet = .goToFolder
         case .commandBox: sheet = .commandBox
         case .showKeys: sheet = .keys
         case .putAway: fileAway(to: .archive, words: "Archived")
         case .trash: fileAway(to: .trash, words: "Moved to Trash")
-        case .paragonTask: if let m = selectedConversation?.newest { openURL(ParagonLink.captureLink(for: m)); status = "Task sent to PARAGON's Inbox" }
+        case .paragonTask:
+            if let m = selectedConversation?.newest {
+                openChecked(ParagonLink.captureLink(for: m)) { [weak self] ok in
+                    self?.tell(ok ? "Task sent to PARAGON's Inbox." : "PARAGON could not be opened. Is it on this device?", ok ? .success : .problem)
+                }
+            }
         case .star: setStar()
         case .markUnread: setRead(false)
         case .search: searchFocused = true
@@ -281,8 +297,18 @@ final class AppModel {
 
     #if os(macOS)
     var openURL: (URL) -> Void = { NSWorkspace.shared.open($0) }
+    /// 0.21: opens a link and says whether an app took it (PARAGON, Calendar) — never "sent" when nothing opened.
+    func openChecked(_ url: URL, done: @escaping @MainActor (Bool) -> Void) {
+        NSWorkspace.shared.open(url, configuration: NSWorkspace.OpenConfiguration()) { app, error in
+            let ok = error == nil && app != nil
+            Task { @MainActor in done(ok) }
+        }
+    }
     #else
     var openURL: (URL) -> Void = { UIApplication.shared.open($0) }
+    func openChecked(_ url: URL, done: @escaping @MainActor (Bool) -> Void) {
+        UIApplication.shared.open(url, options: [:]) { ok in Task { @MainActor in done(ok) } }
+    }
     #endif
 
     private func step(_ by: Int) {
@@ -295,11 +321,20 @@ final class AppModel {
     private func fileAway(to role: FolderRole, words: String) {
         // Several chosen may sit in both accounts: one move per account and folder, one Undo for all of them.
         let groups = ListRules.moveGroups(actionMessages)
+        // 0.21 (U-H7): an account without that folder says so, and the choice of several stays.
+        let missing = groups.compactMap { $0.first?.accountID }.filter { folder(role, account: $0) == nil }
+        if !missing.isEmpty {
+            let names = Array(Set(missing.map { account($0)?.name ?? "This account" })).sorted().joined(separator: " and ")
+            let key = settings.key(for: .checkNow)?.label ?? "C"
+            tell("\(names) has no \(role == .trash ? "Trash" : "Archive") folder yet — press \(key) to check for mail.", .warning, action: .checkAgain)
+            return
+        }
         var steps: [UndoableStep] = []
         for g in groups {
             guard let first = g.first, let target = folder(role, account: first.accountID) else { continue }
+            let before = undoStep?.id
             move(g, to: target, words: words)
-            if let s = undoStep { steps.append(s) }
+            if let s = undoStep, s.id != before { steps.append(s) }
         }
         if steps.count > 1, var last = undoStep {
             let n = chosenIDs.count > 1 ? chosenIDs.count : steps.flatMap(\.messages).count
@@ -319,6 +354,7 @@ final class AppModel {
         if !quiet {
             undoAlso = []
             settings.noteUse(of: target.id)
+            serverMoves = serverMoves.filter { $0.value.until > Date().addingTimeInterval(-60) }
             undoStep = UndoableStep(kind: .moved(from: from, to: target), messages: messages, words: words ?? "Moved to \(target.name)",
                                     until: Date().addingTimeInterval(TimeInterval(settings.undoSeconds)))
             noteMoveForRuleOffer(messages, from: from, to: target)
@@ -326,24 +362,29 @@ final class AppModel {
         // The device copy changes at once, so the list never waits for the server.
         let known = messages
         let topBefore = (try? store.highestUID(inFolder: target.id)) ?? 0
-        Task { [weak self] in
-            guard let self else { return }
+        let stepID = quiet ? nil : undoStep?.id
+        let task = Task { [weak self] () -> Bool in
+            guard let self else { return false }
             do {
                 try await DemoTransport(store: self.store, account: self.account(first.accountID)!).move(known, to: target)
                 if !quiet && !keepSelection { self.selectedConversationID = next }
                 self.reload()
                 if !self.isDemo { try await t.move(known, to: target); await self.sync(folderIDs: [from.id, target.id]) }
+                return true
             } catch {
                 // The server said no: the copy on this Mac goes back to exactly how it was (the same mails under their own
                 // numbers), so a mail that is still in its folder on the server never disappears from the list here.
                 let ids = Set(known.map(\.messageID))
                 let strays = ((try? self.store.messages(inFolder: target.id)) ?? []).filter { ids.contains($0.messageID) && $0.uid > topBefore }
                 try? self.store.remove(messageIDs: strays.map(\.id)); try? self.store.save(messages: known)
-                if !quiet { self.undoStep = nil; self.ruleOffer = nil }
+                if !quiet, self.undoStep?.id == stepID { self.undoStep = nil; self.ruleOffer = nil }
                 self.reload()
-                self.status = "Could not move the mail: \(error.localizedDescription)"; await self.sync(folderIDs: [from.id, target.id])
+                self.tellProblem("Could not move the mail. It is still in \(from.name).", error, service: self.account(first.accountID)?.name)
+                await self.sync(folderIDs: [from.id, target.id])
+                return false
             }
         }
+        if let stepID { serverMoves[stepID] = (until: Date().addingTimeInterval(TimeInterval(settings.undoSeconds) + 60), task: task) }
     }
 
     func undo() {
@@ -351,22 +392,50 @@ final class AppModel {
         if undoHandlesSend() { return }
         undoStep = nil
         let alsoSteps = undoAlso; undoAlso = []
-        for s in alsoSteps { undoMove(s) }
         if let b = blockUndo, b.step == step.id { settings.blockedSenders = BlockRules.removing(b.entry, from: settings.blockedSenders); blockUndo = nil }
         filingUndone(step: step.id)
-        undoMove(step)
+        let all = alsoSteps + [step]
+        Task { [weak self] in
+            guard let self else { return }
+            // 0.21: each move back is checked; what could not come back is said, with where the mail is now.
+            var stuck: [(count: Int, place: String)] = []
+            for s in all { if let left = await self.undoMove(s) { stuck.append(left) } }
+            guard !stuck.isEmpty else { return }
+            let n = stuck.map(\.count).reduce(0, +)
+            let places = Array(Set(stuck.map(\.place))).sorted().joined(separator: " and ")
+            self.tell(n == 1 ? "Could not move it back. It is in \(places)." : "Could not move \(n) mails back. They are in \(places).", .problem, action: .checkAgain)
+        }
     }
 
-    private func undoMove(_ step: UndoableStep) {
-        if case let .moved(from, to) = step.kind {
-            let moved = ((try? store.messages(inFolder: to.id)) ?? []).filter { m in step.messages.contains { $0.messageID == m.messageID } }
-            guard let first = moved.first, let t = transport(for: first.accountID) else { return }
-            Task { [weak self] in
-                guard let self else { return }
-                try? await DemoTransport(store: self.store, account: self.account(first.accountID)!).move(moved, to: from)
-                self.reload()
-                if !self.isDemo { try? await t.move(moved, to: from); await self.sync(folderIDs: [from.id, to.id]) }
+    /// Takes one move back. Returns how many mails could NOT come back and where they are (nil = all came back).
+    /// On the server it acts on the server's own numbers: right after a move this device knows the mails only under stand-in
+    /// numbers, and asking the server to move those does nothing (before 0.21 the Undo then looked done but was not).
+    private func undoMove(_ step: UndoableStep) async -> (count: Int, place: String)? {
+        guard case let .moved(from, to) = step.kind, let accountID = step.messages.first?.accountID,
+              let a = account(accountID), let t = transport(for: accountID) else { return nil }
+        let wanted = Set(step.messages.map(\.messageID))
+        // The screen first: the mails show in their old folder at once.
+        let here = ((try? store.messages(inFolder: to.id)) ?? []).filter { wanted.contains($0.messageID) }
+        if !here.isEmpty { try? await DemoTransport(store: store, account: a).move(here, to: from); reload() }
+        guard !isDemo else { return nil }
+        // Wait for the server's part of the move; when it failed, the mails never left.
+        if let s = serverMoves.removeValue(forKey: step.id), await s.task.value == false { return nil }
+        do {
+            // Copies that already carry the server's numbers are used as they are; for the rest the target folder is read
+            // so they get them. Then exactly those are moved back.
+            let ready = UndoRules.serverCopies(of: step.messages, in: here)
+            var found = ready.found, missing = ready.missing
+            if !missing.isEmpty {
+                try await Syncer.sync(account: a, transport: t, store: store, folderIDs: [to.id], listFolders: false)
+                let more = UndoRules.serverCopies(of: step.messages.filter { missing.contains($0.messageID) }, in: (try? store.messages(inFolder: to.id)) ?? [])
+                found += more.found; missing = more.missing
             }
+            if !found.isEmpty { try await t.move(found, to: from) }
+            await sync(folderIDs: [from.id, to.id])
+            return missing.isEmpty ? nil : (missing.count, to.name)
+        } catch {
+            await sync(folderIDs: [from.id, to.id])
+            return (step.messages.count, to.name)
         }
     }
 
@@ -376,10 +445,7 @@ final class AppModel {
         guard let firstMail = newest.first else { return }
         let on = !firstMail.isStarred
         try? store.save(messages: newest.map { var x = $0; x.isStarred = on; return x }); reload()
-        for (account, ms) in Dictionary(grouping: newest, by: \.accountID) {
-            guard let t = transport(for: account) else { continue }
-            Task { try? await t.setStarred(on, ms) }
-        }
+        changeOnServer(.starred, on, newest)
     }
     private func setRead(_ read: Bool) {
         guard !settings.safeMode else { return }
@@ -391,10 +457,7 @@ final class AppModel {
         let ms = cs.flatMap { c in read ? c.messages.filter { !$0.isRead } : Array(c.messages.suffix(1)) }
         guard !ms.isEmpty else { return }
         try? store.save(messages: ms.map { var x = $0; x.isRead = read; return x }); reload()
-        for (account, group) in Dictionary(grouping: ms, by: \.accountID) {
-            guard let t = transport(for: account) else { continue }
-            Task { try? await t.setRead(read, group) }
-        }
+        changeOnServer(.read, read, ms)
     }
     func markSelectedRead() { if selectedConversation?.hasUnread == true { setRead(true) } }
 
@@ -425,7 +488,8 @@ final class AppModel {
             isSyncing = false
             if let next = pendingSync { pendingSync = nil; Task { await self.sync(folderIDs: next.ids.map(Array.init), listFolders: next.list) } }
         }
-        var problems: [String] = [], stillLoading: [String] = []
+        var problems: [String] = [], stillLoading: [String] = [], signInNeeded = false
+        await retryPendingFlags()
         for a in accounts {
             guard let t = transport(for: a.id) else { continue }
             // Only the accounts the asked-for folders belong to (a click on a Gmail folder never checks iCloud).
@@ -443,15 +507,27 @@ final class AppModel {
             } catch {
                 // A first load that did not finish is not an error to show: it is tried again by itself.
                 if first && !AppModel.isPasswordProblem(error) { stillLoading.append(a.name) }
-                else { problems.append("\(a.name): \(error.localizedDescription)") }
+                else {
+                    // 0.21 (U-H4): the finished plain sentence, nothing in front, never the system's text.
+                    problems.append(PlainErrors.sentence(error, service: a.name))
+                    if PlainErrors.needsSignIn(error) { signInNeeded = true }
+                }
             }
         }
         await applyBlocks()
         let filed = await applyFiling()
+        overlayPendingFlags()                       // a change the server has not taken yet is not flipped back by the check
         reloadFolders(); reload()
+        let time = Date().formatted(date: .omitted, time: .shortened)
         let line = SyncWords.status(problems: problems, stillLoading: stillLoading, tries: firstLoadTries + 1, filed: filed,
-                                    time: Date().formatted(date: .omitted, time: .shortened), checkKey: settings.key(for: .checkNow)?.label)
-        status = line
+                                    time: time, checkKey: settings.key(for: .checkNow)?.label)
+        if !problems.isEmpty {
+            status = "The check at \(time) did not finish"
+            tell(line, .problem, action: signInNeeded ? .signIn : .checkAgain, fromCheck: true)
+        } else {
+            status = line
+            if folderIDs == nil { clearCheckNotice() }
+        }
         if !problems.isEmpty || !stillLoading.isEmpty { syncProblem = (problems + stillLoading.map { "\($0) is still loading" }).joined(separator: "\n") }
         else if folderIDs == nil { syncProblem = nil }
         if problems.isEmpty && stillLoading.isEmpty && folderIDs == nil { checkFinished = Date() }   // only a whole check that went well
@@ -472,6 +548,6 @@ final class AppModel {
         guard let id = ParagonLink.messageID(from: url) else { return }
         for f in folders { if let m = (try? store.messages(inFolder: f.id))?.first(where: { $0.messageID == id }) {
             personFilter = nil; searchText = ""; selectedFolderID = f.id; reload(); selectedConversationID = m.threadID; loadBodies(); return } }
-        status = "That mail is not on this Mac yet — try Search"
+        tell("That mail is not on this device yet — try Search.")
     }
 }

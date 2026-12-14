@@ -173,7 +173,7 @@ struct AccountSheet: View {
 
     static func plain(_ error: Error, kind: AccountKind) -> String {
         let who = kind == .icloud ? "iCloud Mail" : "Gmail"
-        let why = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
-        return "Could not sign in to \(who): \(why). Check the address and the app password, then try again."
+        let why = error is SignInError ? "The server let you in, but showed no folders." : PlainErrors.sentence(error, service: who)
+        return "Could not sign in to \(who). \(why) Check the address and the app password, then try again."
     }
 }

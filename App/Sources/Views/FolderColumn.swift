@@ -117,7 +117,7 @@ private struct FolderRow: View {
         let ids = Set(items.flatMap(\.ids))
         let all = model.conversations.flatMap(\.messages).filter { ids.contains($0.id) }
         guard let first = all.first else { return false }
-        if first.accountID != folder.accountID { model.status = "A mail cannot move to another account's folder"; return false }
+        if first.accountID != folder.accountID { model.tell("A mail cannot move to another account's folder."); return false }
         model.move(all, to: folder)
         return true
     }

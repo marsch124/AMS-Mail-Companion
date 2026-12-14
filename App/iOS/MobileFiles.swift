@@ -68,6 +68,7 @@ struct MobileFiles: View {
                 loading = nil; shown = url
             } catch {
                 loading = nil; failed.insert(a.id)
+                model.tellProblem("Could not open \(a.filename).", error, service: model.account(m.accountID)?.name)
             }
         }
     }

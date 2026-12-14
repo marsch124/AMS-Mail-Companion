@@ -246,7 +246,10 @@ public final class IMAPTransport: MailTransport, MailUIDListing, MailFlagListing
 
     // MARK: Writing
 
-    public func send(_ mail: OutgoingMail, from account: MailAccount) async throws {
+    public func send(_ mail: OutgoingMail, from account: MailAccount) async throws { _ = try await sendKeepingCopy(mail, from: account) }
+
+    /// 0.21: true = the copy is in Sent (or Gmail files it itself); false = sent, but the copy could not be put in Sent.
+    public func sendKeepingCopy(_ mail: OutgoingMail, from account: MailAccount) async throws -> Bool {
         let email = try EngineMapping.email(from: mail, account: account, senderName: options.senderName)
         let service = account.name
         do {
@@ -262,12 +265,14 @@ public final class IMAPTransport: MailTransport, MailUIDListing, MailFlagListing
             try? await smtp.disconnect()
         } catch { throw MailProblem.from(error, service: service) }
         // Gmail files the sent copy itself; the others get one here. The mail is gone already, so a failure here is not a failed send.
-        guard account.kind != .gmail else { return }
-        _ = try? await run(idempotent: false) { server in
+        guard account.kind != .gmail else { return true }
+        let copied = try? await run(idempotent: false) { server -> Bool in
             let all = try await EngineMapping.folders(on: server, accountID: account.id)
-            guard let sent = all.first(where: { $0.role == .sent }) else { return }
+            guard let sent = all.first(where: { $0.role == .sent }) else { return false }
             try await server.append(email: email, to: sent.path, flags: [.seen])
+            return true
         }
+        return copied ?? false
     }
 
     public func saveDraft(_ mail: OutgoingMail, from account: MailAccount) async throws {
@@ -316,3 +321,6 @@ final class OpenMailbox: @unchecked Sendable {
     func forgetAnswer() { lock.withLock { selection = nil; selectedAt = .distantPast } }
     func clear() { lock.withLock { path = nil; connection = nil; selection = nil; selectedAt = .distantPast } }
 }
+
+/// 0.21: says whether the copy in Sent was made.
+extension IMAPTransport: MailSendingWithCopy {}

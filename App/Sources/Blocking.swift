@@ -20,20 +20,23 @@ extension AppModel {
                       ok: "Block") else { return }
         settings.blockedSenders = BlockRules.adding(address, to: settings.blockedSenders)
         let mine = blockedInboxMail(matching: [address])
-        guard !mine.isEmpty else { status = "Blocked \(address)"; return }
+        guard !mine.isEmpty else { tell("Blocked \(address).", .success); return }
         var usedTrash = false, moved = 0
-        for (n, group) in groupedByAccount(mine).enumerated() {
+        var steps: [UndoableStep] = []
+        for group in groupedByAccount(mine) {
             guard let (target, isTrash) = junkTarget(account: group[0].accountID) else { continue }
             usedTrash = usedTrash || isTrash; moved += group.count
-            let before = undoStep
+            let before = undoStep?.id
             move(group, to: target)
-            if n > 0 { undoStep = before }           // only the first group's mails come back with Undo
+            if let s = undoStep, s.id != before { steps.append(s) }
         }
-        guard moved > 0 else { status = "Blocked \(address)"; return }
+        guard moved > 0 else { tell("Blocked \(address).", .success); return }
+        // 0.21 (L17): Undo brings back the mails of EVERY group, not only the first.
+        if steps.count > 1 { undoAlso = steps.dropLast().map { $0 } }
         let place = usedTrash ? "Trash (no Junk folder)" : "Junk"
         let line = "Blocked \(address) · \(moved) moved to \(place) · Undo unblocks and moves them back"
         if var step = undoStep { step.words = line; undoStep = step; blockUndo = (step.id, address) }
-        status = usedTrash ? "Blocked \(address). This account has no Junk folder, so its mail goes to Trash." : "Blocked \(address)"
+        if usedTrash { tell("Blocked \(address). This account has no Junk folder, so its mail goes to Trash.", .warning) }
     }
 
     /// After a sync (and after Save in Settings › Blocked): mail of blocked senders in an Inbox goes to Junk, quietly, no Undo bar.
@@ -58,7 +61,7 @@ extension AppModel {
         switch way {
         case .oneClick(let url):
             guard confirm(title: "Unsubscribe from \(who)?", text: "This tells \(who) to stop sending. Nothing else is opened.", ok: "Unsubscribe") else { return }
-            if isDemo { status = "Demo: would ask \(who) to stop sending"; return }
+            if isDemo { tell("Invented mail: this would ask \(who) to stop sending."); return }
             Task { [weak self] in
                 var request = URLRequest(url: url, timeoutInterval: 20)
                 request.httpMethod = "POST"
@@ -68,23 +71,26 @@ extension AppModel {
                 do {
                     let (_, response) = try await session.data(for: request)
                     let code = (response as? HTTPURLResponse)?.statusCode ?? 0
-                    self?.status = (200..<300).contains(code) ? "Asked \(who) to stop sending" : "Could not reach them: they answered \(code)"
-                } catch { self?.status = "Could not reach them: \(error.localizedDescription)" }
+                    if (200..<300).contains(code) { self?.tell("Asked \(who) to stop sending.", .success) }
+                    else { self?.tell("Could not unsubscribe. " + PlainErrors.webAnswer(code, who: who), .problem) }
+                } catch { self?.tellProblem("Could not unsubscribe.", error, service: who) }
             }
         case .mail(let to, let subject, let body):
             guard let account = account(mail.accountID) else { return }
             guard confirm(title: "Unsubscribe from \(who)?", text: "This sends a short mail from \(account.address) to \(to) asking to stop.", ok: "Unsubscribe") else { return }
-            if isDemo { status = "Demo: would ask \(who) to stop sending"; return }
+            if isDemo { tell("Invented mail: this would ask \(who) to stop sending."); return }
             let out = OutgoingMail(accountID: account.id, to: [Person(address: to)], subject: subject, text: body.isEmpty ? "unsubscribe" : body)
             Task { [weak self] in
                 guard let self, let t = self.transport(for: account.id) else { return }
-                do { try await t.send(out, from: account); self.status = "Asked \(who) to stop sending" }
-                catch { self.status = "Could not reach them: \(error.localizedDescription)" }
+                do { try await t.send(out, from: account); self.tell("Asked \(who) to stop sending.", .success) }
+                catch { self.tellProblem("Could not unsubscribe.", error, service: account.name) }
             }
         case .web(let url):
             guard confirm(title: "Unsubscribe from \(who)?", text: "This opens their page in your browser to finish there.", ok: "Open page") else { return }
-            if isDemo { status = "Demo: would open the page of \(who)"; return }
-            openURL(url); status = "Opened the page of \(who) in your browser"
+            if isDemo { tell("Invented mail: this would open the page of \(who)."); return }
+            openChecked(url) { [weak self] ok in
+                self?.tell(ok ? "Opened the page of \(who) in your browser." : "The page of \(who) could not be opened.", ok ? .success : .problem)
+            }
         }
     }
 

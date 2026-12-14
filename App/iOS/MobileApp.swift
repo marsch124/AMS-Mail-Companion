@@ -34,7 +34,9 @@ struct MobileRoot: View {
         } content: {
             MobileList(openID: $openID)
         } detail: {
-            if openID != nil, model.selectedConversation != nil { MobileMail() }
+            if openID != nil, model.selectedConversation != nil {
+                MobileMail().safeAreaInset(edge: .top, spacing: 0) { if size == .compact { MobileTopStrips() } }   // the iPad shows them over the list
+            }
             else { ContentUnavailableView("No mail open", systemImage: "envelope", description: Text("Choose a mail in the list.")) }
         }
         .navigationSplitViewStyle(.balanced)

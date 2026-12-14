@@ -92,8 +92,11 @@ struct ListColumn: View {
             }.padding(8)
             SortBar()
             Divider()
-            if model.conversations.isEmpty {
-                Text(model.isSearching ? "No mail matches this search" : "That is all for now").foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
+            if let empty = model.emptyListLine {
+                VStack(spacing: 6) {
+                    Text(empty).foregroundStyle(.secondary).accessibilityIdentifier("list-empty")
+                    if model.emptyBecauseUnreadOnly { Button("Show all") { model.settings.unreadOnly = false }.buttonStyle(.borderedProminent).tint(Theme.list).accessibilityIdentifier("list-show-all") }
+                }.frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 // 0.8: ⌘-click / ⇧-click / ⌘A choose several; one click is the usual open mail.
                 List(selection: Binding(

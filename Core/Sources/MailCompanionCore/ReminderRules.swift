@@ -44,9 +44,16 @@ public enum WhenRules {
 
 public enum SnoozeRules {
     /// The list without the conversations that are asleep (a search still finds them).
-    public static func hiding(_ list: [Conversation], snoozed: [SnoozeEntry], now: Date) -> [Conversation] {
-        let asleep = Set(snoozed.filter { $0.until > now }.map(\.threadKey))
-        return asleep.isEmpty ? list : list.filter { !asleep.contains($0.id) }
+    /// 0.21: a conversation where someone else wrote after it was snoozed is awake again (`own` = my addresses).
+    public static func hiding(_ list: [Conversation], snoozed: [SnoozeEntry], now: Date, own: [String] = []) -> [Conversation] {
+        let asleep = Dictionary(snoozed.filter { $0.until > now }.map { ($0.threadKey, $0) }, uniquingKeysWith: { a, _ in a })
+        return asleep.isEmpty ? list : list.filter { c in asleep[c.id].map { replyCame($0, in: c, own: own) } ?? true }
+    }
+    /// True when a mail from someone else (not one of `own`) arrived after the snooze was set.
+    public static func replyCame(_ e: SnoozeEntry, in c: Conversation?, own: [String]) -> Bool {
+        guard let set = e.setAt, let c else { return false }
+        let mine = Set(own.map { $0.lowercased() })
+        return c.messages.contains { $0.date > set && !mine.contains($0.from.address.lowercased()) }
     }
     public static func adding(_ entry: SnoozeEntry, to list: [SnoozeEntry]) -> [SnoozeEntry] {
         list.filter { $0.threadKey != entry.threadKey } + [entry]

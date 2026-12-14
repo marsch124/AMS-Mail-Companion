@@ -4,7 +4,7 @@ import SwiftMail
 import NIOCore
 
 /// What went wrong, in plain words. Never holds a password or the server's own text (which may echo credentials).
-public enum MailProblem: LocalizedError, Equatable, Sendable {
+public enum MailProblem: LocalizedError, Equatable, Sendable, PlainSpokenError {
     case unreachable(service: String)
     case wrongPassword(service: String)
     case timeout
@@ -17,15 +17,19 @@ public enum MailProblem: LocalizedError, Equatable, Sendable {
     public var errorDescription: String? {
         switch self {
         case .unreachable(let s): return "Could not reach \(s). Will try again."
-        case .wrongPassword(let s): return "\(s) did not accept the password. Check the app password in Settings."
-        case .timeout: return "The mail server took too long."
-        case .noFolder(let n): return "There is no \(n) folder on the server."
+        case .wrongPassword(let s): return "\(s) did not accept the password. Open Settings › Accounts and sign in again."
+        case .timeout: return "The mail server took too long. Will try again."
+        case .noFolder(let n) where n == "attachment": return "This file is no longer in the mail on the server."
+        case .noFolder(let n): return "This account has no \(n) folder yet."
         case .cannotMoveSafely(let s): return "\(s) cannot move mail safely. Nothing was changed."
         case .rejectedRecipient: return "The mail server did not accept one of the addresses."
         case .notSent(let s): return "\(s) did not send the mail."
         case .other(let s): return "Something went wrong with \(s). Will try again."
         }
     }
+
+    public var plainSentence: String { errorDescription ?? "Something went wrong. Try again later." }
+    public var needsSignIn: Bool { if case .wrongPassword = self { return true }; return false }
 
     /// Whether a second try on a fresh connection makes sense.
     static func isConnectionLoss(_ error: Error) -> Bool {
