@@ -45,28 +45,40 @@ enum SettingsFileIO {
         return f.string(from: Date())
     }
 
-    /// The last 7 older versions, in "Safety copies" beside the file.
-    static func keepSafetyCopy(_ data: Data, besides url: URL, keep: Int = SettingsStore.keepCopies) {
+    /// Older versions in "Safety copies" beside the file. 0.21: at most one per hour (a click on a folder no longer burns
+    /// them all within minutes); the 6 newest stay and the newest of each of the last 7 days (`SafetyCopyRules`).
+    static func keepSafetyCopy(_ data: Data, besides url: URL) {
         let fm = FileManager.default
         let dir = url.deletingLastPathComponent().appendingPathComponent(SettingsStore.safetyFolderName)
         try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        func dated() -> [(URL, Date)] {
+            ((try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []).filter { $0.lastPathComponent.hasPrefix("settings ") }
+                .map { ($0, date(of: $0.lastPathComponent) ?? modified($0)) }
+        }
+        let now = Date()
+        guard SafetyCopyRules.shouldWrite(newest: dated().map(\.1).max(), now: now) else { return }
         try? data.write(to: dir.appendingPathComponent("settings \(stamp()).json"), options: .atomic)
-        let files = ((try? fm.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)) ?? []).filter { $0.lastPathComponent.hasPrefix("settings ") }
-            .sorted { $0.lastPathComponent < $1.lastPathComponent }
-        for old in files.dropLast(keep) { try? fm.removeItem(at: old) }
+        let all = dated(), keep = SafetyCopyRules.keep(all.map(\.1), now: now)
+        for (file, d) in all where !keep.contains(d) { try? fm.removeItem(at: file) }
+    }
+
+    /// "settings 2026-12-14 10.20.33.123.json" → its date.
+    static func date(of name: String) -> Date? {
+        guard name.hasPrefix("settings "), name.hasSuffix(".json") else { return nil }
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd HH.mm.ss.SSS"
+        return f.date(from: String(name.dropFirst(9).dropLast(5)))
     }
 
     static func modified(_ url: URL) -> Date { ((try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate) ?? .distantPast }
 }
 
-/// Loads and saves `AppSettings` as ONE file, "settings.json": in the app's iCloud Drive folder when there is one,
-/// else in Application Support. Never writes over a file it has not read first.
+/// Loads and saves `AppSettings` as ONE file, "settings.json", in Application Support. Never writes over a file it has not read first.
+/// 0.21: the iCloud Drive copy of this file is gone — it could never run (the app has no iCloud Drive right); settings travel
+/// through iCloud's key-value store instead (`SettingsCloud`).
 @MainActor
 final class SettingsStore {
     nonisolated static let fileName = "settings.json"
-    nonisolated static let beforeMergeName = "settings (before merge).json"
     nonisolated static let safetyFolderName = "Safety copies"
-    nonisolated static let keepCopies = 7
 
     static var localFolder: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("AMS Mail Companion", isDirectory: true)
@@ -75,8 +87,7 @@ final class SettingsStore {
     static var shared = SettingsStore(folder: SettingsStore.localFolder)
 
     private(set) var folder: URL
-    private(set) var inICloud = false
-    private let iCloudAllowed: Bool
+    private let inICloud = false                // kept for the file reads below (never true since 0.21)
     private var hasRead = false              // true once the file was read, or confirmed not to exist
     private var lastSeen: AppSettings?       // what is on disk as far as we know
     private var lastData: Data?
@@ -84,15 +95,12 @@ final class SettingsStore {
     private var dirty = false                // a change of this device that is not on disk yet
     private var saveTask: Task<Void, Never>?
     private var retryTask: Task<Void, Never>?
-    private var query: NSMetadataQuery?
-    private var observers: [NSObjectProtocol] = []
 
-    var onExternalChange: ((AppSettings) -> Void)?
     var onStatus: ((String) -> Void)?
 
     var fileURL: URL { folder.appendingPathComponent(Self.fileName) }
 
-    init(folder: URL, iCloudAllowed: Bool = true) { self.folder = folder; self.iCloudAllowed = iCloudAllowed }
+    init(folder: URL) { self.folder = folder }
 
     static func encode(_ s: AppSettings) -> Data {
         let e = JSONEncoder(); e.outputFormatting = [.prettyPrinted, .sortedKeys]
@@ -164,84 +172,5 @@ final class SettingsStore {
             guard !Task.isCancelled else { return }
             await self?.flush()
         }
-    }
-
-    // MARK: iCloud
-
-    /// Looks for the app's iCloud Drive folder (off the main thread). Without one nothing changes; ask again later.
-    func resolveICloud() async {
-        guard iCloudAllowed, !inICloud else { return }
-        let base = await Task.detached { FileManager.default.url(forUbiquityContainerIdentifier: nil) }.value
-        guard let base else { return }
-        let target = base.appendingPathComponent("Documents", isDirectory: true)
-        try? FileManager.default.createDirectory(at: target, withIntermediateDirectories: true)
-        let local = fileURL.standardizedFileURL, remote = target.appendingPathComponent(Self.fileName)
-        if local == remote.standardizedFileURL { return }
-        let remoteRead = await Task.detached { SettingsFileIO.read(remote, coordinated: true) }.value
-        let localRead = await Task.detached { SettingsFileIO.read(local, coordinated: false) }.value
-        let localDate = SettingsFileIO.modified(local), remoteDate = SettingsFileIO.modified(remote)
-        var adopt: AppSettings?
-
-        switch (localRead, remoteRead) {
-        case (_, .notDownloaded), (_, .unreadable):
-            onStatus?("Your settings in iCloud are not ready yet. They stay where they are for now."); return
-        case (.unreadable, _), (.notDownloaded, _):
-            return
-        case (.missing, .missing):
-            break
-        case (.data(let d), .missing):
-            // iCloud has no file yet: copy the local one up, once.
-            do { try await Task.detached { try SettingsFileIO.write(d, to: remote, replacing: nil, coordinated: true) }.value } catch { return }
-            lastData = d
-        case (.missing, .data(let d)):
-            guard let s = try? JSONDecoder().decode(AppSettings.self, from: d) else { onStatus?("The settings in iCloud could not be read, so they were left as they are."); return }
-            lastData = d; lastSeen = s; adopt = s
-        case (.data(let l), .data(let r)):
-            if l == r { lastData = r; lastSeen = try? JSONDecoder().decode(AppSettings.self, from: r); break }
-            guard let rs = try? JSONDecoder().decode(AppSettings.self, from: r), let ls = try? JSONDecoder().decode(AppSettings.self, from: l) else {
-                onStatus?("The settings in iCloud could not be read, so they were left as they are."); return }
-            let localNewer = localDate > remoteDate
-            let loser = localNewer ? r : l
-            let before = target.appendingPathComponent(Self.beforeMergeName)
-            if let earlier = try? Data(contentsOf: before) { SettingsFileIO.keepSafetyCopy(earlier, besides: remote) }   // never drop an older "before merge"
-            try? loser.write(to: before, options: .atomic)
-            if localNewer {
-                do { try await Task.detached { try SettingsFileIO.write(l, to: remote, replacing: r, coordinated: true) }.value } catch { return }
-                lastData = l; lastSeen = ls
-            } else { lastData = r; lastSeen = rs; adopt = rs }
-            onStatus?("Settings from this Mac and from iCloud were joined. The newer ones are used; the other file is kept as \"settings (before merge).json\".")
-        }
-        folder = target; inICloud = true; hasRead = true
-        if let adopt, !dirty { onExternalChange?(adopt) }
-        startWatching()
-        if dirty { await flush() }
-    }
-
-    // MARK: Changes from another device
-
-    private func startWatching() {
-        guard query == nil else { return }
-        let q = NSMetadataQuery()
-        q.searchScopes = [NSMetadataQueryUbiquitousDocumentsScope]
-        q.predicate = NSPredicate(format: "%K == %@", NSMetadataItemFSNameKey, Self.fileName)
-        for name in [NSNotification.Name.NSMetadataQueryDidFinishGathering, .NSMetadataQueryDidUpdate] {
-            observers.append(NotificationCenter.default.addObserver(forName: name, object: q, queue: .main) { [weak self] _ in
-                Task { @MainActor in await self?.reloadFromDisk() }
-            })
-        }
-        q.start(); query = q
-    }
-
-    /// Takes the other device's settings, but keeps this Mac's own unsaved change (it is newer).
-    func reloadFromDisk() async {
-        let url = fileURL
-        let r = await Task.detached { SettingsFileIO.read(url, coordinated: true) }.value
-        guard case .data(let d) = r, d != lastData else { return }
-        guard let s = try? JSONDecoder().decode(AppSettings.self, from: d) else {
-            onStatus?("The settings from iCloud could not be read, so this Mac kept its own."); return }
-        hasRead = true
-        if dirty { lastData = d; lastSeen = s; await flush(); return }   // this Mac's change is newer: keep it, save over (a safety copy is kept)
-        lastData = d; lastSeen = s
-        onExternalChange?(s)
     }
 }

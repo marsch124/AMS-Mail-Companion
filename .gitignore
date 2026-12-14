@@ -8,3 +8,16 @@ DerivedData/
 build-look/
 build-ios/
 build-ios-test/
+# 0.21: never in this public repository — build folders, keys, profiles, local settings, mail data.
+build*/
+*.p8
+*.p12
+*.pem
+*.mobileprovision
+.env*
+Tools/local.env
+*.sqlite*
+settings*.json
+drafts.json
+*.ipa
+xcuserdata/

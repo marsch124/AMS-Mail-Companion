@@ -4,20 +4,44 @@ import MailCompanionCore
 
 /// 0.17 on the Mac: the lock around the window, and the question before a link that may fool.
 
-/// Shows the lock screen instead of the window while the app is locked.
+/// Shows the lock screen instead of the window while the app is locked. Wraps the main window, every Write window and
+/// Settings (and so every sheet inside them: a sheet goes away with the content it belongs to). The menu bar list asks
+/// `AppLock` itself. `asksCloud`: the one window that shows "Your other device wants to …" (the main window).
 struct LockGate<Content: View>: View {
     @Environment(AppModel.self) private var model
     @State private var lock = AppLock.shared
+    var asksCloud = false
     @ViewBuilder var content: () -> Content
     var body: some View {
-        let covered = lock.locked || (!lock.started && model.settings.appLock)
         Group {
-            if covered { LockScreen() } else { content() }
+            if lock.covers(enabled: model.settings.appLock) { LockScreen() }
+            else if asksCloud { content().modifier(CloudQuestionAlert()) }
+            else { content() }
         }
-        .onAppear { lock.appStarted(enabled: model.settings.appLock) }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didResignActiveNotification)) { _ in lock.left() }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            lock.returned(enabled: model.settings.appLock, after: 60)
+        .onAppear { lock.appStarted(enabled: model.settings.appLock); MacLockWatch.start(model) }
+    }
+}
+
+/// 0.21: one watcher for the whole app (not one per window). Away from the app for more than a minute → locked when it
+/// comes back; the screen sleeps or locks, the Mac sleeps or wakes, another user takes over → locked at once.
+@MainActor enum MacLockWatch {
+    private static var started = false
+    static func start(_ model: AppModel) {
+        guard !started else { return }
+        started = true
+        let enabled = { [weak model] in model?.settings.appLock ?? false }
+        let now: (Notification) -> Void = { _ in MainActor.assumeIsolated { AppLock.shared.lockNow(enabled: enabled()) } }
+        let ws = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.screensDidSleepNotification, NSWorkspace.willSleepNotification, NSWorkspace.didWakeNotification,
+                     NSWorkspace.sessionDidResignActiveNotification] {
+            ws.addObserver(forName: name, object: nil, queue: .main, using: now)
+        }
+        DistributedNotificationCenter.default().addObserver(forName: Notification.Name("com.apple.screenIsLocked"), object: nil, queue: .main, using: now)
+        NotificationCenter.default.addObserver(forName: NSApplication.didResignActiveNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { AppLock.shared.left() }
+        }
+        NotificationCenter.default.addObserver(forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
+            MainActor.assumeIsolated { AppLock.shared.returned(enabled: enabled(), after: 60) }
         }
     }
 }

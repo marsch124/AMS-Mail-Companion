@@ -27,13 +27,16 @@ struct MailCompanionApp: App {
             RootView()
                 .environment(model)
                 .frame(minWidth: 900, minHeight: 520)
-                .onOpenURL { model.open(url: $0) }
+                .onOpenURL { model.openLink($0) }                         // 0.21: not while locked
+                .handlesExternalEvents(preferring: ["*"], allowing: ["*"])   // 0.21: a link uses the open window, never a new one
         }
+        .handlesExternalEvents(matching: ["*"])
         .defaultSize(startSize)
         .commands { MailCommands(model: model) }
         WindowGroup("Write", id: "compose", for: String.self) { $id in
             if let id { LockGate { ComposeView(draftID: id) }.environment(model).id(model.effectiveLook).fontDesign(Theme.fontDesign) }
         }
+        .handlesExternalEvents(matching: [])
         Settings { LockGate { SettingsView() }.environment(model) }
     }
 }

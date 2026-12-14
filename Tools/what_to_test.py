@@ -3,7 +3,14 @@
 Apple makes an EMPTY en-US note for each new build by itself, so the text is written with PATCH
 on that note (a POST is refused with 409). Usage: what_to_test.py <build> <text file> [MAC_OS|IOS]"""
 import json, subprocess, sys, time, os
-ASC = os.environ.get("ASC_PY", "/Users/martinschabbauer/Documents/01 Leisure/30 App Development/AMS Packing App/private/release-tools/asc.py")
+def _local_env():   # 0.21: Tools/local.env (ignored by git) may name ASC_PY, like Tools/release.sh
+    p = os.path.join(os.path.dirname(os.path.abspath(__file__)), "local.env")
+    if os.path.exists(p):
+        for line in open(p):
+            k, _, v = line.strip().partition("=")
+            if k and v and not k.startswith("#"): os.environ.setdefault(k.replace("export ", "").strip(), v.strip().strip('"'))
+_local_env()
+ASC = os.environ.get("ASC_PY") or sys.exit("set ASC_PY to the asc.py helper (or put ASC_PY=... in Tools/local.env)")
 APP = "6841056475"
 def asc(*a):
     out = subprocess.run(["python3", ASC, *a], capture_output=True, text=True).stdout

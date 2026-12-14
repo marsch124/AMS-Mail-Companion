@@ -5,6 +5,7 @@ import SwiftMail
 /// Talks to one mail account over IMAP (reading, moving, flags) and SMTP (sending).
 /// Connects when first needed, with TLS; logs in with the user name and the app password; reconnects once when the line dropped;
 /// runs one command at a time. The password is asked for at each connect and never kept in a log or in an error.
+/// (SwiftMail itself keeps it in memory while connected, to sign in again; it never writes it anywhere.)
 public final class IMAPTransport: MailTransport, MailUIDListing, MailFlagListing, MailServerSearching, @unchecked Sendable {
 
     /// Ways to deviate from the real servers — for tests against a local throwaway server only.

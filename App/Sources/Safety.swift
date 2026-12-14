@@ -7,14 +7,22 @@ import MailCompanionCore
 
 // MARK: App lock
 
-/// The lock. Mac: locks at start and after the app was away for more than a minute. iPhone: at start and whenever it was left.
+/// The lock. Mac: locks at start, after the app was away for more than a minute, and at once when the screen sleeps or
+/// locks, the Mac sleeps or another user takes over (0.21). iPhone: at start and whenever it was left.
+/// 0.21: fails closed — "Turn the lock off" is offered only when the device truly has no passcode; any other trouble says
+/// "Try again" and stays locked.
 @MainActor @Observable final class AppLock {
     static let shared = AppLock()
     private(set) var locked = false
     private(set) var started = false                 // false until the first look at the setting at launch
-    private(set) var unavailable = false             // this device has no passcode / Face ID / Touch ID to ask
+    private(set) var unavailable = false             // this device has no passcode / Face ID / Touch ID set up at all
+    private(set) var problem: String?                // asking failed for another reason: try again
     private(set) var trying = false
     @ObservationIgnored private var leftAt: Date?
+    @ObservationIgnored private var askWhenBack = false   // locked by the screen or sleep: ask once when the app is used again
+
+    /// True while the mail must be hidden (also in the moment before the setting was first looked at).
+    func covers(enabled: Bool) -> Bool { locked || (!started && enabled) }
 
     func appStarted(enabled: Bool) {
         guard !started else { return }
@@ -25,6 +33,13 @@ import MailCompanionCore
     func returned(enabled: Bool, after seconds: TimeInterval) {
         defer { leftAt = nil }
         if LockRules.shouldLock(enabled: enabled, leftAt: leftAt, now: Date(), after: seconds) { lock() }
+        else if askWhenBack && locked { askWhenBack = false; Task { await unlock() } }   // once only: a cancelled question never loops
+    }
+    /// The screen slept or locked, the Mac slept, another user took over: lock now, ask when the app is used again.
+    func lockNow(enabled: Bool) {
+        guard enabled, started else { return }
+        leftAt = nil
+        if !locked { locked = true; askWhenBack = true }
     }
     private func lock() {
         guard !locked else { return }
@@ -35,14 +50,29 @@ import MailCompanionCore
         guard locked, !trying else { return }
         let context = LAContext()
         var err: NSError?
-        guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &err) else { unavailable = true; return }
-        unavailable = false; trying = true
+        guard context.canEvaluatePolicy(.deviceOwnerAuthentication, error: &err) else {
+            if Self.noPasscode(err) { unavailable = true; problem = nil }
+            else { unavailable = false; problem = "Could not ask for your password just now. Try again." }
+            return
+        }
+        unavailable = false; problem = nil; trying = true
         let ok = (try? await context.evaluatePolicy(.deviceOwnerAuthentication, localizedReason: "Unlock AMS Mail Companion")) ?? false
         trying = false
         if ok { locked = false }
     }
-    /// Only when the device cannot ask for a passcode at all: lets the user out of a lock that could never open.
-    func giveUp() { locked = false; unavailable = false }
+    /// Only when the device has no passcode at all (checked again at the press): lets the user out of a lock that could never open.
+    @discardableResult func giveUp() -> Bool {
+        var err: NSError?
+        guard !LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: &err), Self.noPasscode(err) else {
+            unavailable = false; Task { await unlock() }; return false
+        }
+        locked = false; unavailable = false
+        return true
+    }
+    private static func noPasscode(_ err: NSError?) -> Bool {
+        guard let err, err.domain == LAError.errorDomain else { return false }
+        return err.code == LAError.Code.passcodeNotSet.rawValue
+    }
 
     /// For the Security page: can this device check the user at all?
     static var canAsk: Bool { LAContext().canEvaluatePolicy(.deviceOwnerAuthentication, error: nil) }
@@ -60,10 +90,14 @@ struct LockScreen: View {
                 Text("This device has no passcode or Face ID / Touch ID to ask, so the lock cannot open. Turn the lock off, or set up a passcode first.")
                     .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 320)
                     .accessibilityIdentifier("lock-unavailable")
-                Button { model.settings.appLock = false; lock.giveUp() } label: { Label("Turn the lock off", systemImage: "lock.open") }
+                Button { if lock.giveUp() { model.settings.appLock = false } } label: { Label("Turn the lock off", systemImage: "lock.open") }
                     .buttonStyle(.borderedProminent).tint(Theme.conversation).accessibilityIdentifier("lock-turn-off")
             } else {
-                Button { Task { await lock.unlock() } } label: { Label("Unlock", systemImage: "lock.open.fill") }
+                if let p = lock.problem {
+                    Text(p).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 320)
+                        .accessibilityIdentifier("lock-problem")
+                }
+                Button { Task { await lock.unlock() } } label: { Label(lock.problem == nil ? "Unlock" : "Try again", systemImage: "lock.open.fill") }
                     .buttonStyle(.borderedProminent).tint(Theme.conversation).controlSize(.large)
                     .keyboardShortcut(.defaultAction).accessibilityIdentifier("lock-unlock")
             }
@@ -71,6 +105,19 @@ struct LockScreen: View {
         .padding(24).frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.primary.opacity(0.0001)).background(.background)
         .accessibilityElement(children: .contain).accessibilityIdentifier("lock-screen")
+    }
+}
+
+/// "Your other device wants to …" with Allow / Not now (0.21). Attached once: the main window (Mac) or the app (iPhone).
+struct CloudQuestionAlert: ViewModifier {
+    @State private var question = CloudQuestion.shared
+    func body(content: Content) -> some View {
+        content.alert(question.title + "?", isPresented: Binding(get: { !question.lines.isEmpty }, set: { if !$0 && !question.lines.isEmpty { question.notNow() } })) {
+            Button("Not now", role: .cancel) { question.notNow() }.accessibilityIdentifier("cloud-question-not-now")
+            Button("Allow") { question.allow() }.accessibilityIdentifier("cloud-question-allow")
+        } message: {
+            Text("This came with your settings through iCloud. Allow only if you did it yourself on your other device.")
+        }
     }
 }
 
@@ -113,10 +160,14 @@ extension AppModel {
 
     // MARK: Sign out, backup
 
-    /// Removes every account's saved password from this device and from iCloud Keychain. Settings stay.
-    func signOutEverywhere() {
+    /// Removes every account's saved password from this device and from iCloud Keychain (so from the iPhone and iPad too).
+    /// Accounts and settings stay. 0.21: `removeCopy` also takes the mail copy on this device away (the mail stays on the servers).
+    func signOutEverywhere(removeCopy: Bool) {
         for a in settings.accounts { Keychain.deleteEverywhere(accountID: a.id) }
-        tell("Signed out everywhere: the saved passwords are removed. Sign in again to read mail.", .warning, action: .signIn)
+        if removeCopy && !isDemo { removeAllLocalCopies() }
+        tell(removeCopy
+             ? "Signed out everywhere: the saved passwords and the mail copy on this device are removed. Your mail stays on the servers."
+             : "Signed out everywhere: the saved passwords are removed. Sign in again to read mail.", .warning, action: .signIn)
     }
     func backupData() -> Data? { try? SettingsBackup(from: settings).encoded() }
     /// False when the file is not a rules and answers file.
@@ -125,6 +176,14 @@ extension AppModel {
         var s = settings; b.apply(to: &s); settings = s
         tell("Your rules and answers were read back from the file.", .success)
         return true
+    }
+
+    /// 0.21: an amsmailcompanion:// link (from a PARAGON task) is not followed while the app is locked.
+    func openLink(_ url: URL) {
+        guard !AppLock.shared.covers(enabled: settings.appLock) else {
+            status = "The app is locked. Unlock it, then open the link again."; return
+        }
+        open(url: url)
     }
 }
 
@@ -135,14 +194,18 @@ struct BackupFile: FileDocument {
     init(data: Data) { self.data = data }
     init(configuration: ReadConfiguration) throws { data = configuration.file.regularFileContents ?? Data() }
     func fileWrapper(configuration: WriteConfiguration) throws -> FileWrapper { FileWrapper(regularFileWithContents: data) }
-    static let name = "AMS Mail Companion rules and answers"
+    /// 0.21: the name says it is private (it holds sender addresses and your own answers, in plain text).
+    static let name = "AMS Mail Companion rules and answers (private)"
+    static let warning = "This file is not locked: it holds your filing rules, blocked senders and answers in plain text. Keep it somewhere private."
 }
 
 // MARK: Protecting the mail copy
 
 enum MailCopyProtection {
     /// iPhone: the mail copy is locked while the phone is locked (but stays usable while the app has it open), and is left out of
-    /// backups (it can always be fetched again from the server). Mac: nothing to do here; FileVault does it.
+    /// backups (it can always be fetched again from the server). 0.21: every file in the app's folder gets the protection
+    /// (also the journal files, drafts, settings and sender pictures), and fetched files older than a day are removed.
+    /// Mac: nothing to do here; FileVault does it.
     @MainActor static func apply() {
         #if os(iOS)
         let fm = FileManager.default
@@ -150,12 +213,32 @@ enum MailCopyProtection {
         try? fm.createDirectory(at: dir, withIntermediateDirectories: true)
         let attrs: [FileAttributeKey: Any] = [.protectionKey: FileProtectionType.completeUnlessOpen]
         try? fm.setAttributes(attrs, ofItemAtPath: dir.path)
-        for name in ((try? fm.contentsOfDirectory(atPath: dir.path)) ?? []) where name.hasPrefix("mail.sqlite") {
-            try? fm.setAttributes(attrs, ofItemAtPath: dir.appendingPathComponent(name).path)
+        if let all = fm.enumerator(atPath: dir.path) {
+            for case let name as String in all { try? fm.setAttributes(attrs, ofItemAtPath: dir.appendingPathComponent(name).path) }
         }
         var v = URLResourceValues(); v.isExcludedFromBackup = true
         try? dir.setResourceValues(v)
+        removeFileCache(olderThan: 86400)
         #endif
+    }
+
+    /// iPhone: files fetched to show them (Caches/Files). All of them, or only those older than `olderThan` seconds.
+    static func removeFileCache(olderThan: TimeInterval? = nil) {
+        #if os(iOS)
+        let fm = FileManager.default
+        let root = fm.urls(for: .cachesDirectory, in: .userDomainMask)[0].appendingPathComponent("Files", isDirectory: true)
+        guard let olderThan else { try? fm.removeItem(at: root); return }
+        let limit = Date().addingTimeInterval(-olderThan)
+        for dir in (try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: [.contentModificationDateKey])) ?? [] {
+            let made = (try? dir.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate ?? .distantPast
+            if made < limit { try? fm.removeItem(at: dir) }
+        }
+        #endif
+    }
+
+    /// The sender pictures kept on this device (they come back from iCloud or Contacts when needed).
+    @MainActor static func removePictures() {
+        try? FileManager.default.removeItem(at: SettingsStore.localFolder.appendingPathComponent(LocalCopyRules.pictureFolder, isDirectory: true))
     }
 
     /// Mac: is the disk encrypted? nil = cannot be found out (never guessed).

@@ -96,7 +96,7 @@ struct MobileSignIn: View {
         NavigationStack {
             Form {
                 Section { SecureField("App password", text: $password).textContentType(.password).accessibilityIdentifier("signin-password") }
-                    footer: { Text("The app password you made for \(account.address). It is kept in your iCloud Keychain, never in a file.") }
+                    footer: { Text("The app password you made for \(account.address). " + (Keychain.deviceOnly ? "It is kept in this device's Keychain only, never in a file." : "It is kept in your iCloud Keychain, encrypted so only your devices can read it, never in a file.")) }
                 MobileAppPasswordSteps(kind: account.kind)
                 if busy { HStack(spacing: 6) { ProgressView(); Text("Checking with \(SignInCheck.service(account.kind))…").foregroundStyle(.secondary) } }
                 if let problem {

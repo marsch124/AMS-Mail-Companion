@@ -4,15 +4,18 @@ import MailCompanionCore
 /// The start-up, and the switch between invented mail and the user's own.
 extension AppModel {
     /// Holds the 5-minute repeat so it runs once.
-    @MainActor private enum Loop { static var task: Task<Void, Never>?; static var iCloudTask: Task<Void, Never>?; static var cloud: SettingsCloud? }
+    @MainActor private enum Loop { static var task: Task<Void, Never>?; static var cloud: SettingsCloud? }
 
     /// True for pictures and tests (`--demo`): nothing travels to or from iCloud.
     var isDemoOnly: Bool { CommandLine.arguments.contains("--demo") }
 
     /// 0.10: settings that came from another device through iCloud. Accounts that arrive here leave the invented mail.
+    /// 0.21: an account the other device removed (asked first, see `SettingsCloud`) takes its mail copy on this device along.
     func takeSettingsFromCloud(_ s: AppSettings) {
         let wasDemo = isDemo && !isDemoOnly
+        let gone = settings.accounts.map(\.id).filter { id in !s.accounts.contains { $0.id == id } }
         settings = s
+        if !isDemo, !gone.isEmpty { for id in gone { removeLocalCopy(of: id) }; clearFreeSpaceSoon() }
         if wasDemo, !s.accounts.isEmpty { becomeReal() }
         else if !isDemo { accounts = s.accounts }
         status = "Settings came over from your other device"
@@ -23,7 +26,7 @@ extension AppModel {
     static func start() -> AppModel {
         let demoFlag = CommandLine.arguments.contains("--demo")
         let store = SettingsStore(folder: demoFlag ? FileManager.default.temporaryDirectory.appendingPathComponent("AMS Mail Companion demo", isDirectory: true)
-                                                   : SettingsStore.localFolder, iCloudAllowed: !demoFlag)
+                                                   : SettingsStore.localFolder)
         SettingsStore.shared = store
         var pending: [String] = []
         store.onStatus = { pending.append($0) }
@@ -43,24 +46,16 @@ extension AppModel {
         if let first = pending.last { model.status = first }
         pending = []
         if !demo { model.startRepeatingSync(firstNow: true) }
-        Loop.iCloudTask = Task { [weak model] in
-            while !Task.isCancelled {
-                await store.resolveICloud()
-                if store.inICloud || model == nil { return }
-                try? await Task.sleep(for: .seconds(600))
-            }
-        }
         return model
     }
 
-    /// Settings → file (debounced), file → settings (another device).
+    /// Settings → file (debounced). Other devices' settings come through `SettingsCloud`.
     func hookSettings(_ store: SettingsStore) {
         store.onStatus = { [weak self] in self?.status = $0 }
-        store.onExternalChange = { [weak self] s in self?.settings = s; self.map { m in if !m.isDemo { m.accounts = s.accounts } } }
         settingsChanged = { [weak self] s in
             Theme.look = self?.effectiveLook ?? s.look
             store.settingsDidChange(s)
-            Loop.cloud?.localChange()
+            Loop.cloud?.localChange(s)
             if let self, !self.isDemo, self.accounts != s.accounts { self.accounts = s.accounts }
         }
     }
@@ -123,14 +118,12 @@ extension AppModel {
         if !isDemo { accounts = settings.accounts }
     }
 
-    /// Takes an account off this Mac: its password, its device copy of mail. The mail stays on the server.
+    /// Takes an account away (0.21 words): its password from this device and from iCloud Keychain (so the iPhone and iPad
+    /// lose it too), the account from the settings (which travel, so it leaves the other devices too), and its mail copy here.
+    /// The mail stays on the server.
     func removeAccount(_ id: String) {
-        Keychain.delete(accountID: id)
-        for f in folders where f.accountID == id {
-            let ids = ((try? store.messages(inFolder: f.id)) ?? []).map(\.id)
-            try? store.remove(messageIDs: ids)
-        }
-        try? store.save(folders: [], account: id)
+        Keychain.deleteEverywhere(accountID: id)
+        removeLocalCopy(of: id); clearFreeSpaceSoon()
         settings.accounts.removeAll { $0.id == id }
         if settings.accounts.isEmpty { becomeDemo() }
         else {
@@ -138,6 +131,44 @@ extension AppModel {
             if selectedFolder == nil { selectedFolderID = folders.first { $0.role == .inbox }?.id }
             reload()
         }
+    }
+
+    /// One account's mail copy on this device: its mails, bodies and folders, its drafts, the fetched files (iPhone), and —
+    /// unless `keepSettings` — its snoozes, reminders, favourite and recent folders.
+    func removeLocalCopy(of id: String, keepSettings: Bool = false) {
+        let own = ((try? store.folders()) ?? []).filter { $0.accountID == id } + folders.filter { $0.accountID == id }
+        var threads = Set<String>()
+        for f in Set(own.map(\.id)) {
+            let list = (try? store.messages(inFolder: f)) ?? []
+            threads.formUnion(list.map(\.threadID))
+            try? store.remove(messageIDs: list.map(\.id))
+        }
+        try? store.save(folders: [], account: id)
+        if !keepSettings { settings = LocalCopyRules.settings(settings, without: id, threadKeys: threads) }
+        if drafts.contains(where: { $0.accountID == id }) { drafts.removeAll { $0.accountID == id }; writeDraftsNow() }
+        MailCopyProtection.removeFileCache()
+    }
+
+    /// "Sign out everywhere" with "Also remove the mail copy on this device": every account's copy, the drafts, the
+    /// fetched files and the sender pictures on this device. Accounts and settings stay; the mail stays on the servers.
+    func removeAllLocalCopies() {
+        for a in settings.accounts { removeLocalCopy(of: a.id, keepSettings: true) }
+        clearFreeSpaceSoon()
+        drafts = []; writeDraftsNow()
+        let dir = SettingsStore.localFolder
+        for name in LocalCopyRules.mailFiles(in: (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []) {
+            try? FileManager.default.removeItem(at: dir.appendingPathComponent(name))
+        }
+        MailCopyProtection.removeFileCache()
+        MailCopyProtection.removePictures()
+        conversations = []; bodies = [:]; selectedConversationID = nil
+        reloadFolders(); reload()
+    }
+
+    /// The removed mail's old text is cleared from the file's free space and journal, off the main thread.
+    func clearFreeSpaceSoon() {
+        guard let st = store as? SQLiteStore else { return }
+        Task.detached(priority: .utility) { st.clearFreeSpace() }
     }
 }
 

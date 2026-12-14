@@ -25,6 +25,8 @@ final class MenuBarController: NSObject {
         item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
         item.button?.setAccessibilityIdentifier("menubar-envelope")
         self.item = item
+        MacLockWatch.start(model)                  // 0.21: the lock watches the screen and sleep even with no window open
+        AppLock.shared.appStarted(enabled: model.settings.appLock)
         clock = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { _ in Task { @MainActor in MenuBarController.shared.refresh() } }
         watch()
     }
@@ -39,14 +41,15 @@ final class MenuBarController: NSObject {
         let s = model.settings
         item.isVisible = s.menuBarOn
         let unread = model.menuUnread
+        _ = AppLock.shared.locked   // watched: the hover text hides the time of the newest mail while locked
         let icon = MenuBarRules.icon(unread: unread, problem: model.syncProblem)
         button.image = MenuBarArt.image(icon, mark: s.menuBarMark)
         let words = icon == .problem ? nil : MenuBarRules.markText(unread: unread, mark: s.menuBarMark)
         button.title = words.map { " " + $0 } ?? ""
         button.imagePosition = .imageLeading
         button.font = .monospacedDigitSystemFont(ofSize: 12, weight: .regular)
-        button.toolTip = MenuBarRules.hover(unread: unread, newestUnread: model.menuNewestUnread, checked: model.checkFinished,
-                                            problem: model.syncProblem, now: Date())
+        button.toolTip = AppLock.shared.covers(enabled: s.appLock) ? "AMS Mail Companion is locked"
+            : MenuBarRules.hover(unread: unread, newestUnread: model.menuNewestUnread, checked: model.checkFinished, problem: model.syncProblem, now: Date())
         _ = model.menuMail   // watched: the list changes the hover's "newest at"
     }
 
@@ -58,6 +61,7 @@ final class MenuBarController: NSObject {
     private func togglePanel() {
         guard let model, let button = item?.button else { return }
         if let p = popover, p.isShown { p.performClose(nil); return }
+        AppLock.shared.returned(enabled: model.settings.appLock, after: 60)   // 0.21: away for a minute → locked before the list shows
         let p = NSPopover()
         p.behavior = .transient
         let host = NSHostingController(rootView: MenuBarPanel(close: { [weak p] in p?.performClose(nil) })

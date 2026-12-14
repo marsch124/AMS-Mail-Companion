@@ -10,7 +10,7 @@ struct MobileApp: App {
     var body: some Scene {
         WindowGroup {
             MobileGate { MobileRoot() }.environment(model)
-                .onOpenURL { model.open(url: $0) }
+                .onOpenURL { model.openLink($0) }   // 0.21: not while locked
                 .onChange(of: phase) { _, now in
                     // Back in the app: check for mail at once (the repeat every 5 minutes only runs while it is open).
                     if now == .active, !model.isDemo { Task { await model.sync() } }

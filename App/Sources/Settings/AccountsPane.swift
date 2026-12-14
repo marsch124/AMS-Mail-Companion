@@ -44,11 +44,11 @@ struct AccountsPane: View {
         .padding(12)
         .sheet(item: Binding(get: { adding.map(AddKind.init) }, set: { adding = $0?.kind })) { AccountSheet(kind: $0.kind, existing: nil) }
         .sheet(item: $signingAgain) { AccountSheet(kind: $0.kind, existing: $0) }
-        .confirmationDialog("Remove \(removing?.address ?? "this account") from this Mac?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible) {
-            Button("Remove account from this Mac", role: .destructive) { if let r = removing { model.removeAccount(r.id) }; removing = nil }
+        .confirmationDialog("Remove \(removing?.address ?? "this account")?", isPresented: Binding(get: { removing != nil }, set: { if !$0 { removing = nil } }), titleVisibility: .visible) {
+            Button("Remove account", role: .destructive) { if let r = removing { model.removeAccount(r.id) }; removing = nil }
             Button("Cancel", role: .cancel) { removing = nil }
         } message: {
-            Text("Your mail stays on the server. Only this Mac's copy and the password are taken away.")
+            Text("The password is removed from this Mac and from iCloud Keychain, so your iPhone and iPad lose it too; they ask you before they remove the account there. The copy of its mail on this Mac is removed. Your mail stays on the server.")
         }
     }
 
@@ -80,7 +80,7 @@ struct AccountsPane: View {
                     }
                     Spacer()
                     Button("Sign in again") { signingAgain = a }.accessibilityIdentifier("account-sign-in-again")
-                    Button("Remove account from this Mac") { removing = a }.tint(Theme.conversation).accessibilityIdentifier("account-remove")
+                    Button("Remove account") { removing = a }.tint(Theme.conversation).accessibilityIdentifier("account-remove")
                 }
                 .controlSize(.small)
             }
@@ -132,7 +132,8 @@ struct AccountSheet: View {
                     }
                 }
             }
-            Label("Your password is kept in this Mac's Keychain. It is never written to iCloud or to a file.", systemImage: "lock.fill")
+            Label(Keychain.deviceOnly ? "Your password is kept in this Mac's Keychain only (Settings › Security). Your iPhone and iPad ask for it themselves. Never in a file."
+                  : "Your password is kept in your iCloud Keychain, encrypted so only your devices can read it, and your iPhone and iPad can use it. Never in a file.", systemImage: "lock.fill")
                 .font(.caption).foregroundStyle(.secondary)
             if let problem { Text(problem).font(.callout).foregroundStyle(Theme.danger).accessibilityIdentifier("sign-in-problem") }
             HStack {

@@ -247,7 +247,7 @@ struct MobileSettings: View {
                         }
                     }
                     Button { addAccount = true } label: { Label("Add account", systemImage: "plus.circle") }.accessibilityIdentifier("settings-add-account")
-                } header: { Text("Accounts") } footer: { Text("Accounts, rules and answers come from your Mac. Passwords come through iCloud Keychain.") }
+                } header: { Text("Accounts") } footer: { Text(Keychain.deviceOnly ? "Accounts, rules and answers come from your Mac. Passwords are kept on this device only: type each app password once." : "Accounts, rules and answers come from your Mac. Passwords come through iCloud Keychain.") }
                 Section {
                     Toggle("Safe mode", isOn: $m.settings.safeMode).tint(.orange).accessibilityIdentifier("settings-safe-mode")
                     if model.settings.safeMode {
