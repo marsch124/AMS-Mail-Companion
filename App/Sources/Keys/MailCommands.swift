@@ -1,15 +1,23 @@
 import SwiftUI
 import MailCompanionCore
 
+/// The words of a menu line whose key is not a real menu shortcut: "Reply  (R)" — 0.21: in brackets, so the lines do not look ragged.
+enum MenuWords {
+    static func line(_ a: MailAction, _ settings: AppSettings) -> String {
+        guard let k = KeyRules.key(for: a, in: settings) else { return a.title }
+        return "\(a.title)  (\(k.label))"
+    }
+}
+
 /// A real menu line for one action. Keys with ⌘ are real shortcuts; a single letter would steal typing,
-/// so it is shown as trailing text: "Reply    R".
+/// so it is shown as text after the words: "Reply  (R)".
 private struct ActionMenuItem: View {
     let model: AppModel
     let action: MailAction
     var body: some View {
         let key = KeyRules.key(for: action, in: model.settings)
         let line = Button { model.perform(action) } label: {
-            Text(key.map { $0.command && action != .showKeys ? action.title : "\(action.title)    \($0.label)" } ?? action.title)
+            Text(key.map { $0.command && action != .showKeys ? action.title : MenuWords.line(action, model.settings) } ?? action.title)
         }
         .disabled(!model.canPerform(action))
         // 0.15.3: ⇧⌘? is the Mac's own key for its Help menu, so it is caught by the key monitor, not by a menu shortcut.
@@ -57,6 +65,8 @@ struct MailCommands: Commands {
             Divider()
             item(.toggleFolders); item(.loadPictures); item(.readingView)
         }
+        // 0.21: no "New Window" on ⌘N (two menu lines on one key); ⌘N belongs to Write when a key set gives it.
+        CommandGroup(replacing: .newItem) { }
         CommandGroup(replacing: .help) {
             item(.showKeys); item(.commandBox)
         }

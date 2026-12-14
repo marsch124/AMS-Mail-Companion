@@ -17,12 +17,12 @@ struct MobileFolders: View {
             if typed.trimmingCharacters(in: .whitespaces).isEmpty {
                 Section {
                     if model.accounts.count > 1 {
-                        Label("All Inboxes", systemImage: "tray.2").tag(ListRules.allInboxesID).badge(model.waitingCounts.values.reduce(0, +))
+                        Label("All Inboxes", systemImage: "tray.2").tag(ListRules.allInboxesID).badge(notRead(model.waitingCounts.values.reduce(0, +)))
                             .accessibilityIdentifier("folder-all-inboxes")
                     }
                     ForEach(model.inboxFolderIDs, id: \.self) { id in
                         Label(model.account(String(id.split(separator: "|").first ?? ""))?.name ?? "Inbox", systemImage: "tray")
-                            .tag(id).badge(model.waitingCounts[id] ?? 0)
+                            .tag(id).badge(notRead(model.waitingCounts[id] ?? 0))
                     }
                 }
                 let favs = folders(model.settings.favouriteFolderIDs)
@@ -50,15 +50,19 @@ struct MobileFolders: View {
         HStack(spacing: 6) {
             Image(systemName: "folder").foregroundStyle(Theme.folders)
             Text(f.name)
-            Text(model.account(f.accountID)?.name ?? "").font(.caption).foregroundStyle(.secondary)
+            if model.accounts.count > 1, let a = model.account(f.accountID) { AccountTag(account: a) }
         }.tag(f.id)
     }
+    /// 0.21: a figure next to its name — "2 not read", never a bare number.
+    private func notRead(_ n: Int) -> Text? { n > 0 ? Text("\(n) not read") : nil }
 }
 
 /// The mail list: newest first, plain search above, the four swipes, pull down to check for mail.
 struct MobileList: View {
     @Environment(AppModel.self) private var model
     @Binding var openID: String?
+    /// 0.21: the four swipes are explained once, on this device only; "Got it" hides the line for good.
+    @AppStorage("swipeHintSeen") private var swipeHintSeen = false
 
     var body: some View {
         @Bindable var m = model
@@ -70,7 +74,8 @@ struct MobileList: View {
         }
         .listStyle(.plain)
         .accessibilityIdentifier("conversation-list")
-        .searchable(text: $m.searchText, prompt: "Search all mail")
+        // 0.21: the prompt says where search looks (the setting comes over from the Mac).
+        .searchable(text: $m.searchText, prompt: ListRules.placeholder(field: model.settings.searchField, folderName: model.settings.searchPlace == .thisFolder ? model.shownFolderName : nil))
         .refreshable { await model.sync(listFolders: false) }
         .overlay(alignment: .top) { MobileStatusBar() }
         .safeAreaInset(edge: .top, spacing: 0) { MobileTopStrips() }   // 0.21: invented mail, Safe mode, what happened
@@ -83,6 +88,20 @@ struct MobileList: View {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { model.perform(.newMail) } label: { HStack(spacing: 4) { Image(systemName: "square.and.pencil"); Text("Write") } }
                     .disabled(!model.canPerform(.newMail)).accessibilityIdentifier("write")
+            }
+        }
+        .safeAreaInset(edge: .top) {
+            if !swipeHintSeen, !model.conversations.isEmpty {
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    Image(systemName: "hand.draw").foregroundStyle(Theme.list)
+                    Text("Swipe a mail right: Move, or all the way to Archive. Left: Mark read or not read, or all the way to Trash.")
+                        .font(.footnote).fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 4)
+                    Button("Got it") { swipeHintSeen = true }.font(.footnote.weight(.semibold)).accessibilityIdentifier("swipe-hint-done")
+                }
+                .padding(.horizontal, 12).padding(.vertical, 6)
+                .background(.regularMaterial)
+                .accessibilityElement(children: .contain).accessibilityIdentifier("swipe-hint")
             }
         }
         .safeAreaInset(edge: .bottom) {
@@ -113,8 +132,8 @@ struct MobileStatusBar: View {
                 HStack(spacing: 4) {
                     if model.isSyncing { ProgressView().controlSize(.mini) }
                     else {
-                        Image(systemName: problem ? "exclamationmark.circle.fill" : "checkmark.circle.fill")
-                            .foregroundStyle(problem ? Color.orange : Color.green)
+                        Image(systemName: problem ? "exclamationmark.triangle.fill" : "checkmark.seal.fill")
+                            .foregroundStyle(problem ? Theme.warning : Theme.success)
                             .symbolEffect(.bounce, value: bounce)
                     }
                     Text(text).lineLimit(1)
@@ -138,19 +157,24 @@ struct MobileStatusBar: View {
     }
 }
 
-/// One row: sender and time, subject, the first words; a blue dot while not read.
+/// One row: sender and time, subject, the first words; a blue dot while not read (0.21: the same sign as on the Mac,
+/// no bold); a star when starred; the account's name in All Inboxes and search.
 struct MobileRow: View {
     @Environment(AppModel.self) private var model
     let c: Conversation
     var body: some View {
         let newest = c.newest
+        let account = newest.flatMap { model.account($0.accountID) }
+        let showAccount = model.accounts.count > 1 && (model.showsAllInboxes || model.isSearching)
         HStack(alignment: .top, spacing: 6) {
-            Circle().fill(c.hasUnread ? Theme.list : .clear).frame(width: 8, height: 8).padding(.top, 6)
+            Group { if c.hasUnread { UnreadDot(size: 9) } else { Color.clear.frame(width: 9, height: 9) } }.padding(.top, 6)
             VStack(alignment: .leading, spacing: 1) {
                 HStack {
-                    Text(newest?.from.display ?? "").font(.body.weight(c.hasUnread ? .semibold : .regular)).lineLimit(1)
-                    if c.messages.count > 1 { Text("\(c.messages.count)").font(.caption).foregroundStyle(.secondary) }
+                    Text(newest?.from.display ?? "").font(.body).lineLimit(1)
+                    if c.messages.count > 1 { Text("\(c.messages.count)").font(.caption).foregroundStyle(.secondary).accessibilityLabel("\(c.messages.count) mails") }
                     Spacer()
+                    if showAccount, let account { AccountTag(account: account) }
+                    if c.messages.contains(where: \.isStarred) { Image(systemName: "star.fill").font(.caption).foregroundStyle(Theme.star).accessibilityLabel("Starred") }
                     Text(newest.map { MobileRow.when($0.date) } ?? "").font(.caption).foregroundStyle(.secondary)
                 }
                 Text(newest?.subject ?? "").font(.subheadline).lineLimit(1)

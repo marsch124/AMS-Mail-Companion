@@ -49,7 +49,7 @@ struct AddToCalendarView: View {
     var pictureCalendars: [CalendarAdder.Choice]? = nil
     var pictureParagon = false
 
-    private static let accent = Color.red   // the calendar's own colour: its heading, its mark, its Save button
+    private static var accent: Color { Theme.calendar }   // the calendar's own colour: its heading, its mark, its Save button (0.21: no longer red)
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
@@ -69,7 +69,7 @@ struct AddToCalendarView: View {
             // 0.21 (U-M19): why Save is grey, under the form (before, the reason never showed).
             if !noAccess, proposal != nil, let why = draft.problem { Text(why).font(.caption).foregroundStyle(.orange).accessibilityIdentifier("calendar-why-not") }
             HStack {
-                if let problem { Text(problem).font(.caption).foregroundStyle(.red) }
+                if let problem { Text(problem).font(.caption).foregroundStyle(Theme.danger) }
                 Spacer()
                 Button("Cancel") { model.sheet = nil }.keyboardShortcut(.cancelAction).accessibilityIdentifier("calendar-cancel")
                 Button("Save") { save() }
@@ -87,51 +87,91 @@ struct AddToCalendarView: View {
         .task { await start() }
     }
 
+    /// 0.21: plain rows, not a Mac Form (where typed text runs from the right); Notes is a text box where Return starts a new line
+    /// and never saves the event.
     private var form: some View {
-        Form {
-            TextField("Name", text: $draft.title).accessibilityIdentifier("calendar-name")
-            DatePicker("Starts", selection: Binding(get: { draft.start }, set: { draft.moveStart(to: $0) }))
-                .accessibilityIdentifier("calendar-start")
-            DatePicker("Ends", selection: $draft.end, in: draft.start...).accessibilityIdentifier("calendar-end")
+        Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 8, verticalSpacing: 6) {
+            GridRow {
+                label("Name")
+                TextField("Name", text: $draft.title).textFieldStyle(.roundedBorder).labelsHidden().accessibilityIdentifier("calendar-name")
+            }
+            GridRow {
+                label("Starts")
+                DatePicker("Starts", selection: Binding(get: { draft.start }, set: { draft.moveStart(to: $0) })).labelsHidden()
+                    .accessibilityIdentifier("calendar-start")
+            }
+            GridRow {
+                label("Ends")
+                DatePicker("Ends", selection: $draft.end, in: draft.start...).labelsHidden().accessibilityIdentifier("calendar-end")
+            }
             if let p = proposal {
-                // Says where the time came from, so a wrong guess is caught before Save.
-                Text(p.timeFound ? "Time read from the mail: “\(p.readFrom ?? "")”" : "No time found in the mail — please check the start.")
-                    .font(.caption).foregroundStyle(p.timeFound ? Color.secondary : Color.orange)
-                    .accessibilityIdentifier("calendar-read-from")
-            }
-            Picker("Calendar", selection: $draft.calendarID) {
-                ForEach(calendars) { c in
-                    Text(c.title + "  ·  " + c.account).tag(c.id)
+                GridRow {
+                    Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                    // Says where the time came from, so a wrong guess is caught before Save.
+                    Group {
+                        if p.timeFound { Text("Time read from the mail: “\(p.readFrom ?? "")”").foregroundStyle(.secondary) }
+                        else { Label("No time found in the mail — please check the start.", systemImage: "exclamationmark.triangle.fill").foregroundStyle(Theme.warning) }
+                    }
+                    .font(.caption).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("calendar-read-from")
                 }
-            }.accessibilityIdentifier("calendar-calendar")
+            }
+            GridRow {
+                label("Calendar")
+                Picker("Calendar", selection: $draft.calendarID) {
+                    ForEach(calendars) { c in
+                        Text(c.title + "  ·  " + c.account).tag(c.id)
+                    }
+                }.labelsHidden().fixedSize().accessibilityIdentifier("calendar-calendar")
+            }
             if let join = proposal?.join {
-                LabeledContent("Join link") {
+                GridRow {
+                    label("Join link")
                     Label(join.service, systemImage: "video").foregroundStyle(Self.accent)
-                        .help(join.url.absoluteString)
-                }.accessibilityIdentifier("calendar-join")
+                        .help(join.url.absoluteString).accessibilityIdentifier("calendar-join")
+                }
             }
-            TextField("Notes", text: $draft.notes, axis: .vertical).lineLimit(2...4).accessibilityIdentifier("calendar-notes")
-            Toggle(isOn: $paragonTask) {
-                Text("Also a PARAGON task to prepare").foregroundStyle(Theme.keys)
+            GridRow(alignment: .top) {
+                label("Notes")
+                TextEditor(text: $draft.notes).font(.body).frame(height: 54)
+                    .scrollContentBackground(.hidden).padding(3)
+                    .background(RoundedRectangle(cornerRadius: 5).strokeBorder(.secondary.opacity(0.4)))
+                    .accessibilityIdentifier("calendar-notes")
             }
-            #if os(macOS)
-            .toggleStyle(.checkbox)
-            #endif
-            .accessibilityIdentifier("calendar-paragon")
+            GridRow {
+                Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                Toggle(isOn: $paragonTask) {
+                    Text("Also a PARAGON task to prepare").foregroundStyle(Theme.keys)
+                }
+                #if os(macOS)
+                .toggleStyle(.checkbox)
+                #endif
+                .accessibilityIdentifier("calendar-paragon")
+            }
             if paragonTask {
-                Picker("Task due", selection: $dayBefore) {
-                    Text("The day before").tag(true); Text("On the day").tag(false)
-                }.pickerStyle(.segmented).accessibilityIdentifier("calendar-paragon-due")
-                Text("PARAGON's Inbox gets “Prepare: \(draft.title)”, due \(dueWords), with a link back to this mail.")
-                    .font(.caption).foregroundStyle(.secondary).accessibilityIdentifier("calendar-paragon-line")
+                GridRow {
+                    label("Task due")
+                    Picker("Task due", selection: $dayBefore) {
+                        Text("The day before").tag(true); Text("On the day").tag(false)
+                    }.pickerStyle(.segmented).labelsHidden().fixedSize().accessibilityIdentifier("calendar-paragon-due")
+                }
+                GridRow {
+                    Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                    Text("PARAGON's Inbox gets “Prepare: \(draft.title)”, due \(dueWords), with a link back to this mail.")
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("calendar-paragon-line")
+                }
             }
         }
-        .formStyle(.grouped).scrollDisabled(true)
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func label(_ s: String) -> some View {
+        Text(s).font(.callout).foregroundStyle(.secondary).gridColumnAlignment(.trailing)
     }
 
     private var dueWords: String {
         ParagonLink.prepareDay(eventStart: draft.start, dayBefore: dayBefore)
-            .formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).locale(Locale(identifier: "en_SE")))
+            .formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated))
     }
 
     private func start() async {
@@ -159,10 +199,8 @@ struct AddToCalendarView: View {
         if pictureCalendars != nil { model.sheet = nil; return }
         do {
             try CalendarAdder.shared.add(draft)
-            let when = draft.start.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour(.twoDigits(amPM: .omitted)).minute()
-                .locale(Locale(identifier: "en_SE")))
-            let added = "Added to your calendar: \(draft.title), \(when)."
-            model.tell(added, .success)
+            let when = draft.start.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour(.twoDigits(amPM: .omitted)).minute())
+            model.tell("Added to your calendar: \(draft.title), \(when).", .success)
             if paragonTask, let m = model.selectedConversation?.newest {
                 let due = dueWords
                 model.openChecked(ParagonLink.prepareLink(for: m, event: draft.title,

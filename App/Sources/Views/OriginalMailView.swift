@@ -26,13 +26,13 @@ struct OriginalMailView: View {
             HStack {
                 Text(message.subject).font(.headline).lineLimit(1)
                 Spacer()
-                Button("Done") { dismiss() }.keyboardShortcut(.cancelAction).buttonStyle(.borderedProminent).tint(Theme.conversation)
+                Button("Done") { dismiss() }.keyboardShortcut(.cancelAction).buttonStyle(FilledButtonStyle(color: Theme.conversation))
                     .accessibilityIdentifier("original-done")
             }.padding(8)
             if !allowed {
                 HStack {
                     Image(systemName: "photo.badge.exclamationmark").foregroundStyle(.secondary)
-                    Text("Pictures are blocked").font(.callout).foregroundStyle(.secondary)
+                    Text("Pictures from the internet are hidden").font(.callout).foregroundStyle(.secondary)
                     Spacer()
                     ActionButton(action: .loadPictures, tint: Theme.conversation).controlSize(.small)
                 }.padding(.horizontal, 8).padding(.bottom, 6)

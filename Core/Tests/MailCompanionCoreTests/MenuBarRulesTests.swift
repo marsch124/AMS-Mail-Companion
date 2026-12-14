@@ -68,17 +68,17 @@ final class MenuBarRulesTests: XCTestCase {
         func h(_ u: Int, _ n: Date?, _ ch: Date?, _ p: String?) -> String {
             MenuBarRules.hover(unread: u, newestUnread: n, checked: ch, problem: p, now: now, calendar: cal)
         }
-        XCTAssertEqual(h(0, nil, c, nil), "No new mail\nChecked 11:58")
-        XCTAssertEqual(h(1, at(5, 8, 47), c, nil), "1 new mail, newest at 08:47\nChecked 11:58")
-        XCTAssertEqual(h(3, at(4, 18, 34), c, nil), "3 new mails, newest at yesterday 18:34\nChecked 11:58")
+        XCTAssertEqual(h(0, nil, c, nil), "Everything is read\nChecked 11:58")
+        XCTAssertEqual(h(1, at(5, 8, 47), c, nil), "1 mail not read, newest at 08:47\nChecked 11:58")
+        XCTAssertEqual(h(3, at(4, 18, 34), c, nil), "3 mails not read, newest at yesterday 18:34\nChecked 11:58")
         XCTAssertEqual(h(3, at(5, 8, 47), c, "Cannot reach the server"), "Cannot reach the server\nLast checked: 11:58")
-        XCTAssertEqual(h(0, nil, nil, nil), "No new mail\nNot checked yet")
+        XCTAssertEqual(h(0, nil, nil, nil), "Everything is read\nNot checked yet")
     }
 
     func testMenuOrder() {
         typealias E = MenuBarRules.IconMenuEntry
         XCTAssertEqual(E.allCases, [.checkNow, .openApp, .goThrough, .settings, .separator, .quit])
-        XCTAssertEqual(E.allCases.map(\.title), ["Check for new mail now", "Open AMS Mail Companion",
+        XCTAssertEqual(E.allCases.map(\.title), ["Check for mail now", "Open AMS Mail Companion",
             "Go through the Inbox", "Settings…", "", "Quit AMS Mail Companion"])
     }
 }

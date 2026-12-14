@@ -43,10 +43,12 @@ struct GoThroughView: View {
             ConversationColumn()
                 .background(RoundedRectangle(cornerRadius: 10).stroke(.secondary.opacity(0.25)))
             HStack(spacing: 6) {
+                EqualWidthRow(spacing: 6) {
                 stepButton("Skip", symbol: "forward", action: .nextConversation, id: "go-through-skip") {
                     if rules.isAtLast { rules.skip() } else { model.perform(.nextConversation) }
                 }
                 stepButton("Back one", symbol: "backward", action: .previousConversation, id: "go-through-back") { model.perform(.previousConversation) }
+                }.fixedSize()
                 Spacer()
                 Button { model.perform(.goThrough) } label: {
                     HStack(spacing: 4) { Image(systemName: "xmark.circle"); Text("Stop"); EscKey(); KeyHint(action: .goThrough) }.fixedSize()
@@ -57,18 +59,18 @@ struct GoThroughView: View {
     }
 
     private func stepButton(_ title: String, symbol: String, action: MailAction, id: String, run: @escaping () -> Void) -> some View {
-        Button(action: run) { HStack(spacing: 4) { Image(systemName: symbol); Text(title); KeyHint(action: action) } }
+        Button(action: run) { HStack(spacing: 4) { Image(systemName: symbol); Text(title); KeyHint(action: action) }.fillsSlot() }
             .buttonStyle(.bordered).tint(Theme.list).accessibilityIdentifier(id)
     }
 
     private var endScreen: some View {
         VStack(spacing: 8) {
-            Image(systemName: "checkmark.circle").font(.largeTitle).foregroundStyle(Theme.list)
+            Image(systemName: "checkmark.seal").font(.largeTitle).foregroundStyle(Theme.list)   // 0.21: "all done" (the ring tick = chosen)
             Text("That is all for now").font(.title2.bold()).foregroundStyle(Theme.list).accessibilityIdentifier("go-through-end-title")
             Text(rules.summaryWords).font(.body).foregroundStyle(.secondary).accessibilityIdentifier("go-through-end-summary")
             Button { model.perform(.goThrough) } label: {
                 HStack(spacing: 4) { Image(systemName: "list.bullet"); Text("Back to the mail list"); EscKey() }
-            }.buttonStyle(.borderedProminent).tint(Theme.list).controlSize(.large).padding(.top, 4)
+            }.buttonStyle(FilledButtonStyle(color: Theme.list)).controlSize(.large).padding(.top, 4)
                 .accessibilityIdentifier("go-through-back-to-list")
         }
     }

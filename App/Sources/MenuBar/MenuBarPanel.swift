@@ -50,7 +50,7 @@ struct MenuBarPanel: View {
         HStack(spacing: 6) {
             Text("Mail").font(.headline).foregroundStyle(Theme.list)
             if model.menuUnread > 0 {
-                Text("\(model.menuUnread) new").font(.caption).foregroundStyle(Theme.list)
+                Text("\(model.menuUnread) not read").font(.caption).foregroundStyle(Theme.list)
                     .padding(.horizontal, 5).background(Theme.list.opacity(0.15), in: Capsule())
                     .accessibilityIdentifier("menubar-new-count")
             }
@@ -61,14 +61,13 @@ struct MenuBarPanel: View {
     }
 
     private var footer: some View {
-        HStack(spacing: 6) {
-            Button { model.perform(.checkNow) } label: { Label("Check now", systemImage: "arrow.clockwise") }
+        EqualWidthRow(spacing: 6) {   // 0.21: one width side by side; the main button full colour
+            Button { model.perform(.checkNow) } label: { Label("Check for mail now", systemImage: "arrow.clockwise").fillsSlot() }
                 .controlSize(.small).disabled(model.isSyncing).accessibilityIdentifier("menubar-check")
-            Button { close(); model.showSettingsWindow() } label: { Label("Settings", systemImage: "gearshape") }
+            Button { close(); model.showSettingsWindow() } label: { Label("Settings", systemImage: "gearshape").fillsSlot() }
                 .controlSize(.small).accessibilityIdentifier("menubar-settings")
-            Button { close(); model.showMainWindow() } label: { Label("Open Mail Companion", systemImage: "macwindow") }
-                .buttonStyle(.borderedProminent).controlSize(.small).accessibilityIdentifier("menubar-open")
-                .frame(maxWidth: .infinity, alignment: .trailing)
+            Button { close(); model.showMainWindow() } label: { Label("Open Mail Companion", systemImage: "macwindow").fillsSlot() }
+                .buttonStyle(FilledButtonStyle(color: Theme.list)).controlSize(.small).accessibilityIdentifier("menubar-open")
         }
     }
 
@@ -87,8 +86,8 @@ struct MenuBarPanel: View {
             HStack(spacing: 4) {
                 Image(systemName: open ? "chevron.down" : "chevron.right").font(.caption2).foregroundStyle(.secondary).frame(width: 10)
                 Text(g.person.display).font(.callout).foregroundStyle(g.unread > 0 ? .primary : .secondary).lineLimit(1)
-                if g.unread > 0 { Text("\(g.unread) new").font(.caption2).foregroundStyle(Theme.list) }
-                else { Text("\(g.messages.count)").font(.caption2).foregroundStyle(.secondary) }
+                if g.unread > 0 { Text("\(g.unread) not read").font(.caption2).foregroundStyle(Theme.list) }
+                else { Text("\(g.messages.count) mail\(g.messages.count == 1 ? "" : "s")").font(.caption2).foregroundStyle(.secondary) }
                 Spacer()
                 if hovered == "g:" + g.id && g.unread > 0 {
                     Button { model.menuMarkRead(g.messages) } label: { Label("Read all", systemImage: "envelope.open") }
@@ -107,7 +106,8 @@ struct MenuBarPanel: View {
 
     private func row(_ m: MailMessage) -> some View {
         HStack(alignment: .top, spacing: 5) {
-            Circle().fill(accountColour(m)).frame(width: 7, height: 7).padding(.top, 5)
+            Group { if m.isRead { Color.clear.frame(width: 7, height: 7) } else { UnreadDot(size: 7) } }.padding(.top, 5)   // 0.21: the dot = not read only
+                .help(model.account(m.accountID)?.name ?? "")
             VStack(alignment: .leading, spacing: 0) {
                 Text(m.subject.isEmpty ? "(no subject)" : m.subject).font(.callout).lineLimit(1)
                     .foregroundStyle(m.isRead ? .secondary : .primary)
@@ -130,6 +130,11 @@ struct MenuBarPanel: View {
         .onHover { hovered = $0 ? m.id : (hovered == m.id ? nil : hovered) }
         .onTapGesture { close(); model.show(message: m) }
         .help("Click to open this mail in the window")
+        .accessibilityElement(children: .combine).accessibilityAddTraits(.isButton)
+        .accessibilityLabel("\(m.isRead ? "" : "Not read. ")\(m.from.display): \(m.subject.isEmpty ? "no subject" : m.subject)")
+        .accessibilityAction { close(); model.show(message: m) }
+        .accessibilityAction(named: "Archive") { model.menuPutAway(m) }
+        .accessibilityAction(named: "Mark read") { model.menuMarkRead([m]) }
         .accessibilityIdentifier("menubar-mail")
     }
 

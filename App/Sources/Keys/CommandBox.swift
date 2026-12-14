@@ -39,7 +39,7 @@ struct CommandBox: View {
                 Button("Cancel") { model.sheet = nil }.keyboardShortcut(.cancelAction).accessibilityIdentifier("command-box-cancel")
                 Spacer()
                 Button { run() } label: { Text(chosen.map { "Do: \($0.title)" } ?? "Do") }
-                    .buttonStyle(.borderedProminent).tint(Theme.keys)
+                    .buttonStyle(FilledButtonStyle(color: Theme.keys))
                     .disabled(chosen.map { !model.canPerform($0) } ?? true)
                     .accessibilityIdentifier("command-box-do")
             }

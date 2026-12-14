@@ -88,7 +88,7 @@ struct ComposeView: View {
                 Menu {
                     ForEach(model.accounts) { a in
                         Button { var m = current; m.accountID = a.id; model.update(draft: m) } label: {
-                            Label("\(a.name) — \(a.address)", systemImage: a.id == current.accountID ? "checkmark.circle.fill" : "circle.fill")
+                            Label("\(a.name) — \(a.address)", systemImage: a.id == current.accountID ? "checkmark.circle.fill" : "circle")   // ring tick = chosen
                         }
                         .accessibilityIdentifier("compose-from-\(a.id)")
                     }
@@ -102,11 +102,10 @@ struct ComposeView: View {
     @ViewBuilder private var fromLabel: some View {
         if let a = model.account(current.accountID) {
             HStack(spacing: 5) {
-                Circle().fill(Color(hex: a.colourHex)).frame(width: 9, height: 9).accessibilityHidden(true)
-                Text(a.name).font(.body.weight(.semibold))
+                AccountTag(account: a)   // 0.21: the account by name (a dot means "not read" only)
                 Text(ComposeRules.fromLine(a)).font(.body).foregroundStyle(.secondary).accessibilityIdentifier("compose-from-line")
             }
-        } else { Text("No account").font(.body).foregroundStyle(.red) }
+        } else { Text("No account").font(.body).foregroundStyle(Theme.danger) }
     }
 
     // MARK: Standard answers
@@ -195,9 +194,9 @@ struct ComposeView: View {
 
     private var bottom: some View {
         VStack(alignment: .leading, spacing: 4) {
-            if showBlocking { ForEach(problems.blocking, id: \.self) { Text($0).font(.callout).foregroundStyle(.red).accessibilityIdentifier("compose-blocking") } }
+            if showBlocking { ForEach(problems.blocking, id: \.self) { Text($0).font(.callout).foregroundStyle(Theme.danger).accessibilityIdentifier("compose-blocking") } }
             if !problems.warnings.isEmpty {
-                ForEach(problems.warnings, id: \.self) { Label($0, systemImage: "exclamationmark.triangle").font(.caption).foregroundStyle(Theme.search).accessibilityIdentifier("compose-warning") }
+                ForEach(problems.warnings, id: \.self) { Label($0, systemImage: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(Theme.warning).accessibilityIdentifier("compose-warning") }
             }
             if model.settings.safeMode { Text("Safe mode is on — nothing is sent").font(.callout).foregroundStyle(.secondary).accessibilityIdentifier("compose-safe-mode") }
             HStack {
@@ -209,7 +208,7 @@ struct ComposeView: View {
                 Button { sendPressed() } label: {
                     HStack(spacing: 6) { Text(warnedOnce ? "Send anyway" : "Send"); Text("⌘↩").font(.caption.monospaced()).opacity(0.85) }
                 }
-                .buttonStyle(.borderedProminent).tint(Theme.list)
+                .buttonStyle(FilledButtonStyle(color: Theme.list))
                 .keyboardShortcut(.return, modifiers: .command)
                 .disabled(model.settings.safeMode)
                 .accessibilityIdentifier("compose-send")

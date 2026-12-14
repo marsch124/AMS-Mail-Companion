@@ -26,7 +26,7 @@ struct FolderColumn: View {
                 Section {
                     if inboxes.count >= 2 { AllInboxesRow(waiting: inboxes.reduce(0) { $0 + waiting($1.1) }) }
                     ForEach(inboxes, id: \.1.id) { a, f in
-                        FolderRow(folder: f, title: a.name, dot: Color(hex: a.colourHex), waiting: waiting(f), inboxAction: inboxAction(f))
+                        FolderRow(folder: f, title: a.name, waiting: waiting(f), inboxAction: inboxAction(f))
                     }
                     if inboxes.count >= 2 {
                         HStack(spacing: 4) {
@@ -34,15 +34,18 @@ struct FolderColumn: View {
                         }.font(.caption).foregroundStyle(.secondary).accessibilityIdentifier("switch-account-caption")
                     }
                 } header: { head("Inboxes") }
-                if !favourites.isEmpty {
-                    Section {
-                        ForEach(favourites) { f in FolderRow(folder: f, title: f.name, dot: dot(f), waiting: 0) }
-                            .onMove { model.settings.favouriteFolderIDs.move(fromOffsets: $0, toOffset: $1) }
-                    } header: { head("Favourites") }
-                }
+                Section {
+                    // 0.21: say how a folder gets here, and how to change the order.
+                    Text(favourites.isEmpty ? "Point at a folder and press “+ Favourite” (or right-click it) to keep it here."
+                                            : "Drag to change the order. Right-click to remove.")
+                        .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("favourites-hint")
+                    ForEach(favourites) { f in FolderRow(folder: f, title: f.name, account: tagAccount(f), waiting: 0) }
+                        .onMove { model.settings.favouriteFolderIDs.move(fromOffsets: $0, toOffset: $1) }
+                } header: { head("Favourites") }
                 if !recent.isEmpty {
                     Section {
-                        ForEach(recent) { f in FolderRow(folder: f, title: f.name, dot: dot(f), waiting: 0) }
+                        ForEach(recent) { f in FolderRow(folder: f, title: f.name, account: tagAccount(f), waiting: 0) }
                     } header: { head("Recently used") }
                 }
                 ForEach(model.accounts) { a in
@@ -75,7 +78,8 @@ struct FolderColumn: View {
         switch inboxes.firstIndex(where: { $0.1.id == f.id }) { case 0: .firstInbox; case 1: .secondInbox; default: nil }
     }
     private func head(_ s: String) -> some View { Text(s).font(.caption.bold()).foregroundStyle(Theme.folders) }
-    private func dot(_ f: MailFolder) -> Color { model.account(f.accountID).map { Color(hex: $0.colourHex) } ?? .secondary }
+    /// The account tag beside a favourite or recent folder — only when there is more than one account.
+    private func tagAccount(_ f: MailFolder) -> MailAccount? { model.accounts.count > 1 ? model.account(f.accountID) : nil }
     private func waiting(_ f: MailFolder) -> Int { model.waitingCounts[f.id] ?? 0 }
 }
 
@@ -83,7 +87,7 @@ private struct FolderRow: View {
     @Environment(AppModel.self) private var model
     let folder: MailFolder
     let title: String
-    let dot: Color
+    var account: MailAccount? = nil
     let waiting: Int
     var inboxAction: MailAction? = nil
     @State private var targeted = false
@@ -93,10 +97,12 @@ private struct FolderRow: View {
         let isFav = model.settings.favouriteFolderIDs.contains(folder.id)
         Button { model.select(folderID: folder.id) } label: {
             HStack(spacing: 6) {
-                Circle().fill(dot).frame(width: 8, height: 8)
+                // 0.21: a folder sign, not a dot (the dot means "not read" only); the account in words when it is not the title.
+                Image(systemName: inboxAction != nil ? "tray" : "folder").foregroundStyle(Theme.folders).frame(width: 16)
                 Text(title).fontWeight(selected ? .semibold : .regular).lineLimit(1)
+                if let account { AccountTag(account: account) }
                 Spacer(minLength: 2)
-                if waiting > 0 { Text("\(waiting) waiting").font(.caption).foregroundStyle(.secondary) }
+                if waiting > 0 { Text("\(waiting) not read").font(.caption).foregroundStyle(.secondary) }
                 if let inboxAction { KeyHint(action: inboxAction) }
             }
             .padding(.vertical, 1).padding(.horizontal, 4)
@@ -156,16 +162,16 @@ private struct AllInboxesRow: View {
         let selected = model.showsAllInboxes
         Button { model.select(folderID: ListRules.allInboxesID) } label: {
             HStack(spacing: 6) {
-                Image(systemName: "tray.2").foregroundStyle(Theme.folders).frame(width: 8)
+                Image(systemName: "tray.2").foregroundStyle(Theme.folders).frame(width: 16)
                 Text("All Inboxes").fontWeight(selected ? .semibold : .regular).lineLimit(1)
                 Spacer(minLength: 2)
-                if waiting > 0 { Text("\(waiting) waiting").font(.caption).foregroundStyle(.secondary) }
+                if waiting > 0 { Text("\(waiting) not read").font(.caption).foregroundStyle(.secondary) }
             }
             .padding(.vertical, 1).padding(.horizontal, 4)
             .background(RoundedRectangle(cornerRadius: Theme.folderSelection?.corner ?? 5).fill(selected ? (Theme.folderSelection?.fill ?? Theme.folders.opacity(0.18)) : .clear))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain).help("iCloud and Gmail in one list — each row's dot shows its account")
+        .buttonStyle(.plain).help("iCloud and Gmail in one list — each row shows its account's name")
         .accessibilityIdentifier("folder-row-All Inboxes").accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
@@ -207,6 +213,7 @@ private struct FolderTree: View {
     let parentPath: String
     let depth: Int
     @State private var open: Set<String> = []
+    @State private var hover: String?
 
     private func symbol(_ f: MailFolder) -> String {
         switch f.role { case .inbox: "tray"; case .sent: "paperplane"; case .drafts: "doc"; case .trash: "trash"; case .archive: "archivebox"; case .junk: "xmark.bin"; case .other: "folder" }
@@ -228,7 +235,12 @@ private struct FolderTree: View {
                             Image(systemName: symbol(f)).foregroundStyle(Theme.folders).frame(width: 16)
                             Text(f.name).fontWeight(selected ? .semibold : .regular).lineLimit(1)
                             Spacer(minLength: 2)
-                            if let n = model.waitingCounts[f.id], n > 0 { Text("\(n)").font(.caption).foregroundStyle(.secondary) }
+                            if hover == f.id, !model.settings.favouriteFolderIDs.contains(f.id) {
+                                Button { model.settings.favouriteFolderIDs.append(f.id) } label: { Text("+ Favourite").font(.caption) }
+                                    .buttonStyle(.borderless).foregroundStyle(Theme.folders).help("Keep \(f.name) under Favourites, on top")
+                                    .accessibilityIdentifier("add-favourite-\(f.name)")
+                            }
+                            if let n = model.waitingCounts[f.id], n > 0 { Text("\(n) not read").font(.caption).foregroundStyle(.secondary) }
                         }
                         .padding(.vertical, 1).padding(.horizontal, 4)
                         .background(RoundedRectangle(cornerRadius: Theme.folderSelection?.corner ?? 5).fill(selected ? (Theme.folderSelection?.fill ?? Theme.folders.opacity(0.18)) : .clear))
@@ -236,6 +248,11 @@ private struct FolderTree: View {
                     }.buttonStyle(.plain)
                 }
                 .padding(.leading, CGFloat(depth) * 12)
+                .onHover { inside in if inside { hover = f.id } else if hover == f.id { hover = nil } }
+                .contextMenu {
+                    if model.settings.favouriteFolderIDs.contains(f.id) { Button("Remove from Favourites") { model.settings.favouriteFolderIDs.removeAll { $0 == f.id } } }
+                    else { Button("Add to Favourites") { model.settings.favouriteFolderIDs.append(f.id) } }
+                }
                 .accessibilityIdentifier("tree-row-\(f.name)")
                 .accessibilityAddTraits(selected ? .isSelected : [])
                 .dropDestination(for: MailDrag.self) { items, _ in

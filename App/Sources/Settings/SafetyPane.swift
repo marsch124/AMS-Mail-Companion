@@ -13,11 +13,11 @@ struct SafetyPane: View {
         VStack(spacing: 0) {
             Form {
                 Section {
-                    Toggle("Safe mode", isOn: safe).tint(Theme.conversation).accessibilityIdentifier("safety-safe-mode")
+                    Toggle("Safe mode", isOn: safe).tint(Theme.list).accessibilityIdentifier("safety-safe-mode")
                     Text("Read only: nothing is moved, sent or changed while this is on.").font(.callout).foregroundStyle(.secondary)
                 }
                 Section("Swipes") {
-                    Toggle("Long swipe deletes without asking", isOn: noAsk).tint(Theme.conversation).accessibilityIdentifier("safety-trash-no-ask")
+                    Toggle("Long swipe moves to Trash without asking", isOn: noAsk).tint(Theme.list).accessibilityIdentifier("safety-trash-no-ask")
                     Text("Off: a long swipe from right to left asks before the mail goes to the Trash. On: it goes at once. Undo brings it back.").font(.callout).foregroundStyle(.secondary)
                 }
                 Section("Always true") {

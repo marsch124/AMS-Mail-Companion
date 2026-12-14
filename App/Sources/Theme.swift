@@ -11,8 +11,10 @@ enum Theme {
     static var list: Color { Self.color(palette.list) }                // blue: the mail list and the main button
     static var moveTint: Color { .indigo }                              // 0.10: Move (swipe and buttons), indigo beside Archive's violet
     static var conversation: Color { Self.color(palette.conversation) } // warm red / clay: the conversation
-    static var search: Color { Self.color(palette.search) }            // amber: search
+    static var search: Color { Self.color(palette.search) }            // pink: search (0.21: amber is the star's alone)
     static var keys: Color { Self.color(palette.keys) }                // green: keys and the Command-K box
+    /// 0.21: Add to calendar has its own colour (it was red, and red means danger only).
+    static var calendar: Color { Self.color(palette.personTwo) }
     /// The soft background of each column in the looks that have one (Candy, Bleached, Sunny, Sleepy); nil = the Mac's own.
     static var folderPage: Color? { LookRules.page(for: look).map { color($0.folders) } }
     static var listPage: Color? { LookRules.page(for: look).map { color($0.list) } }
@@ -30,7 +32,21 @@ enum Theme {
     /// How strong a card's colour wash is, 0 to 1 (use as `.opacity(Theme.tintStrength)`).
     static var tintStrength: Double { LookRules.tintStrength(for: look) }
     /// A colour per person in a conversation, steady for the same address.
-    static var people: [Color] { [conversation, color(palette.personTwo), keys, search, color(palette.personFive)] }
+    static var people: [Color] { [conversation, color(palette.personTwo), keys, list, color(palette.personFive)] }
+
+    // MARK: Signals (0.21) — ONE meaning each, the SAME in every look; looks change part colours and pages only.
+    /// Danger, Trash, something went wrong. Nothing else is red.
+    static var danger: Color { color(LookRules.signals.danger) }
+    /// Check this, a problem, a warning (with a triangle). Nothing else is orange.
+    static var warning: Color { color(LookRules.signals.warning) }
+    /// Done, signed in, all clear.
+    static var success: Color { color(LookRules.signals.success) }
+    /// The star, and only the star.
+    static var star: Color { color(LookRules.signals.star) }
+    /// Not read: the dot, the counts. Nothing else is this blue dot.
+    static var unread: Color { color(LookRules.signals.unread) }
+    /// A calm slate for notes that are neither good nor bad (the invented-mail strip, with an info sign).
+    static var calm: Color { color(LookColor(day: "#4F5D6E", night: "#A9B4C2")) }
 
     /// A colour of a look: one value by day, one by night, switching with the Mac's appearance.
     static func color(_ c: LookColor) -> Color {
@@ -77,9 +93,11 @@ struct ActionButton: View {
     let action: MailAction
     var tint: Color = Theme.conversation
     var main = false                   // 0.8: the screen's main button, full colour
+    var fill = false                   // 0.21: stretch to its slot in an EqualWidthRow
     var body: some View {
         let b = Button { model.perform(action) } label: {
             HStack(spacing: 4) { Image(systemName: action.symbol); Text(action.title); KeyHint(action: action) }
+                .frame(maxWidth: fill ? .infinity : nil)
         }
         Group { if main { b.buttonStyle(FilledButtonStyle(color: tint)) } else { b.buttonStyle(.bordered) } }.tint(tint).disabled(!model.canPerform(action))
         .accessibilityIdentifier("action-\(action.rawValue)")
@@ -120,3 +138,54 @@ extension View {
     }
 }
 
+
+/// 0.21: side-by-side buttons share one width — the widest one's. Give each button's label `.fillsSlot()` so it stretches.
+struct EqualWidthRow: Layout {
+    var spacing: CGFloat = 8
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard !subviews.isEmpty else { return .zero }
+        let sizes = subviews.map { $0.sizeThatFits(.unspecified) }
+        let w = sizes.map(\.width).max() ?? 0, h = sizes.map(\.height).max() ?? 0
+        let ideal = w * CGFloat(subviews.count) + spacing * CGFloat(subviews.count - 1)
+        return CGSize(width: min(ideal, proposal.width ?? ideal), height: h)   // narrower room: all shrink alike
+    }
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard !subviews.isEmpty else { return }
+        let w = (bounds.width - spacing * CGFloat(subviews.count - 1)) / CGFloat(subviews.count)
+        let h = subviews.map { $0.sizeThatFits(.unspecified).height }.max() ?? 0
+        for (i, v) in subviews.enumerated() {
+            v.place(at: CGPoint(x: bounds.minX + CGFloat(i) * (w + spacing), y: bounds.midY), anchor: .leading,
+                    proposal: ProposedViewSize(width: w, height: h))
+        }
+    }
+}
+
+extension View {
+    /// A button label that fills its slot in an `EqualWidthRow`.
+    func fillsSlot() -> some View { frame(maxWidth: .infinity) }
+}
+
+/// 0.21: which mailbox a mail belongs to, in words: a small tag with the account's name in its colour ("iCloud", "Gmail").
+/// The account colour lives only here and in the account's own places — never on the unread dot.
+struct AccountTag: View {
+    let account: MailAccount
+    var body: some View {
+        let c = Color(hex: account.colourHex)
+        Text(account.name).font(.caption2.weight(.semibold)).lineLimit(1).foregroundStyle(c)
+            .padding(.horizontal, 4).padding(.vertical, 0.5)
+            .background(c.opacity(0.12), in: RoundedRectangle(cornerRadius: 4))
+            .overlay(RoundedRectangle(cornerRadius: 4).strokeBorder(c.opacity(0.5), lineWidth: 0.5))
+            .fixedSize()
+            .accessibilityLabel("Account \(account.name)")
+            .accessibilityIdentifier("account-tag")
+    }
+}
+
+/// 0.21: the one sign for "not read": a filled dot in the fixed unread blue. Read mail has no dot.
+struct UnreadDot: View {
+    var size: CGFloat = 9
+    var body: some View {
+        Circle().fill(Theme.unread).frame(width: size, height: size)
+            .accessibilityLabel("Not read").accessibilityIdentifier("unread-dot")
+    }
+}

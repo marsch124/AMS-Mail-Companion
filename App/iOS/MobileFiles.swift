@@ -38,7 +38,7 @@ struct MobileFiles: View {
                 .accessibilityLabel("Open \(a.filename)")
                 FileRiskLine(finding: RiskyFileRules.check(a.filename))
                 if failed.contains(a.id) {
-                    Text("Could not get the file. Check the connection and tap again.").font(.caption).foregroundStyle(.red)
+                    Text("Could not get the file. Check the connection and tap again.").font(.caption).foregroundStyle(Theme.danger)
                         .accessibilityIdentifier("file-problem")
                 }
             }

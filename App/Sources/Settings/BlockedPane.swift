@@ -19,7 +19,7 @@ struct BlockedPane: View {
             Text("Mail from a blocked sender goes to Junk, never to the Inbox, and nothing is deleted.")
                 .font(.caption).foregroundStyle(.secondary)
             if draft.isEmpty {
-                Text("Nobody is blocked. Press B on a mail to block its sender.").font(.callout).foregroundStyle(.secondary)
+                Text("Nobody is blocked. Press \(model.settings.key(for: .blockSender).map { $0.label } ?? "Block sender") on a mail to block its sender.").font(.callout).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 8).accessibilityIdentifier("blocked-empty")
             }
             List {
@@ -35,14 +35,14 @@ struct BlockedPane: View {
             }
             .listStyle(.inset).frame(minHeight: 120).accessibilityIdentifier("blocked-list")
             HStack(spacing: 8) {
-                TextField("name@example.com or @example.com", text: $field).textFieldStyle(.roundedBorder)
+                TextField("anna@example.com, or @example.com for everyone there", text: $field).textFieldStyle(.roundedBorder)
                     .onSubmit(add).accessibilityIdentifier("blocked-field")
-                Button { add() } label: { Label("Block an address or @domain", systemImage: "plus") }
-                    .buttonStyle(.borderedProminent).tint(Theme.conversation).disabled(field.trimmingCharacters(in: .whitespaces).isEmpty)
+                Button { add() } label: { Label("Block", systemImage: "plus") }
+                    .buttonStyle(FilledButtonStyle(color: Theme.conversation)).disabled(field.trimmingCharacters(in: .whitespaces).isEmpty)
                     .accessibilityIdentifier("blocked-add")
             }
-            if !why.isEmpty { Text(why).font(.caption).foregroundStyle(Theme.conversation).accessibilityIdentifier("blocked-refused") }
-            if wrong { Text("That is not an address or a domain.").font(.caption).foregroundStyle(Theme.conversation) }
+            if !why.isEmpty { Text(why).font(.caption).foregroundStyle(Theme.warning).accessibilityIdentifier("blocked-refused") }
+            if wrong { Text("That is not a mail address, nor “@” and a company's address (such as @example.com).").font(.caption).foregroundStyle(Theme.warning) }
             HStack {
                 Spacer()
                 SettingsButtons(changed: changed, cancel: { draft = model.settings.blockedSenders; start = draft; field = ""; wrong = false; why = "" }, save: {

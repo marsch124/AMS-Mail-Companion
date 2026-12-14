@@ -38,13 +38,17 @@ struct MobileMoveSheet: View {
     }
 }
 
-/// Write: From, To, Cc, Subject, the text; "Answers" puts in a standard answer. Cancel asks: keep as a draft or throw away.
+/// Write: From, To, Also send to, Secret copy to, Subject, the text, the files; "Answers" puts in a standard answer.
+/// Cancel asks: save as a draft or discard. 0.21: the same words as on the Mac.
 struct MobileCompose: View {
     @Environment(AppModel.self) private var model
     let draftID: String
     @State private var d = OutgoingMail(accountID: "")
     @State private var to = ""
     @State private var cc = ""
+    @State private var bcc = ""
+    @State private var picking = false
+    @State private var fileProblem: String?
     @State private var askCancel = false
     @State private var problems = MailProblems()
     @State private var showProblems = false
@@ -60,12 +64,35 @@ struct MobileCompose: View {
                     TextField("name@example.com", text: $to).textContentType(.emailAddress).keyboardType(.emailAddress).textInputAutocapitalization(.never)
                         .accessibilityIdentifier("compose-to")
                 }
-                LabeledContent("Cc") { TextField("", text: $cc).keyboardType(.emailAddress).textInputAutocapitalization(.never) }
-                LabeledContent("Subject") { TextField("", text: $d.subject).accessibilityIdentifier("compose-subject") }
+                LabeledContent("Also send to") {
+                    TextField("a copy for others", text: $cc).keyboardType(.emailAddress).textInputAutocapitalization(.never)
+                        .accessibilityIdentifier("compose-cc")
+                }
+                LabeledContent("Secret copy to") {
+                    TextField("the others do not see it", text: $bcc).keyboardType(.emailAddress).textInputAutocapitalization(.never)
+                        .accessibilityIdentifier("compose-bcc")
+                }
+                LabeledContent("Subject") { TextField("what the mail is about", text: $d.subject).accessibilityIdentifier("compose-subject") }
                 Section {
                     TextEditor(text: $d.text).multilineTextAlignment(.leading).frame(minHeight: 240).accessibilityIdentifier("compose-text")
                 }
+                Section {
+                    ForEach(d.attachmentPaths, id: \.self) { p in
+                        HStack(spacing: 6) {
+                            Image(systemName: "paperclip").foregroundStyle(.secondary)
+                            Text((p as NSString).lastPathComponent).lineLimit(1)
+                            Spacer()
+                            Button("Remove") { d.attachmentPaths.removeAll { $0 == p }; removed.insert(p) }.font(.callout).accessibilityIdentifier("compose-remove-file")
+                        }
+                    }
+                    ForEach(model.forwardNotes(for: draftID), id: \.self) { n in
+                        Label(n, systemImage: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(Theme.warning)
+                    }
+                    if let fileProblem { Label(fileProblem, systemImage: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(Theme.danger) }
+                    Button { picking = true } label: { Label("Add file…", systemImage: "paperclip") }.accessibilityIdentifier("compose-add-file")
+                } header: { Text("Files") }
             }
+            .fileImporter(isPresented: $picking, allowedContentTypes: [.item], allowsMultipleSelection: true) { result in addFiles(result) }
             .navigationTitle(d.subject.isEmpty ? "New mail" : d.subject).navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Cancel") { askCancel = true }.accessibilityIdentifier("compose-cancel") }
@@ -83,28 +110,53 @@ struct MobileCompose: View {
                         .accessibilityIdentifier("compose-answers")
                 }
             }
-            .confirmationDialog("Keep this mail?", isPresented: $askCancel, titleVisibility: .visible) {
-                Button("Keep as a draft") { save(); model.saveAsDraft(draftID: draftID) }
-                Button("Throw away", role: .destructive) { model.discard(draftID: draftID) }
-                Button("Go on writing", role: .cancel) {}
+            .confirmationDialog("Close this mail?", isPresented: $askCancel, titleVisibility: .visible) {
+                Button("Save as draft and close") { save(); model.saveAsDraft(draftID: draftID) }
+                Button("Discard", role: .destructive) { model.discard(draftID: draftID) }
+                Button("Keep writing", role: .cancel) {}
             }
             .alert("Before sending", isPresented: $showProblems) {
                 if problems.blocking.isEmpty { Button("Send anyway") { send(ignore: true) } }
-                Button("Go on writing", role: .cancel) {}
+                Button("Keep writing", role: .cancel) {}
             } message: { Text((problems.blocking + problems.warnings).joined(separator: "\n")) }
         }
         .onAppear {
             if let x = model.draft(id: draftID) {
                 d = x
                 to = x.to.map(\.address).joined(separator: ", "); cc = x.cc.map(\.address).joined(separator: ", ")
+                bcc = x.bcc.map(\.address).joined(separator: ", ")
             }
+        }
+        // A forward's files arrive a moment later: show them as they come.
+        .onChange(of: model.draft(id: draftID)?.attachmentPaths ?? []) { _, paths in
+            for p in paths where !d.attachmentPaths.contains(p) && !removed.contains(p) { d.attachmentPaths.append(p) }
         }
         .accessibilityIdentifier("compose")
     }
 
     private func save() {
-        d.to = ComposeRules.parsePeople(to); d.cc = ComposeRules.parsePeople(cc)
+        d.to = ComposeRules.parsePeople(to); d.cc = ComposeRules.parsePeople(cc); d.bcc = ComposeRules.parsePeople(bcc)
+        if let x = model.draft(id: draftID) {   // files a forward fetched meanwhile come along
+            for p in x.attachmentPaths where !d.attachmentPaths.contains(p) && !removed.contains(p) { d.attachmentPaths.append(p) }
+        }
         model.update(draft: d)
+    }
+    @State private var removed: Set<String> = []
+    /// A picked file is copied into the app's own folder first (the Files app only lends it for a moment).
+    private func addFiles(_ result: Result<[URL], Error>) {
+        fileProblem = nil
+        guard case .success(let urls) = result else { fileProblem = "Could not open that file. Please pick it again."; return }
+        for u in urls {
+            let ok = u.startAccessingSecurityScopedResource(); defer { if ok { u.stopAccessingSecurityScopedResource() } }
+            let folder = FileManager.default.temporaryDirectory.appendingPathComponent("AMS Mail Companion files", isDirectory: true)
+                .appendingPathComponent(UUID().uuidString, isDirectory: true)
+            do {
+                try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+                let copy = folder.appendingPathComponent(AppModel.safeFileName(u.lastPathComponent))
+                try FileManager.default.copyItem(at: u, to: copy)
+                d.attachmentPaths.append(copy.path)
+            } catch { fileProblem = "Could not add \(u.lastPathComponent). Please pick it again." }
+        }
     }
     private func send(ignore: Bool) {
         save()
@@ -125,7 +177,7 @@ struct MobileGoThrough: View {
             VStack(spacing: 0) {
                 if rules.isDone {
                     ContentUnavailableView {
-                        Label("That is all for now", systemImage: "checkmark.circle")
+                        Label("That is all for now", systemImage: "checkmark.seal")
                     } description: { Text(rules.summaryWords) } actions: {
                         Button("Done") { model.goingThrough = false }.buttonStyle(.borderedProminent).tint(Theme.list)
                     }
@@ -162,7 +214,7 @@ struct MobileGoThrough: View {
     }
     private func step(_ title: String, _ symbol: String, _ tint: Color = Theme.list, run: @escaping () -> Void) -> some View {
         Button(action: run) {
-            VStack(spacing: 2) { Image(systemName: symbol).font(.title3); Text(title).font(.caption2) }.foregroundStyle(tint).frame(maxWidth: .infinity)
+            VStack(spacing: 2) { Image(systemName: symbol).font(.title3); Text(title).font(.caption2).lineLimit(1).minimumScaleFactor(0.7) }.foregroundStyle(tint).frame(maxWidth: .infinity)
         }.accessibilityIdentifier("go-through-\(title.lowercased())")
     }
 }
@@ -172,6 +224,7 @@ struct MobileSettings: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var signIn: MailAccount?
+    @State private var addAccount = false
     private var version: String {
         let i = Bundle.main.infoDictionary
         return "\(i?["CFBundleShortVersionString"] as? String ?? "") (\(i?["CFBundleVersion"] as? String ?? ""))"
@@ -182,17 +235,18 @@ struct MobileSettings: View {
             List {
                 Section {
                     if model.settings.accounts.isEmpty {
-                        Text("Your accounts come over from the Mac through iCloud. Until then you see invented mail.").font(.callout).foregroundStyle(.secondary)
+                        Text("Your accounts come over from the Mac through iCloud. Until then you see invented mail — or add an account here.").font(.callout).foregroundStyle(.secondary)
                     }
                     ForEach(model.settings.accounts) { a in
                         let ok = Keychain.password(accountID: a.id) != nil
                         HStack {
                             VStack(alignment: .leading, spacing: 0) { Text(a.name); Text(a.address).font(.caption).foregroundStyle(.secondary) }
                             Spacer()
-                            if ok { Label("Signed in", systemImage: "checkmark.circle").foregroundStyle(Theme.keys).labelStyle(.titleAndIcon).font(.caption) }
-                            else { Button("Needs sign-in") { signIn = a }.font(.caption).foregroundStyle(Theme.conversation) }
+                            if ok { Label("Signed in", systemImage: "checkmark.seal.fill").foregroundStyle(Theme.success).labelStyle(.titleAndIcon).font(.caption) }
+                            else { Button("Needs sign-in") { signIn = a }.font(.caption).foregroundStyle(Theme.warning) }
                         }
                     }
+                    Button { addAccount = true } label: { Label("Add account", systemImage: "plus.circle") }.accessibilityIdentifier("settings-add-account")
                 } header: { Text("Accounts") } footer: { Text("Accounts, rules and answers come from your Mac. Passwords come through iCloud Keychain.") }
                 Section {
                     Toggle("Safe mode", isOn: $m.settings.safeMode).tint(.orange).accessibilityIdentifier("settings-safe-mode")
@@ -202,8 +256,8 @@ struct MobileSettings: View {
                     }
                 } header: { Text("Safe mode") } footer: { Text("On: nothing is changed or sent from this iPhone or iPad — no Archive, Move, Trash, star, read marks or sending. It is set on each device by itself.") }
                 Section {
-                    Toggle("Long swipe deletes without asking", isOn: $m.settings.trashWithoutAsking).tint(Theme.conversation).accessibilityIdentifier("settings-trash-no-ask")
-                } header: { Text("Swipes") } footer: { Text("Off: a long swipe from right to left asks before the mail goes to the Trash. On: it goes at once. Undo brings it back.") }
+                    Toggle("Long swipe moves to Trash without asking", isOn: $m.settings.trashWithoutAsking).tint(Theme.list).accessibilityIdentifier("settings-trash-no-ask")
+                } header: { Text("Swipes") } footer: { Text("Off: a long swipe from right to left asks before the mail goes to the Trash. On: it goes at once. Undo brings it back. Switches here work at once — no Save needed.") }
                 Section {
                     NavigationLink { MobileSecurity() } label: { Label("Security", systemImage: "lock.fill") }.accessibilityIdentifier("settings-security-link")
                     NavigationLink { ScrollView { GuideView().padding() }.navigationTitle("How it works") } label: { Label("How it works", systemImage: "questionmark.circle") }
@@ -215,32 +269,7 @@ struct MobileSettings: View {
             .navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.buttonStyle(.borderedProminent).tint(Theme.list) } }
             .sheet(item: $signIn) { a in MobileSignIn(account: a).environment(model) }
-        }
-    }
-}
-
-/// Only when a password has not come over through iCloud Keychain: type the app password once.
-struct MobileSignIn: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
-    let account: MailAccount
-    @State private var password = ""
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section { SecureField("App password", text: $password).textContentType(.password).accessibilityIdentifier("signin-password") }
-                    footer: { Text("The app password you made for \(account.address). It is kept in your iCloud Keychain, never in a file.") }
-            }
-            .navigationTitle(account.name).navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Save") {
-                        if Keychain.save(password: password, accountID: account.id) { model.becomeReal() }
-                        dismiss()
-                    }.buttonStyle(.borderedProminent).tint(Theme.list).disabled(password.isEmpty)
-                }
-            }
+            .sheet(isPresented: $addAccount) { MobileAddAccount().environment(model) }
         }
     }
 }

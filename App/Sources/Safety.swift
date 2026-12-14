@@ -81,8 +81,8 @@ struct FakeSenderBanner: View {
     let text: String
     var body: some View {
         Label { Text(text).font(.callout) } icon: { Image(systemName: "exclamationmark.triangle.fill") }
-            .foregroundStyle(.red).padding(8).frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.red.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
+            .foregroundStyle(Theme.danger).padding(8).frame(maxWidth: .infinity, alignment: .leading)
+            .background(Theme.danger.opacity(0.12), in: RoundedRectangle(cornerRadius: 8))
             .accessibilityElement(children: .combine).accessibilityIdentifier("fake-sender-banner")
     }
 }
@@ -93,7 +93,7 @@ struct FileRiskLine: View {
     var body: some View {
         if finding.risk != .normal {
             Label { Text(finding.words).font(.caption) } icon: { Image(systemName: finding.risk == .danger ? "exclamationmark.octagon.fill" : "exclamationmark.triangle.fill") }
-                .foregroundStyle(finding.risk == .danger ? Color.red : Color.orange)
+                .foregroundStyle(finding.risk == .danger ? Theme.danger : Theme.warning)
                 .accessibilityElement(children: .combine).accessibilityIdentifier("file-risk")
         }
     }

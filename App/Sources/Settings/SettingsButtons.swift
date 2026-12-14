@@ -14,10 +14,10 @@ struct SettingsButtons: View {
             Spacer()
             if changed {
                 Button("Cancel", action: cancel).keyboardShortcut(.cancelAction).accessibilityIdentifier("\(idPrefix)-cancel")
-                Button("Save", action: save).buttonStyle(.borderedProminent).tint(tint).keyboardShortcut(.defaultAction)
+                Button("Save", action: save).buttonStyle(FilledButtonStyle(color: tint)).keyboardShortcut(.defaultAction)
                     .accessibilityIdentifier("\(idPrefix)-save")
             } else {
-                Button("Done") { SettingsButtons.closeSettings() }.buttonStyle(.borderedProminent).tint(tint)
+                Button("Done") { SettingsButtons.closeSettings() }.buttonStyle(FilledButtonStyle(color: tint))
                     .keyboardShortcut(.defaultAction).accessibilityIdentifier("\(idPrefix)-done")
                 Button("") { SettingsButtons.closeSettings() }.keyboardShortcut(.cancelAction).frame(width: 0, height: 0).opacity(0)
                     .accessibilityHidden(true)

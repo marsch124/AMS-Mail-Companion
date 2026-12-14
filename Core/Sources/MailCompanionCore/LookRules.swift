@@ -7,8 +7,8 @@ public struct LookColor: Hashable, Sendable {
     public func hex(dark: Bool) -> String { dark ? night : day }
 }
 
-/// The five part colours of a look (folders violet, list blue, conversation warm red, search amber, keys green)
-/// plus two more for the people in a conversation. The meaning of each colour is the same in every look.
+/// The five part colours of a look (folders violet, list blue, conversation warm red, search pink, keys green)
+/// plus two more for the people in a conversation. A look may change these and its page colours, never the signal colours.
 public struct LookPalette: Hashable, Sendable {
     public let folders, list, conversation, search, keys, personTwo, personFive: LookColor
     /// The five part colours in the order shown on the look tiles.
@@ -16,63 +16,77 @@ public struct LookPalette: Hashable, Sendable {
     public var all: [LookColor] { parts + [personTwo, personFive] }
 }
 
+/// The signal colours (0.21): each means ONE thing in the whole app and is the SAME in every look.
+/// danger = Trash / danger / went wrong; warning = check this / a problem; success = done; star = the star only; unread = not read only.
+public struct SignalColors: Sendable {
+    public let danger, warning, success, star, unread: LookColor
+    public var all: [LookColor] { [danger, warning, success, star, unread] }
+}
+
 /// The numbers behind the three looks, so a small test can check them. The app turns them into colours (`Theme`).
 public enum LookRules {
+    /// The fixed signal colours (0.21). Danger, warning and success are read as small text (4.5:1 by day and night);
+    /// star and unread are shapes (3:1). Tested against every look's page colours.
+    public static let signals = SignalColors(
+        danger: .init(day: "#C02A1B", night: "#FF6B5E"), warning: .init(day: "#A34900", night: "#FFA033"),
+        success: .init(day: "#1C7331", night: "#3FD46A"), star: .init(day: "#966700", night: "#FFD426"),
+        unread: .init(day: "#0A64D6", night: "#4DA3FF"))
+
     public static func palette(for look: AppLook) -> LookPalette {
         switch look {
         case .classic:   // by day exactly the colours of 0.1; by night brighter ones of the same families (his pick, 30 Nov 2026)
             return LookPalette(folders: .init(day: "#6B5CD6", night: "#A79BFF"), list: .init(day: "#2E70DE", night: "#6AA6FF"),
-                               conversation: .init(day: "#D9542B", night: "#FF8A66"), search: .init(day: "#CC8C1A", night: "#F2B84B"),
-                               keys: .init(day: "#408C4D", night: "#6CCB7E"),
+                               conversation: .init(day: "#CB4C24", night: "#FF8A66"), search: .init(day: "#C74080", night: "#FF86BC"),
+                               keys: .init(day: "#3D8549", night: "#6CCB7E"),
                                personTwo: .init(day: "#7A54CC", night: "#C29BFF"), personFive: .init(day: "#C74080", night: "#FF86BC"))
         case .calm:      // softer, slightly greyed, close together; text still readable
             return LookPalette(folders: .init(day: "#6F66AD", night: "#9A92D0"), list: .init(day: "#4673AD", night: "#7AA2D6"),
-                               conversation: .init(day: "#B5654F", night: "#D98F7A"), search: .init(day: "#A8803A", night: "#D1AE6A"),
-                               keys: .init(day: "#5F8D6A", night: "#8DB89A"),
-                               personTwo: .init(day: "#8470AD", night: "#A998D0"), personFive: .init(day: "#A8587F", night: "#D08AAC"))
+                               conversation: .init(day: "#B0604A", night: "#D98F7A"), search: .init(day: "#A8587F", night: "#D08AAC"),
+                               keys: .init(day: "#557E5F", night: "#8DB89A"),
+                               personTwo: .init(day: "#7E6AA9", night: "#A998D0"), personFive: .init(day: "#A8587F", night: "#D08AAC"))
         case .playful:   // brighter and friendlier; flat colours
-            return LookPalette(folders: .init(day: "#7A5AF0", night: "#A58BFF"), list: .init(day: "#1F7AF5", night: "#5AA0FF"),
-                               conversation: .init(day: "#F2552C", night: "#FF7A55"), search: .init(day: "#E8920A", night: "#FFBE3D"),
-                               keys: .init(day: "#2FAE5A", night: "#4CD07A"),
-                               personTwo: .init(day: "#9B5CF0", night: "#B98BFF"), personFive: .init(day: "#E0408A", night: "#FF74B0"))
+            return LookPalette(folders: .init(day: "#7A5AF0", night: "#A58BFF"), list: .init(day: "#0B6EF4", night: "#5AA0FF"),
+                               conversation: .init(day: "#DD390E", night: "#FF7A55"), search: .init(day: "#DC267A", night: "#FF74B0"),
+                               keys: .init(day: "#248645", night: "#4CD07A"),
+                               personTwo: .init(day: "#924EEF", night: "#B98BFF"), personFive: .init(day: "#DC267A", night: "#FF74B0"))
         case .candy:   // sweet shop (0.5, from candy mood boards): bubblegum, grape, sky, strawberry, caramel, mint
-            return LookPalette(folders: .init(day: "#B5179E", night: "#FF8AD8"), list: .init(day: "#2F6FE0", night: "#8AB8FF"),
-                               conversation: .init(day: "#C8205A", night: "#FF7AA2"), search: .init(day: "#945600", night: "#FFC861"),
-                               keys: .init(day: "#0B7F46", night: "#5EE08F"),
-                               personTwo: .init(day: "#8E44EC", night: "#C79BFF"), personFive: .init(day: "#E83E8C", night: "#FF8CC0"))
+            return LookPalette(folders: .init(day: "#A3158E", night: "#FF8AD8"), list: .init(day: "#1C55BB", night: "#8AB8FF"),
+                               conversation: .init(day: "#AE1C4E", night: "#FF7AA2"), search: .init(day: "#B0155C", night: "#FF8CC0"),
+                               keys: .init(day: "#096839", night: "#5EE08F"),
+                               personTwo: .init(day: "#751AE8", night: "#C79BFF"), personFive: .init(day: "#B0155C", night: "#FF8CC0"))
         case .bleached:   // sun-faded (0.5): faded lilac, faded denim, dusty rose, faded mustard, dusty olive — on sand and paper
-            return LookPalette(folders: .init(day: "#7D6F9E", night: "#B6AAD6"), list: .init(day: "#5B7A99", night: "#9DB8D3"),
-                               conversation: .init(day: "#B0645A", night: "#DFA196"), search: .init(day: "#957329", night: "#D8BC7A"),
-                               keys: .init(day: "#667D50", night: "#AFC395"),
-                               personTwo: .init(day: "#8E7398", night: "#C7AFCF"), personFive: .init(day: "#A8687E", night: "#DDA2B6"))
+            return LookPalette(folders: .init(day: "#695C88", night: "#B6AAD6"), list: .init(day: "#4C667F", night: "#9DB8D3"),
+                               conversation: .init(day: "#955047", night: "#DFA196"), search: .init(day: "#8C5165", night: "#DDA2B6"),
+                               keys: .init(day: "#546742", night: "#AFC395"),
+                               personTwo: .init(day: "#71597A", night: "#C7AFCF"), personFive: .init(day: "#8C5165", night: "#DDA2B6"))
         case .sunny:   // sunshine (0.5): warm violet on sunflower, sky blue, orange, golden, leafy green
-            return LookPalette(folders: .init(day: "#6E35B8", night: "#C9A2FF"), list: .init(day: "#1E6FD9", night: "#7DB8FF"),
-                               conversation: .init(day: "#C2410F", night: "#FF8F5E"), search: .init(day: "#A86200", night: "#FFC94D"),
-                               keys: .init(day: "#347A17", night: "#8FD46A"),
-                               personTwo: .init(day: "#9A3FB0", night: "#D59CFF"), personFive: .init(day: "#D6336C", night: "#FF7FA8"))
+            return LookPalette(folders: .init(day: "#6E35B8", night: "#C9A2FF"), list: .init(day: "#195DB5", night: "#7DB8FF"),
+                               conversation: .init(day: "#AA390D", night: "#FF8F5E"), search: .init(day: "#B22456", night: "#FF7FA8"),
+                               keys: .init(day: "#2D6914", night: "#8FD46A"),
+                               personTwo: .init(day: "#8D3AA1", night: "#D59CFF"), personFive: .init(day: "#B22456", night: "#FF7FA8"))
         case .sleepy:   // dusk and bedtime (0.5): deep lavender, twilight blue, muted rose, honey, sage — low and soft
-            return LookPalette(folders: .init(day: "#5B4B8A", night: "#B9AEEB"), list: .init(day: "#4F6698", night: "#9DB2E6"),
-                               conversation: .init(day: "#9C5B73", night: "#D9A0B8"), search: .init(day: "#8A6A27", night: "#E3C27F"),
-                               keys: .init(day: "#4C6F58", night: "#A3C9AE"),
-                               personTwo: .init(day: "#76619E", night: "#C6B5F0"), personFive: .init(day: "#8E5A85", night: "#D7A6CF"))
+            return LookPalette(folders: .init(day: "#5B4B8A", night: "#B9AEEB"), list: .init(day: "#435681", night: "#9DB2E6"),
+                               conversation: .init(day: "#794659", night: "#D9A0B8"), search: .init(day: "#72486B", night: "#D7A6CF"),
+                               keys: .init(day: "#405D4A", night: "#A3C9AE"),
+                               personTwo: .init(day: "#5E4E7E", night: "#C6B5F0"), personFive: .init(day: "#72486B", night: "#D7A6CF"))
         case .icloud:   // Apple's own system colours, as in iCloud Mail and Apple Mail
-            return LookPalette(folders: .init(day: "#5856D6", night: "#5E5CE6"), list: .init(day: "#007AFF", night: "#0A84FF"),
-                               conversation: .init(day: "#E5352B", night: "#FF453A"), search: .init(day: "#B25000", night: "#FF9F0A"),
-                               keys: .init(day: "#248A3D", night: "#30D158"),
-                               personTwo: .init(day: "#AF52DE", night: "#BF5AF2"), personFive: .init(day: "#E0244D", night: "#FF375F"))
+            return LookPalette(folders: .init(day: "#5856D6", night: "#817FEB"), list: .init(day: "#006BE0", night: "#1489FF"),
+                               conversation: .init(day: "#D7251A", night: "#FF453A"), search: .init(day: "#D61E46", night: "#FF3C63"),
+                               keys: .init(day: "#217E38", night: "#30D158"),
+                               personTwo: .init(day: "#A338D9", night: "#C15FF2"), personFive: .init(day: "#D61E46", night: "#FF3C63"))
         case .gmail:   // Google's colours, as in Gmail: blue, green, red, yellow, purple
-            return LookPalette(folders: .init(day: "#0B57D0", night: "#A8C7FA"), list: .init(day: "#188038", night: "#6DD58C"),
-                               conversation: .init(day: "#C5221F", night: "#F28B82"), search: .init(day: "#B06000", night: "#FDD663"),
+            return LookPalette(folders: .init(day: "#0B57D0", night: "#A8C7FA"), list: .init(day: "#177C36", night: "#6DD58C"),
+                               conversation: .init(day: "#C5221F", night: "#F28B82"), search: .init(day: "#CB1781", night: "#FF8BCB"),
                                keys: .init(day: "#8430CE", night: "#D7AEFB"),
-                               personTwo: .init(day: "#1A73E8", night: "#8AB4F8"), personFive: .init(day: "#D01884", night: "#FF8BCB"))
+                               personTwo: .init(day: "#1567D3", night: "#8AB4F8"), personFive: .init(day: "#CB1781", night: "#FF8BCB"))
         case .appleMail:   // Apple Mail on the Mac: blue for everything you act on, black headings, grey for the quiet things
-            return LookPalette(folders: .init(day: "#0064D2", night: "#409CFF"), list: .init(day: "#007AFF", night: "#0A84FF"),
-                               conversation: .init(day: "#3A3A3C", night: "#E5E5EA"), search: .init(day: "#6E6E73", night: "#AEAEB2"),
-                               keys: .init(day: "#248A3D", night: "#30D158"),
-                               personTwo: .init(day: "#5856D6", night: "#5E5CE6"), personFive: .init(day: "#AF52DE", night: "#BF5AF2"))
+            return LookPalette(folders: .init(day: "#0064D2", night: "#409CFF"), list: .init(day: "#0064D1", night: "#2993FF"),
+                               conversation: .init(day: "#3A3A3C", night: "#E5E5EA"), search: .init(day: "#67676B", night: "#AEAEB2"),
+                               keys: .init(day: "#1F7634", night: "#30D158"),
+                               personTwo: .init(day: "#5856D6", night: "#8A88ED"), personFive: .init(day: "#9D2BD7", night: "#C568F3"))
         case .gmailWeb:   // Gmail on the web (2022 on): navy side bar, Gmail blue, Gmail red, grey-black headings
             return LookPalette(folders: .init(day: "#041E49", night: "#D3E3FD"), list: .init(day: "#0B57D0", night: "#A8C7FA"),
-                               conversation: .init(day: "#B3261E", night: "#F2B8B5"), search: .init(day: "#8C5000", night: "#FFB870"),
+                               conversation: .init(day: "#B3261E", night: "#F2B8B5"), search: .init(day: "#7B1FA2", night: "#CE93D8"),
                                keys: .init(day: "#146C2E", night: "#6DD58C"),
                                personTwo: .init(day: "#0842A0", night: "#7CACF8"), personFive: .init(day: "#7B1FA2", night: "#CE93D8"))
         }

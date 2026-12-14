@@ -28,18 +28,18 @@ struct SecurityPane: View {
                     Text("Passwords live in the Keychain, never in a file.").font(.callout).foregroundStyle(.secondary)
                 }
                 Section("Lock") {
-                    Toggle("Ask for Touch ID or your Mac password", isOn: lock).tint(Theme.conversation).accessibilityIdentifier("security-lock")
+                    Toggle("Ask for Touch ID or your Mac password", isOn: lock).tint(Theme.list).accessibilityIdentifier("security-lock")
                     Text("When on, AMS Mail Companion is covered when it opens and after it has been away for more than a minute.")
                         .font(.callout).foregroundStyle(.secondary)
                     if !AppLock.canAsk {
                         Label("This Mac has no password to ask for, so the lock cannot work.", systemImage: "exclamationmark.triangle.fill")
-                            .foregroundStyle(.orange).font(.callout).accessibilityIdentifier("security-lock-unavailable")
+                            .foregroundStyle(Theme.warning).font(.callout).accessibilityIdentifier("security-lock-unavailable")
                     }
                 }
                 Section("This Mac") {
                     Label { Text(SecurityWords.fileVault(vault)) } icon: {
-                        Image(systemName: vault == true ? "lock.shield.fill" : vault == false ? "exclamationmark.triangle.fill" : "questionmark.circle")
-                            .foregroundStyle(vault == true ? Theme.keys : vault == false ? .orange : .secondary)
+                        Image(systemName: vault == true ? "checkmark.seal.fill" : vault == false ? "exclamationmark.triangle.fill" : "questionmark.circle")
+                            .foregroundStyle(vault == true ? Theme.success : vault == false ? Theme.warning : .secondary)
                     }.accessibilityIdentifier("security-filevault")
                     Label { Text("On the iPhone the app switcher shows a plain cover instead of your mail. This is always on.") } icon: {
                         Image(systemName: "iphone").foregroundStyle(Theme.list)
@@ -47,17 +47,17 @@ struct SecurityPane: View {
                 }
                 Section("Sign out") {
                     Button(role: .destructive) { askSignOut = true } label: { Label("Sign out everywhere", systemImage: "rectangle.portrait.and.arrow.right") }
-                        .buttonStyle(.borderedProminent).tint(.red).accessibilityIdentifier("security-sign-out")
+                        .buttonStyle(FilledButtonStyle(color: Theme.danger)).accessibilityIdentifier("security-sign-out")
                 }
                 Section("Backup of rules and answers") {
                     Text("Filing rules, blocked senders, answers, keys and favourite folders. Never passwords, accounts or mail.")
                         .font(.callout).foregroundStyle(.secondary)
-                    HStack {
-                        Button { save() } label: { Label("Save my rules and answers to a file…", systemImage: "square.and.arrow.down") }
+                    EqualWidthRow {
+                        Button { save() } label: { Label("Save my rules and answers to a file…", systemImage: "square.and.arrow.down").fillsSlot() }
                             .accessibilityIdentifier("security-backup-save")
-                        Button { read() } label: { Label("Read them back from a file…", systemImage: "square.and.arrow.up") }
+                        Button { read() } label: { Label("Read them back from a file…", systemImage: "square.and.arrow.up").fillsSlot() }
                             .accessibilityIdentifier("security-backup-read")
-                    }.buttonStyle(.bordered).tint(Theme.keys)
+                    }.buttonStyle(.bordered).tint(Theme.keys).fixedSize()
                 }
             }
             .formStyle(.grouped)

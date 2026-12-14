@@ -73,34 +73,46 @@ struct MobileMessage: View {
     }
 }
 
-/// Reply (with Reply all and Forward), Archive, Move, Calendar, PARAGON — each a symbol with its word.
+/// Reply (with Reply to all and Forward), Archive, Move, Calendar, PARAGON, More — each a symbol with its word.
+/// 0.21: Reply shows a small ▾ (touch and hold for Reply to all and Forward); More also has Trash, Star and Mark not read.
 struct MobileActionBar: View {
     @Environment(AppModel.self) private var model
     var body: some View {
         HStack(spacing: 0) {
             Menu {
                 Button { model.perform(.reply) } label: { Label("Reply", systemImage: MailAction.reply.symbol) }
-                Button { model.perform(.replyAll) } label: { Label("Reply all", systemImage: MailAction.replyAll.symbol) }
-                Button { model.perform(.forward) } label: { Label("Forward", systemImage: MailAction.forward.symbol) }
-            } label: { item("Reply", MailAction.reply.symbol, Theme.list) } primaryAction: { model.perform(.reply) }
+                Button { model.perform(.replyAll) } label: { Label(MailAction.replyAll.title, systemImage: MailAction.replyAll.symbol) }
+                Button { model.perform(.forward) } label: { Label(MailAction.forward.title, systemImage: MailAction.forward.symbol) }
+            } label: { item("Reply ▾", MailAction.reply.symbol, Theme.list) } primaryAction: { model.perform(.reply) }
+                .accessibilityLabel("Reply").accessibilityHint("Touch and hold for Reply to all and Forward")
                 .accessibilityIdentifier("bar-reply")
             button("Archive", MailAction.putAway.symbol, Theme.folders, .putAway, "bar-archive")
             button("Move", MailAction.move.symbol, Theme.moveTint, .move, "bar-move")
-            button("Calendar", MailAction.addToCalendar.symbol, .red, .addToCalendar, "bar-calendar")
+            button("Calendar", MailAction.addToCalendar.symbol, Theme.calendar, .addToCalendar, "bar-calendar")
             button("PARAGON", MailAction.paragonTask.symbol, Theme.keys, .paragonTask, "bar-paragon")
-            Menu {     // 0.17
+            Menu {     // 0.17; 0.21 + Trash, Star, Mark not read
+                let starred = model.selectedConversation?.messages.contains(where: \.isStarred) == true
+                Button { model.perform(.star) } label: { Label(starred ? "Remove star" : "Star", systemImage: starred ? "star.slash" : "star") }
+                    .disabled(!model.canPerform(.star)).accessibilityIdentifier("more-star")
+                Button { model.perform(.markUnread) } label: { Label(MailAction.markUnread.title, systemImage: MailAction.markUnread.symbol) }
+                    .disabled(!model.canPerform(.markUnread)).accessibilityIdentifier("more-unread")
+                Divider()
                 ForEach([MailAction.snooze, .remindIfNoReply, .waitingList, .filesList], id: \.self) { a in
                     Button { model.perform(a) } label: { Label(a.title, systemImage: a.symbol) }.disabled(!model.canPerform(a))
                 }
-            } label: { item("More", "ellipsis.circle", Theme.search) }
+                Divider()
+                Button(role: .destructive) { model.perform(.trash) } label: { Label("Move to Trash", systemImage: MailAction.trash.symbol) }
+                    .disabled(!model.canPerform(.trash)).accessibilityIdentifier("more-trash")
+            } label: { item("More", "ellipsis.circle", Theme.conversation) }
                 .accessibilityIdentifier("bar-more")
         }
         .padding(.vertical, 6).padding(.horizontal, 4)
         .background(.bar)
     }
     private func item(_ title: String, _ symbol: String, _ tint: Color) -> some View {
-        VStack(spacing: 2) { Image(systemName: symbol).font(.title3); Text(title).font(.caption2) }
+        VStack(spacing: 2) { Image(systemName: symbol).font(.title3); Text(title).font(.caption2).lineLimit(1).minimumScaleFactor(0.7) }
             .foregroundStyle(tint).frame(maxWidth: .infinity)
+            .dynamicTypeSize(...DynamicTypeSize.xxLarge)   // 0.21: six words in one row stay whole at large text sizes
     }
     private func button(_ title: String, _ symbol: String, _ tint: Color, _ a: MailAction, _ id: String) -> some View {
         Button { model.perform(a) } label: { item(title, symbol, tint) }
