@@ -33,12 +33,13 @@ final class GuardTests: XCTestCase {
     }
 
     func testSafetyCopiesAtMostHourlyAndOnePerDayKept() {
-        let now = Date(timeIntervalSince1970: 1_800_000_000)
+        let now = Date(timeIntervalSince1970: 1_800_000_000 + 4 * 3600)   // noon UTC, so the 10 hourly copies stay on one day anywhere the test runs
+        var utc = Calendar(identifier: .gregorian); utc.timeZone = TimeZone(identifier: "UTC")!
         XCTAssertFalse(SafetyCopyRules.shouldWrite(newest: now.addingTimeInterval(-600), now: now))
         XCTAssertTrue(SafetyCopyRules.shouldWrite(newest: now.addingTimeInterval(-3700), now: now))
         let hourly = (0..<10).map { now.addingTimeInterval(Double(-$0) * 3600) }
         let days = (1...9).map { now.addingTimeInterval(Double(-$0) * 86400 - 60) }
-        let kept = SafetyCopyRules.keep(hourly + days, now: now, calendar: Calendar(identifier: .gregorian))
+        let kept = SafetyCopyRules.keep(hourly + days, now: now, calendar: utc)
         XCTAssertTrue(kept.isSuperset(of: hourly.prefix(6)))
         XCTAssertTrue(kept.contains(days[0])); XCTAssertFalse(kept.contains(days[8]))
     }
