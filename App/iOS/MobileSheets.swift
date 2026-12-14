@@ -192,7 +192,7 @@ struct MobileSettings: View {
                             else { Button("Needs sign-in") { signIn = a }.font(.caption).foregroundStyle(Theme.conversation) }
                         }
                     }
-                } header: { Text("Accounts") } footer: { Text("Accounts, rules and answers come from your Mac. Passwords come through iCloud Keychain.") }
+                } header: { Text("Accounts") } footer: { Text(Keychain.deviceOnly ? "Accounts, rules and answers come from your Mac. Passwords are kept on this device only: type each app password once." : "Accounts, rules and answers come from your Mac. Passwords come through iCloud Keychain.") }
                 Section {
                     Toggle("Long swipe deletes without asking", isOn: $m.settings.trashWithoutAsking).tint(Theme.conversation).accessibilityIdentifier("settings-trash-no-ask")
                 } header: { Text("Swipes") } footer: { Text("Off: a long swipe from right to left asks before the mail goes to the Trash. On: it goes at once. Undo brings it back.") }
@@ -220,7 +220,7 @@ struct MobileSignIn: View {
         NavigationStack {
             Form {
                 Section { SecureField("App password", text: $password).textContentType(.password).accessibilityIdentifier("signin-password") }
-                    footer: { Text("The app password you made for \(account.address). It is kept in your iCloud Keychain, never in a file.") }
+                    footer: { Text("The app password you made for \(account.address). " + (Keychain.deviceOnly ? "It is kept in this device's Keychain only, never in a file." : "It is kept in your iCloud Keychain, encrypted so only your devices can read it, never in a file.")) }
             }
             .navigationTitle(account.name).navigationBarTitleDisplayMode(.inline)
             .toolbar {

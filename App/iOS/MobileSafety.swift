@@ -12,15 +12,15 @@ struct MobileGate<Content: View>: View {
     @State private var lock = AppLock.shared
     @ViewBuilder var content: () -> Content
     var body: some View {
-        let covered = lock.locked || (!lock.started && model.settings.appLock)
+        let covered = lock.covers(enabled: model.settings.appLock)
         ZStack {
-            if covered { LockScreen() } else { content() }
+            if covered { LockScreen() } else { content().modifier(CloudQuestionAlert()) }
             if phase != .active && !covered { PrivacyCover() }
         }
         .onAppear { lock.appStarted(enabled: model.settings.appLock); MailCopyProtection.apply() }
         .onChange(of: phase) { _, now in
             // Locks right away when the app was left (a Quick Look or share sheet inside the app does not leave it).
-            if now == .background { lock.left() }
+            if now == .background { lock.left(); MailCopyProtection.removeFileCache() }   // 0.21: fetched files go when the app is left
             if now == .active { lock.returned(enabled: model.settings.appLock, after: 0) }
         }
     }
@@ -40,6 +40,9 @@ struct PrivacyCover: View {
 struct MobileSecurity: View {
     @Environment(AppModel.self) private var model
     @State private var askSignOut = false
+    @State private var removeCopy = true
+    @State private var here = Keychain.deviceOnly
+    @State private var askHere = false
     @State private var exporting = false
     @State private var importing = false
     @State private var pendingRestore: Data?
@@ -56,7 +59,12 @@ struct MobileSecurity: View {
                 ForEach(model.settings.accounts) { a in
                     Label { Text("\(a.name) · \(a.address)") } icon: { Image(systemName: "person.crop.circle").foregroundStyle(Theme.list) }
                 }
-            } header: { Text("Accounts signed in") } footer: { Text("Passwords live in the Keychain (iCloud Keychain), never in a file.") }
+                Toggle("Keep passwords on this device only", isOn: $here).tint(Theme.conversation).accessibilityIdentifier("security-passwords-here")
+                    .onChange(of: here) { _, on in if on != Keychain.deviceOnly { askHere = true } }
+            } header: { Text("Accounts signed in") } footer: {
+                Text(here ? "Passwords live in this device's Keychain only, never in a file. Your Mac and other devices ask for the app password themselves."
+                     : "Passwords live in your iCloud Keychain, encrypted so only your devices can read it, never in a file.")
+            }
             Section {
                 Toggle("Ask for Face ID or your passcode", isOn: $m.settings.appLock).tint(Theme.conversation).accessibilityIdentifier("security-lock")
                 if !AppLock.canAsk {
@@ -64,15 +72,25 @@ struct MobileSecurity: View {
                         .foregroundStyle(.orange).font(.callout).accessibilityIdentifier("security-lock-unavailable")
                 }
             } header: { Text("Lock") } footer: { Text("When on, the app is covered when it opens and every time you come back to it.") }
+            Section {
+                Text("Travels: your settings, filing rules, blocked senders, answers, keys, which conversations are snoozed or wait for a reply (not their subjects), and sender pictures you chose.")
+                    .accessibilityIdentifier("security-travels")
+                Text("Never travels: your mail, the copy of it on this device, drafts. Passwords only through iCloud Keychain, unless you keep them on this device.")
+                    .foregroundStyle(.secondary)
+                if let p = CloudNotice.shared.problem {
+                    Label(p, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange).accessibilityIdentifier("security-cloud-problem")
+                }
+            } header: { Text("What travels through iCloud") }
             Section("On this device") {
                 Label { Text("The app switcher shows a plain cover instead of your mail. This is always on.") } icon: {
                     Image(systemName: "lock.shield.fill").foregroundStyle(Theme.keys)
                 }.accessibilityIdentifier("security-cover")
-                Label { Text("The copy of your mail on this device is locked while the phone is locked, and is left out of backups.") } icon: {
+                Label { Text("The copy of your mail on this device is locked while the phone is locked, and is left out of backups. Opened files are removed when you leave the app.") } icon: {
                     Image(systemName: "lock.shield.fill").foregroundStyle(Theme.keys)
                 }.accessibilityIdentifier("security-protection")
             }
             Section {
+                Toggle("Also remove the mail copy on this device", isOn: $removeCopy).tint(.red).accessibilityIdentifier("security-sign-out-copy")
                 Button(role: .destructive) { askSignOut = true } label: { Label("Sign out everywhere", systemImage: "rectangle.portrait.and.arrow.right") }
                     .buttonStyle(.borderedProminent).tint(.red).accessibilityIdentifier("security-sign-out")
             }
@@ -81,14 +99,23 @@ struct MobileSecurity: View {
                     .accessibilityIdentifier("security-backup-save")
                 Button { importing = true } label: { Label("Read them back from a file…", systemImage: "square.and.arrow.up") }
                     .accessibilityIdentifier("security-backup-read")
-            } header: { Text("Backup of rules and answers") } footer: { Text("Filing rules, blocked senders, answers, keys and favourite folders. Never passwords, accounts or mail.") }
+            } header: { Text("Backup of rules and answers") } footer: { Text("Filing rules, blocked senders, answers, keys and favourite folders. Never passwords, accounts or mail. " + BackupFile.warning) }
         }
         .navigationTitle("Security")
         .confirmationDialog("Sign out everywhere?", isPresented: $askSignOut, titleVisibility: .visible) {
-            Button("Sign out everywhere", role: .destructive) { model.signOutEverywhere() }
+            Button("Sign out everywhere", role: .destructive) { model.signOutEverywhere(removeCopy: removeCopy) }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This removes the saved passwords of every account from this device and from iCloud Keychain. Your settings stay. You sign in again with each app password.")
+            Text("This removes the saved passwords of every account from this device and from iCloud Keychain, so your other devices are signed out too. "
+                 + (removeCopy ? "The copy of your mail on this device, the drafts and opened files are removed as well. " : "The copy of your mail on this device stays. ")
+                 + "Your mail stays on the servers and your settings stay. You sign in again with each app password.")
+        }
+        .confirmationDialog(here ? "Keep passwords on this device only?" : "Keep passwords in iCloud Keychain?", isPresented: $askHere, titleVisibility: .visible) {
+            Button(here ? "Keep on this device only" : "Keep in iCloud Keychain") { moveHere(here) }
+            Button("Cancel", role: .cancel) { here = Keychain.deviceOnly }
+        } message: {
+            Text(here ? "The passwords leave iCloud Keychain. Your Mac and your other devices then ask for each app password once."
+                 : "The passwords go back into iCloud Keychain, so your other devices can use them too.")
         }
         .fileExporter(isPresented: $exporting, document: file, contentType: .json, defaultFilename: BackupFile.name) { result in
             if case .success = result { model.status = "Your rules and answers are saved in the file." }
@@ -104,6 +131,13 @@ struct MobileSecurity: View {
             Button("Replace", role: .destructive) { if let d = pendingRestore { model.restoreBackup(d) }; pendingRestore = nil }
             Button("Cancel", role: .cancel) { pendingRestore = nil }
         } message: { Text(pendingRestore.flatMap { SettingsBackup.decode($0) }.map { $0.question(now: model.settings) } ?? "") }
+    }
+}
+
+extension MobileSecurity {
+    fileprivate func moveHere(_ on: Bool) {
+        let failed = Keychain.setDeviceOnly(on, accountIDs: model.settings.accounts.map(\.id))
+        if failed > 0 { here = Keychain.deviceOnly; model.status = "\(failed) password(s) could not be moved, so nothing was changed. Try again." }
     }
 }
 

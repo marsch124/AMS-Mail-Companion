@@ -11,8 +11,23 @@ struct MenuBarPanel: View {
     @State private var listHeight: CGFloat = 200           // measured: the list is as tall as its mails, up to 520
 
     var body: some View {
+        if AppLock.shared.covers(enabled: model.settings.appLock) { locked } else { list }
+    }
+
+    /// 0.21: while the app is locked the list shows nothing of the mail — no sender, subject or preview, no Read or Archive.
+    private var locked: some View {
+        VStack(spacing: 8) {
+            Label("Locked", systemImage: "lock.fill").font(.headline).foregroundStyle(Theme.conversation)
+                .accessibilityIdentifier("menubar-locked")
+            Button { close(); model.showMainWindow() } label: { Label("Open the app", systemImage: "macwindow") }
+                .buttonStyle(.borderedProminent).tint(Theme.conversation).controlSize(.small).accessibilityIdentifier("menubar-open-locked")
+        }
+        .padding(10).frame(width: 240)
+    }
+
+    private var list: some View {
         let groups = model.menuGroups
-        VStack(alignment: .leading, spacing: 4) {
+        return VStack(alignment: .leading, spacing: 4) {
             header
             if let p = model.syncProblem {
                 Label(p, systemImage: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.orange)

@@ -6,7 +6,7 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.openWindow) private var openWindow
     @Environment(\.openSettings) private var openSettings
-    var body: some View { LockGate { content } }
+    var body: some View { LockGate(asksCloud: true) { content } }
 
     @ViewBuilder private var content: some View {
         @Bindable var model = model

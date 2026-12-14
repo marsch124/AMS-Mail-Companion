@@ -8,11 +8,14 @@ import MailCompanionCore
 struct SecurityPane: View {
     @Environment(AppModel.self) private var model
     @State private var draft: Bool?
+    @State private var draftHere: Bool?
+    @State private var removeCopy = true
     @State private var askSignOut = false
     @State private var pendingRestore: Data?
 
     var body: some View {
         let lock = Binding<Bool>(get: { draft ?? model.settings.appLock }, set: { draft = $0 })
+        let here = Binding<Bool>(get: { draftHere ?? Keychain.deviceOnly }, set: { draftHere = $0 })
         let vault = MailCopyProtection.fileVault()
         VStack(spacing: 0) {
             Form {
@@ -24,11 +27,16 @@ struct SecurityPane: View {
                     ForEach(model.settings.accounts) { a in
                         Label { Text("\(a.name) · \(a.address)") } icon: { Image(systemName: "person.crop.circle").foregroundStyle(Theme.list) }
                     }
-                    Text("Passwords live in the Keychain, never in a file.").font(.callout).foregroundStyle(.secondary)
+                    Text(Keychain.deviceOnly ? "Passwords live in this Mac's Keychain only, never in a file."
+                         : "Passwords live in your iCloud Keychain, encrypted so only your devices can read it. Never in a file.")
+                        .font(.callout).foregroundStyle(.secondary)
+                    Toggle("Keep passwords on this Mac only", isOn: here).tint(Theme.conversation).accessibilityIdentifier("security-passwords-here")
+                    Text("On: the passwords leave iCloud Keychain (Save moves them), and your iPhone and iPad then ask for each app password once.")
+                        .font(.callout).foregroundStyle(.secondary)
                 }
                 Section("Lock") {
                     Toggle("Ask for Touch ID or your Mac password", isOn: lock).tint(Theme.conversation).accessibilityIdentifier("security-lock")
-                    Text("When on, AMS Mail Companion is covered when it opens and after it has been away for more than a minute.")
+                    Text("When on, AMS Mail Companion is covered when it opens, after it has been away for more than a minute, and at once when the screen locks or the Mac sleeps. The menu bar list then shows only \"Locked\".")
                         .font(.callout).foregroundStyle(.secondary)
                     if !AppLock.canAsk {
                         Label("This Mac has no password to ask for, so the lock cannot work.", systemImage: "exclamationmark.triangle.fill")
@@ -44,7 +52,18 @@ struct SecurityPane: View {
                         Image(systemName: "iphone").foregroundStyle(Theme.list)
                     }.font(.callout).accessibilityIdentifier("security-iphone-cover")
                 }
+                Section("What travels through iCloud") {
+                    Text("Travels: your settings, filing rules, blocked senders, answers, keys, which conversations are snoozed or wait for a reply (not their subjects), and sender pictures you chose.")
+                        .font(.callout).accessibilityIdentifier("security-travels")
+                    Text("Never travels: your mail, the copy of it on this Mac, drafts. Passwords only through iCloud Keychain, unless you keep them on this Mac.")
+                        .font(.callout).foregroundStyle(.secondary)
+                    if let p = CloudNotice.shared.problem {
+                        Label(p, systemImage: "exclamationmark.triangle.fill").foregroundStyle(.orange).font(.callout)
+                            .accessibilityIdentifier("security-cloud-problem")
+                    }
+                }
                 Section("Sign out") {
+                    Toggle("Also remove the mail copy on this Mac", isOn: $removeCopy).tint(.red).accessibilityIdentifier("security-sign-out-copy")
                     Button(role: .destructive) { askSignOut = true } label: { Label("Sign out everywhere", systemImage: "rectangle.portrait.and.arrow.right") }
                         .buttonStyle(.borderedProminent).tint(.red).accessibilityIdentifier("security-sign-out")
                 }
@@ -61,16 +80,25 @@ struct SecurityPane: View {
             }
             .formStyle(.grouped)
             Divider()
-            DraftBar(changed: lock.wrappedValue != model.settings.appLock, idPrefix: "security", cancel: { draft = nil }, save: {
+            DraftBar(changed: lock.wrappedValue != model.settings.appLock || here.wrappedValue != Keychain.deviceOnly, idPrefix: "security",
+                     cancel: { draft = nil; draftHere = nil }, save: {
                 model.settings.appLock = lock.wrappedValue; draft = nil
+                if here.wrappedValue != Keychain.deviceOnly {
+                    let failed = Keychain.setDeviceOnly(here.wrappedValue, accountIDs: model.settings.accounts.map(\.id))
+                    model.status = failed > 0 ? "\(failed) password(s) could not be moved, so nothing was changed. Try again."
+                        : here.wrappedValue ? "Passwords are now kept on this Mac only." : "Passwords are now kept in your iCloud Keychain."
+                }
+                draftHere = nil
             })
         }
         .accessibilityElement(children: .contain).accessibilityIdentifier("settings-security")
         .confirmationDialog("Sign out everywhere?", isPresented: $askSignOut, titleVisibility: .visible) {
-            Button("Sign out everywhere", role: .destructive) { model.signOutEverywhere() }
+            Button("Sign out everywhere", role: .destructive) { model.signOutEverywhere(removeCopy: removeCopy) }
             Button("Cancel", role: .cancel) {}
         } message: {
-            Text("This removes the saved passwords of every account from this Mac and from iCloud Keychain. Your settings stay. You sign in again with each app password.")
+            Text("This removes the saved passwords of every account from this Mac and from iCloud Keychain, so your iPhone and iPad are signed out too. "
+                 + (removeCopy ? "The copy of your mail on this Mac, the drafts and the sender pictures are removed as well. " : "The copy of your mail on this Mac stays. ")
+                 + "Your mail stays on the servers and your settings stay. You sign in again with each app password.")
         }
         .confirmationDialog("Replace your current rules and answers?", isPresented: Binding(get: { pendingRestore != nil }, set: { if !$0 { pendingRestore = nil } }), titleVisibility: .visible) {
             Button("Replace", role: .destructive) { if let d = pendingRestore { model.restoreBackup(d) }; pendingRestore = nil }
@@ -81,6 +109,7 @@ struct SecurityPane: View {
     private func save() {
         guard let data = model.backupData() else { return }
         let panel = NSSavePanel(); panel.nameFieldStringValue = BackupFile.name + ".json"; panel.allowedContentTypes = [.json]
+        panel.message = BackupFile.warning
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do { try data.write(to: url, options: .atomic); model.status = "Your rules and answers are saved in the file." }
         catch { model.status = "Could not save the file: \(error.localizedDescription)" }

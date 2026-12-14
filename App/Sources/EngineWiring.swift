@@ -4,7 +4,8 @@ import MailEngine
 
 extension AppModel {
     /// Real mail instead of the demo transport: each account gets an `IMAPTransport` that reads its app password
-    /// from the Keychain at every connect (the password is never held by the transport and never logged).
+    /// from the Keychain at every connect (the app's own code never keeps or logs it; while connected the mail library
+    /// SwiftMail holds it in memory to sign in again, and it is gone when the connection closes).
     /// Main calls this once at start, before the first sync.
     func useRealMail() {
         makeTransport = { account, _ in AppModel.realTransport(for: account) }

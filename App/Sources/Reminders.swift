@@ -144,7 +144,7 @@ struct WaitingListView: View {
                 let st = ReminderRules.state(r, in: c, own: model.ownAddressList, now: now)
                 HStack {
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(r.subject.isEmpty ? "(no subject)" : r.subject).lineLimit(1)
+                        Text((c?.subject).flatMap { $0.isEmpty ? nil : $0 } ?? (r.subject.isEmpty ? "(no subject)" : r.subject)).lineLimit(1)   // 0.21: subjects no longer travel
                         Text(ReminderRules.line(r, state: st, now: now)).font(.caption).foregroundStyle(st == .overdue ? Theme.conversation : .secondary)
                     }
                     Spacer()
