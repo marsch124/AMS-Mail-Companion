@@ -23,4 +23,17 @@ final class MobileScreenTests: XCTestCase {
         // Quick Look is up: its Share button shows, and the row is covered.
         XCTAssertTrue(app.buttons["Share"].waitForExistence(timeout: 10))
     }
+
+    /// 0.22: the Safety check page shows its three rows, and the backup row offers Save now.
+    func testSafetyCheck() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--demo", "--picture", "safety-check"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["safety-check-summary"].waitForExistence(timeout: 10))
+        for part in ["lock", "passwords", "backup"] { XCTAssertTrue(app.descendants(matching: .any)["safety-check-\(part)"].exists, part) }
+        let save = app.buttons["safety-check-backup-fix"]
+        XCTAssertTrue(save.exists)
+        save.tap()
+        XCTAssertTrue(app.descendants(matching: .any)["backup-password-sheet"].waitForExistence(timeout: 5))
+    }
 }

@@ -1,0 +1,12 @@
+AMS Mail Companion 0.22 (43) - Mac, iPhone and iPad.
+
+New: Safety check and a weekly backup reminder.
+
+Mac:
+1. Settings > Safety: does the Safety check at the top show your lock, passwords and backup correctly?
+2. Press Save now, lock the file with your password and save it. Does the Backup row turn green with "Saved today, locked with your password"?
+3. If you have never saved a backup, an orange notice should ask you to save one. Does Save now open the password question?
+
+iPhone and iPad:
+1. Settings > Safety check: are the three rows right? Does Turn on switch the lock on?
+2. Save now: does it save the file and turn the Backup row green? After a backup on the Mac, does the iPhone show it too?

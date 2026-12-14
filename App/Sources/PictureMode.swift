@@ -57,7 +57,10 @@ enum PictureMode {
             await shot("settings-add-account-\(tag)", AccountSheet(kind: .icloud, existing: nil), fresh(), 480, 460, night, dir)
             await shot("settings-keys-\(tag)", KeysPane(), fresh(), 600, 900, night, dir)
             await shot("settings-look-\(tag)", LookPane(), fresh(), 680, 420, night, dir)
-            await shot("settings-safety-\(tag)", SafetyPane(), fresh(), 680, 460, night, dir)
+            // 0.22: the safety check with invented values — lock on, backup 9 days old and locked
+            let checked = fresh(); checked.settings.appLock = true
+            checked.settings.lastBackupAt = Date().addingTimeInterval(-9 * 86400); checked.settings.lastBackupLocked = true
+            await shot("settings-safety-\(tag)", SafetyPane(), checked, 680, 760, night, dir)
             let blocked = fresh(); blocked.settings.blockedSenders = ["harbour-news@example.com", "@offers.example.com"]
             await shot("settings-blocked-\(tag)", BlockedPane(), blocked, 680, 420, night, dir)
             let answers = fresh()

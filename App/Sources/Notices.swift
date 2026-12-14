@@ -8,6 +8,7 @@ struct Notice: Identifiable, Equatable {
     enum Kind: Equatable { case problem, warning, info, success }
     enum Action: Equatable {
         case checkAgain, showAll, turnOffSafeMode
+        case saveBackup                 // 0.22: the weekly backup reminder
         /// 0.21 review: the account whose password was refused (nil = not known: the first one that needs it).
         case signIn(String?)
         var title: String {
@@ -21,6 +22,7 @@ struct Notice: Identifiable, Equatable {
                 #endif
             case .showAll: return "Show all"
             case .turnOffSafeMode: return "Turn off"
+            case .saveBackup: return "Save now"
             }
         }
     }
@@ -83,6 +85,8 @@ extension AppModel {
 
     func dismissNotice() {
         if let n = notice, n.fromCheck { NoticeMemory.dismissedCheck = n.text }
+        // 0.22 review: the backup reminder counts as asked only when it was closed or used (not when another notice covered it).
+        if notice?.action == .saveBackup { var s = settings; s.backupRemindedAt = Date(); settings = s }
         NoticeMemory.fade?.cancel()
         notice = NoticeMemory.held; NoticeMemory.held = nil
     }
@@ -98,7 +102,21 @@ extension AppModel {
         dismissNotice()
         switch a {
         case .checkAgain: perform(.checkNow)
-        case .signIn(let id):
+        case .signIn(let id): openSignIn(id)
+        case .showAll: settings.unreadOnly = false
+        case .turnOffSafeMode: settings.safeMode = false
+        case .saveBackup:
+            #if os(macOS)
+            settingsTab = "safety"; wantsSettings = true
+            #endif
+            wantsBackup = true
+            // 0.22 review: a wish nobody could take (another sheet was up) never pops up later by itself.
+            Task { [weak self] in try? await Task.sleep(for: .seconds(3)); self?.wantsBackup = false }
+        }
+    }
+
+    /// Opens the password field of that account (iPhone) or Settings › Accounts (Mac). Leaves the notice line alone.
+    func openSignIn(_ id: String?) {
             settingsTab = "accounts"
             #if os(macOS)
             wantsSettings = true
@@ -110,9 +128,6 @@ extension AppModel {
             else if settings.accounts.isEmpty { wantsAddAccount = true }
             else { wantsSettings = true }
             #endif
-        case .showAll: settings.unreadOnly = false
-        case .turnOffSafeMode: settings.safeMode = false
-        }
     }
 
     /// U-M24: the words of an empty list (nil = the list has rows). "That is all for now" is only Go through's ending.

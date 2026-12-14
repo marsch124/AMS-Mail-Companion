@@ -42,6 +42,11 @@ public struct AppSettings: Codable, Hashable, Sendable {
     public var reminders: [ReplyReminder] = []        // "remind me if no reply"
     // New in 0.19
     public var trashWithoutAsking = false              // on: a long swipe to the left moves the mail to the Trash with no question
+    // New in 0.22: the safety check and the weekly backup reminder (travel through iCloud: a backup on any device counts)
+    public var lastBackupAt: Date?                     // when the rules and answers file was last saved
+    public var lastBackupLocked = false                // that file was locked with a password
+    public var backupReminder = true                   // a notice once a week while the backup is a week old or older
+    public var backupRemindedAt: Date?                 // when that notice was last shown (closing it = asked again a week later)
     public init() {}
     public init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
@@ -76,6 +81,10 @@ public struct AppSettings: Codable, Hashable, Sendable {
         snoozed = (try? c.decode([SnoozeEntry].self, forKey: .snoozed)) ?? []
         reminders = (try? c.decode([ReplyReminder].self, forKey: .reminders)) ?? []
         trashWithoutAsking = (try? c.decode(Bool.self, forKey: .trashWithoutAsking)) ?? false
+        lastBackupAt = try? c.decode(Date.self, forKey: .lastBackupAt)
+        lastBackupLocked = (try? c.decode(Bool.self, forKey: .lastBackupLocked)) ?? false
+        backupReminder = (try? c.decode(Bool.self, forKey: .backupReminder)) ?? true
+        backupRemindedAt = try? c.decode(Date.self, forKey: .backupRemindedAt)
     }
     public func key(for action: MailAction) -> KeyStroke? { keys[action.rawValue] ?? MailAction.defaultKeys[action] }
     public mutating func noteUse(of folderID: String) {

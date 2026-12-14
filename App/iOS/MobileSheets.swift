@@ -225,6 +225,7 @@ struct MobileSettings: View {
     @Environment(\.dismiss) private var dismiss
     @State private var signIn: MailAccount?
     @State private var addAccount = false
+    @State private var openCheck = PictureSetup.name == "safety-check"
     private var version: String {
         let i = Bundle.main.infoDictionary
         return "\(i?["CFBundleShortVersionString"] as? String ?? "") (\(i?["CFBundleVersion"] as? String ?? ""))"
@@ -260,6 +261,7 @@ struct MobileSettings: View {
                     Toggle("Long swipe moves to Trash without asking", isOn: $m.settings.trashWithoutAsking).tint(Theme.list).accessibilityIdentifier("settings-trash-no-ask")
                 } header: { Text("Swipes") } footer: { Text("Off: a long swipe from right to left asks before the mail goes to the Trash. On: it goes at once. Undo brings it back. Switches here work at once — no Save needed.") }
                 Section {
+                    NavigationLink { MobileSafetyCheck() } label: { Label("Safety check", systemImage: "checkmark.shield") }.accessibilityIdentifier("settings-safety-check-link")
                     NavigationLink { MobileSecurity() } label: { Label("Security", systemImage: "lock.fill") }.accessibilityIdentifier("settings-security-link")
                     NavigationLink { ScrollView { GuideView().padding() }.navigationTitle("How it works") } label: { Label("How it works", systemImage: "questionmark.circle") }
                     NavigationLink { ScrollView { WhatsNewView().padding() }.navigationTitle("What's new") } label: { Label("What's new", systemImage: "sparkles") }
@@ -268,6 +270,7 @@ struct MobileSettings: View {
             }
             .safeAreaInset(edge: .top, spacing: 0) { NoticeBanner() }
             .navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
+            .navigationDestination(isPresented: $openCheck) { MobileSafetyCheck() }   // the guide picture opens it
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.buttonStyle(.borderedProminent).tint(Theme.list) } }
             .sheet(item: $signIn) { a in MobileSignIn(account: a).environment(model) }
             .sheet(isPresented: $addAccount) { MobileAddAccount().environment(model) }
@@ -276,6 +279,8 @@ struct MobileSettings: View {
             .onChange(of: model.wantsSignIn) { _, _ in takeWishes() }
             .onChange(of: model.wantsAddAccount) { _, _ in takeWishes() }
         }
+        // 0.22: "Save now" on the weekly reminder while Settings is open — on the whole stack, so a pushed page works too
+        .modifier(MobileBackupWish(enabled: true))
     }
     private func takeWishes() {
         if let id = model.wantsSignIn, let a = model.settings.accounts.first(where: { $0.id == id }) { model.wantsSignIn = nil; signIn = a }

@@ -61,7 +61,7 @@ extension AppModel {
     }
 
     func reminderClock() async {
-        while !Task.isCancelled { processDue(); try? await Task.sleep(for: .seconds(60)) }
+        while !Task.isCancelled { processDue(); remindAboutBackupIfDue(); try? await Task.sleep(for: .seconds(60)) }
     }
 
     // MARK: Send later was removed in 0.17.1. A mail still waiting from 0.17 goes back to the drafts.

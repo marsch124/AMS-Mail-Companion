@@ -43,14 +43,9 @@ struct MobileSecurity: View {
     @State private var removeCopy = true
     @State private var here = Keychain.deviceOnly
     @State private var askHere = false
-    @State private var exporting = false
     @State private var importing = false
     @State private var pendingRestore: Data?
-    @State private var file = BackupFile(data: Data())
-    // 0.21: optional password. Only the finished (locked or plain) file is kept here, never the password.
     @State private var askProtect = false
-    @State private var savedLocked = false
-    @State private var readyToSave = false
     @State private var lockedFile: Data?
     @State private var opened: Data?
 
@@ -123,28 +118,13 @@ struct MobileSecurity: View {
             Text(here ? "The passwords leave iCloud Keychain. Your Mac and your other devices then ask for each app password once."
                  : "The passwords go back into iCloud Keychain, so your other devices can use them too.")
         }
-        .fileExporter(isPresented: $exporting, document: file, contentType: .json, defaultFilename: BackupFile.name) { result in
-            if case .success = result {
-                model.tell(savedLocked ? "Your rules and answers are saved in the file, locked with your password." : "Your rules and answers are saved in the file.", .success)
-            }
-            if case .failure(let error) = result { model.tellProblem("Could not save the file.", error) }
-        }
+        .modifier(MobileBackupSaver(start: $askProtect))
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
             guard case let .success(url) = result else { return }
             let ok = url.startAccessingSecurityScopedResource(); defer { if ok { url.stopAccessingSecurityScopedResource() } }
             guard let data = try? Data(contentsOf: url) else { model.tell("Could not read the file.", .problem); return }
             if SettingsBackup.isProtected(data) { lockedFile = data; return }
             check(data)
-        }
-        .sheet(isPresented: $askProtect, onDismiss: { if readyToSave { readyToSave = false; exporting = true } }) {
-            BackupPasswordSheet(choose: { password in
-                guard let data = model.backupData(password: password) else {
-                    askProtect = false
-                    model.tell("Could not put your rules and answers in a file. Nothing was saved.", .problem); return
-                }
-                file = BackupFile(data: data); savedLocked = password != nil; readyToSave = true; askProtect = false
-            }, cancel: { askProtect = false })
-            .presentationDetents([.medium, .large])
         }
         .sheet(isPresented: Binding(get: { lockedFile != nil }, set: { if !$0 { lockedFile = nil } }),
                onDismiss: { if let d = opened { opened = nil; check(d) } }) {
@@ -173,6 +153,75 @@ extension MobileSecurity {
             here = Keychain.deviceOnly
             model.tell(SecurityWords.passwordsMoved(toThisDevice: on, failed: r.failed.map(name), notPutBack: r.notPutBack.map(name), device: "this device"), .problem)
         }
+    }
+}
+
+/// 0.22: "Save my rules and answers": the password question, then where to put the file. Used by Security, the safety
+/// check and the weekly reminder. Only the finished (locked or plain) file is kept here, never the password.
+struct MobileBackupSaver: ViewModifier {
+    @Environment(AppModel.self) private var model
+    @Binding var start: Bool
+    @State private var exporting = false
+    @State private var file = BackupFile(data: Data())
+    @State private var savedLocked = false
+    @State private var readyToSave = false
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(isPresented: $start, onDismiss: { if readyToSave { readyToSave = false; exporting = true } }) {
+                BackupPasswordSheet(choose: { password in
+                    guard let data = model.backupData(password: password) else {
+                        start = false
+                        model.tell("Could not put your rules and answers in a file. Nothing was saved.", .problem); return
+                    }
+                    file = BackupFile(data: data); savedLocked = password != nil; readyToSave = true; start = false
+                }, cancel: { start = false; file = BackupFile(data: Data()) })
+                .presentationDetents([.medium, .large])
+            }
+            .fileExporter(isPresented: $exporting, document: file, contentType: .json, defaultFilename: BackupFile.name) { result in
+                if case .success = result {
+                    model.noteBackupSaved(locked: savedLocked)
+                    model.tell(savedLocked ? "Your rules and answers are saved in the file, locked with your password." : "Your rules and answers are saved in the file.", .success)
+                }
+                if case .failure(let error) = result { model.tellProblem("Could not save the file.", error) }
+                file = BackupFile(data: Data())   // 0.22 review: the rules and answers do not stay in memory after saving
+            }
+    }
+}
+
+/// 0.22: takes "Save now" from the weekly reminder (`wantsBackup`) into its own state, then opens the backup saver.
+struct MobileBackupWish: ViewModifier {
+    @Environment(AppModel.self) private var model
+    let enabled: Bool
+    @State private var saving = false
+    func body(content: Content) -> some View {
+        content
+            .modifier(MobileBackupSaver(start: $saving))
+            .onAppear { take() }
+            .onChange(of: model.wantsBackup) { _, _ in take() }
+            .onChange(of: enabled) { _, _ in take() }
+    }
+    private func take() { if enabled, model.wantsBackup { model.wantsBackup = false; saving = true } }
+}
+
+/// 0.22: Settings › Safety check on the iPhone and iPad. A switch here works at once, like the rest of the iPhone settings.
+struct MobileSafetyCheck: View {
+    @Environment(AppModel.self) private var model
+    @State private var saving = false
+    private var device: String { UIDevice.current.userInterfaceIdiom == .pad ? "this iPad" : "this iPhone" }
+    var body: some View {
+        @Bindable var m = model
+        List {
+            Section { SafetyCheckRows(device: device, saveBackup: { saving = true }) }
+            Section {
+                Toggle("Remind me every week to save the backup", isOn: $m.settings.backupReminder).tint(Theme.keys)
+                    .accessibilityIdentifier("safety-backup-reminder")
+            } footer: { Text("While the last backup is a week old or older, a notice asks once a week. Closing it asks again a week later.") }
+        }
+        .safeAreaInset(edge: .top, spacing: 0) { NoticeBanner() }
+        .navigationTitle("Safety check")
+        .modifier(MobileBackupSaver(start: $saving))
+        .accessibilityIdentifier("settings-safety-check")
     }
 }
 

@@ -7,6 +7,21 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.22", date: "14 Dec 2026", groups: [
+            WhatsNewGroup(title: "New", lines: [
+                "Safety check: one place that shows the lock (on or off), where your passwords are kept (iCloud Keychain or this device only, and how many accounts need their password again) and how old your backup is, and whether it is locked with a password. Mac: at the top of Settings › Safety. iPhone and iPad: Settings › Safety check.",
+                "Each row has a green seal (fine) or an orange triangle (check this), and a button beside it that fixes it: Turn on (the lock), Sign in (passwords), Save now (the backup).",
+                "Weekly backup reminder: while your last rules and answers backup is a week old or older (or you have none), an orange notice asks once a week: \"Save a fresh copy, locked with your password\", with a Save now button. Save now opens the password question at once. Closing the notice asks again a week later.",
+                "New switch \"Remind me every week to save the backup\" (on at the start), on the Safety check.",
+                "A backup saved on any of your devices counts on all of them (through iCloud).",
+            ]),
+            WhatsNewGroup(title: "Changed", lines: [
+                "The guide's iPhone picture is new: the list, an open mail and the Safety check (before: a picture from 0.11).",
+                "The guide's Safety part has a new picture and 3 more lines (8 lines, 7 numbered circles; before 5 lines, 4 circles).",
+                "Signs in this app: the green seal also means \"fine in the safety check\"; the orange triangle also marks a safety check row that needs a look.",
+                "The All keys window uses the newest shared keys page (AMS-Keys 1.1.3; before 1.1.0).",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.21", date: "14 Dec 2026", groups: [
             WhatsNewGroup(title: "Safety and privacy", lines: [
                 "The lock now covers everything. Before: the menu bar list still showed your mail while the app was locked. Now: it shows only \"Locked\" and a button \"Open the app\". Every window and box is covered too.",

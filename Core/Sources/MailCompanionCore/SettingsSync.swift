@@ -14,6 +14,9 @@ public enum SettingsSync {
         s.menuBarOn = local.menuBarOn; s.menuBarMark = local.menuBarMark; s.menuListSize = local.menuListSize
         s.searchField = local.searchField; s.searchPlace = local.searchPlace
         s.recentFolderIDs = local.recentFolderIDs; s.unreadOnly = local.unreadOnly
+        // 0.22: the newer backup and reminder dates win, so a device that has not been updated yet never forgets a backup.
+        if let l = local.lastBackupAt, l > (remote.lastBackupAt ?? .distantPast) { s.lastBackupAt = l; s.lastBackupLocked = local.lastBackupLocked }
+        if let l = local.backupRemindedAt, l > (remote.backupRemindedAt ?? .distantPast) { s.backupRemindedAt = l }
         return s
     }
 

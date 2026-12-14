@@ -84,6 +84,7 @@ final class AppModel {
     // New in 0.21 (lane state)
     var signInRefused: Set<String> = []               // 0.21 review: accounts whose last check said the password was refused
     var wantsSignIn: String?                          // iPhone: open the password field of this account (0.21 review, H2)
+    var wantsBackup = false                           // 0.22: "Save now" on the weekly reminder — the backup sheet opens
     var wantsAddAccount = false                       // iPhone: "Add my mail account" on the invented-mail strip (lane ui opens the sheet)
     var notice: Notice?                               // what happened, in the banner at the top (Notices.swift)
     /// Read / star changes the server has not confirmed yet: tried again at each check, never flipped back meanwhile.

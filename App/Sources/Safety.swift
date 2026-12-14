@@ -259,6 +259,25 @@ extension AppModel {
         if let p = password { return try? b.protected(password: p) }
         return try? b.encoded()
     }
+    /// 0.22: a saved backup counts for the safety check and the weekly reminder (on every device, through iCloud).
+    func noteBackupSaved(locked: Bool) {
+        var s = settings; s.lastBackupAt = Date(); s.lastBackupLocked = locked; settings = s
+        if notice?.action == .saveBackup { dismissNotice() }
+    }
+    /// 0.22: once a week while the backup is a week old or older. Closing the notice = asked again a week later.
+    /// Never over a problem or warning already on screen, never with invented mail or while pictures are taken.
+    func remindAboutBackupIfDue(now: Date = Date()) {
+        // 0.22 review: not in the first 2 minutes, so iCloud can bring a backup made on another device first.
+        guard now.timeIntervalSince(BackupCare.appStarted) > 120,
+              !CommandLine.arguments.contains(where: { $0.hasPrefix("--picture") }), !isDemo, !settings.accounts.isEmpty, notice?.stays != true,
+              BackupCare.isDue(settings, now: now) else { return }
+        // Counted as asked when it is closed or used (dismissNotice); covered by another notice, it comes back a minute later.
+        tell(BackupCare.reminder(settings, now: now), .warning, action: .saveBackup)
+    }
+    /// 0.22: how many accounts can read mail right now (password there and not refused at the last check).
+    var accountsSignedIn: Int {
+        settings.accounts.filter { Keychain.password(accountID: $0.id) != nil && !signInRefused.contains($0.id) }.count
+    }
     /// False when the file is not a rules and answers file.
     @discardableResult func restoreBackup(_ data: Data) -> Bool {
         guard let b = SettingsBackup.decode(data) else { tell("That file is not a rules and answers file. Nothing was changed.", .warning); return false }

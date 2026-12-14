@@ -14,7 +14,6 @@ struct SecurityPane: View {
     @State private var pendingRestore: Data?
     // 0.21: optional password. Only the finished (locked or plain) file is kept here, never the password.
     @State private var askProtect = false
-    @State private var readyToSave: (data: Data, locked: Bool)?
     @State private var lockedFile: Data?
     @State private var opened: Data?
 
@@ -108,15 +107,7 @@ struct SecurityPane: View {
                  + (removeCopy ? "The copy of your mail on this Mac, the drafts and the sender pictures are removed as well. " : "The copy of your mail on this Mac stays. ")
                  + "Your mail stays on the servers and your settings stay. You sign in again with each app password.")
         }
-        .sheet(isPresented: $askProtect, onDismiss: { if let r = readyToSave { readyToSave = nil; save(r.data, locked: r.locked) } }) {
-            BackupPasswordSheet(choose: { password in
-                guard let data = model.backupData(password: password) else {
-                    askProtect = false
-                    model.tell("Could not put your rules and answers in a file. Nothing was saved.", .problem); return
-                }
-                readyToSave = (data, password != nil); askProtect = false
-            }, cancel: { askProtect = false })
-        }
+        .modifier(MacBackupSaver(start: $askProtect))
         .sheet(isPresented: Binding(get: { lockedFile != nil }, set: { if !$0 { lockedFile = nil } }),
                onDismiss: { if let d = opened { opened = nil; check(d) } }) {
             BackupOpenSheet(open: { password in
@@ -130,16 +121,6 @@ struct SecurityPane: View {
         } message: { Text(pendingRestore.flatMap { SettingsBackup.decode($0) }.map { $0.question(now: model.settings) } ?? "") }
     }
 
-    private func save(_ data: Data, locked: Bool) {
-        let panel = NSSavePanel(); panel.nameFieldStringValue = BackupFile.name + ".json"; panel.allowedContentTypes = [.json]
-        panel.message = BackupFile.saveMessage(locked: locked)
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        do {
-            try data.write(to: url, options: .atomic)
-            model.tell(locked ? "Your rules and answers are saved in the file, locked with your password." : "Your rules and answers are saved in the file.", .success)
-        }
-        catch { model.tellProblem("Could not save the file.", error) }
-    }
     private func read() {
         let panel = NSOpenPanel(); panel.allowedContentTypes = [.json]; panel.allowsMultipleSelection = false
         guard panel.runModal() == .OK, let url = panel.url else { return }
@@ -151,6 +132,37 @@ struct SecurityPane: View {
     private func check(_ data: Data) {
         if SettingsBackup.decode(data) == nil { model.tell("That file is not a rules and answers file. Nothing was changed.", .warning); return }
         pendingRestore = data
+    }
+}
+/// 0.22: "Save my rules and answers": the password question, then where to put the file. Used by Security, the safety
+/// check and the weekly reminder. A saved file is noted, so the safety check and the reminder know its age.
+struct MacBackupSaver: ViewModifier {
+    @Environment(AppModel.self) private var model
+    @Binding var start: Bool
+    @State private var readyToSave: (data: Data, locked: Bool)?
+
+    func body(content: Content) -> some View {
+        content.sheet(isPresented: $start, onDismiss: { if let r = readyToSave { readyToSave = nil; save(r.data, locked: r.locked) } }) {
+            BackupPasswordSheet(choose: { password in
+                guard let data = model.backupData(password: password) else {
+                    start = false
+                    model.tell("Could not put your rules and answers in a file. Nothing was saved.", .problem); return
+                }
+                readyToSave = (data, password != nil); start = false
+            }, cancel: { start = false })
+        }
+    }
+
+    private func save(_ data: Data, locked: Bool) {
+        let panel = NSSavePanel(); panel.nameFieldStringValue = BackupFile.name + ".json"; panel.allowedContentTypes = [.json]
+        panel.message = BackupFile.saveMessage(locked: locked)
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try data.write(to: url, options: .atomic)
+            model.noteBackupSaved(locked: locked)
+            model.tell(locked ? "Your rules and answers are saved in the file, locked with your password." : "Your rules and answers are saved in the file.", .success)
+        }
+        catch { model.tellProblem("Could not save the file.", error) }
     }
 }
 #endif

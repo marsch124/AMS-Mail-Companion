@@ -197,14 +197,18 @@ enum GuideContent {
                 "Settings › Accounts › Add account tests the password before it keeps it.",
                 "When iCloud refuses a password, the line says so with \"Sign in\"; Settings shows \"Needs sign-in\" for that account.",
                 "Invented mail has a strip with \"Add my mail account\".",
+                "Settings › Safety check shows the lock, the passwords and the backup; Save now saves the backup from the iPhone too.",
             ], spots: []),
             GuidePart(slug: "safety", title: "Safety", symbol: "shield.lefthalf.filled", tint: Theme.conversation, lines: [
-                "Nothing is ever deleted for real; Trash only.",
+                "Safety check: the lock, the passwords and the backup in one place; a green seal is fine, an orange triangle needs a look.",
+                "The button beside a row fixes it: Turn on, Sign in or Save now.",
+                "\"Remind me every week\": while the backup is a week old, a notice asks once a week; closing it asks again a week later.",
                 "Safe mode makes the app read only; press Save to switch it.",
                 "\"Long swipe moves to Trash without asking\" switches the Trash question off.",
+                "Nothing is ever deleted for real; Trash only.",
                 "Pictures from the internet stay hidden until you allow them.",
                 "A red line on a file means a program; an orange line means it can hide one (zip, macros, old Office files).",
-            ], spots: [(0.02, 0.678), (0.02, 0.083), (0.02, 0.366), (0.02, 0.759)]),
+            ], spots: [(0.02, 0.085), (0.80, 0.283), (0.02, 0.342), (0.02, 0.452), (0.02, 0.623), (0.02, 0.81), (0.02, 0.86)]),
             GuidePart(slug: "security", title: "Security and the lock", symbol: "lock", tint: Theme.conversation, lines: [
                 "Lock: Touch ID, Face ID or your password; it covers every window and the menu bar list.",
                 "It locks at once when the screen locks or the Mac sleeps, and after a minute away.",
@@ -311,8 +315,8 @@ private struct SignsSection: View {
             GuidePicture(slug: "signs")
             group("Colours")
             sign(AnyView(Image(systemName: "trash.fill").foregroundStyle(Theme.danger)), "Red: Trash, danger or something went wrong — nothing else.")
-            sign(AnyView(Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.warning)), "Orange triangle: check this (Needs sign-in, a warning in Write, no time found, a refused key).")
-            sign(AnyView(Image(systemName: "checkmark.seal.fill").foregroundStyle(Theme.success)), "Green seal with a tick: done or signed in.")
+            sign(AnyView(Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.warning)), "Orange triangle: check this (Needs sign-in, a warning in Write, no time found, a refused key, a safety check row).")
+            sign(AnyView(Image(systemName: "checkmark.seal.fill").foregroundStyle(Theme.success)), "Green seal with a tick: done, signed in, or fine in the safety check.")
             sign(AnyView(Image(systemName: "star.fill").foregroundStyle(Theme.star)), "Gold star: you starred it.")
             sign(AnyView(UnreadDot()), "Blue dot: not read. Read mail has no dot.")
             sign(AnyView(Text("New").font(.caption.bold()).foregroundStyle(.white).padding(.horizontal, 5).background(Capsule().fill(Theme.list))), "Blue \"New\": arrived since you last looked.")

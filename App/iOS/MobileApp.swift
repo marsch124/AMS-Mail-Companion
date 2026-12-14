@@ -24,7 +24,7 @@ struct MobileRoot: View {
     @Environment(\.horizontalSizeClass) private var size
     @State private var column: NavigationSplitViewColumn = .content
     @State private var openID: String?          // the mail shown on the iPhone; on the iPad the selected one
-    @State private var showSettings = PictureSetup.name == "settings"   // --picture settings opens the Settings page
+    @State private var showSettings = PictureSetup.name == "settings" || PictureSetup.name == "safety-check"   // --picture settings opens the Settings page
     /// iPad: 0.21 starts with the list and the mail (folders one tap away) — three columns were cramped in portrait.
     @State private var columns: NavigationSplitViewVisibility = .doubleColumn
 
@@ -73,6 +73,8 @@ struct MobileRoot: View {
         .sheet(isPresented: Binding(get: { m.wantsAddAccount && !showSettings }, set: { if !$0 { m.wantsAddAccount = false } })) { MobileAddAccount().environment(model) }
         .sheet(item: Binding(get: { showSettings ? nil : m.wantsSignIn.flatMap { id in m.settings.accounts.first { $0.id == id } } },
                              set: { if $0 == nil { m.wantsSignIn = nil } })) { a in MobileSignIn(account: a).environment(model) }
+        // 0.22: "Save now" on the weekly reminder (Settings shows it itself while it is open)
+        .modifier(MobileBackupWish(enabled: !showSettings))
         .trashQuestion()
     }
 }
@@ -132,6 +134,9 @@ enum PictureSetup {
             guard let c = m.conversations.first(where: { $0.messages.contains(where: \.hasAttachment) }) else { return nil }
             m.select(conversationID: c.id); return c.id
         case "swipe": return nil
+        case "safety-check":   // 0.22 guide picture: invented values — lock off, backup 3 days old and locked
+            m.settings.lastBackupAt = Date().addingTimeInterval(-3 * 86400); m.settings.lastBackupLocked = true
+            return nil
         case "move": m.selectedConversationID = m.conversations.first?.id; m.sheet = .move; return nil
         case "write": m.selectedConversationID = m.conversations.first?.id; m.perform(.reply); return nil
         case "go-through": m.perform(.goThrough); return nil

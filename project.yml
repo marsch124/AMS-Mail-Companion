@@ -16,14 +16,14 @@ settings:
     DEVELOPMENT_TEAM: D24ENP83QQ
     CODE_SIGN_STYLE: Automatic
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.21"
+    MARKETING_VERSION: "0.22"
     CURRENT_PROJECT_VERSION: "42"
 packages:
   MailCompanionCore:
     path: Core
   AMSKeys:
     url: https://github.com/marsch124/AMS-Keys
-    revision: 9bbb982df069d26b6475975205c8dc9305683685
+    revision: 74875a1d3fd24347042692919b0af9a75a13c6a7   # 1.1.3 (0.22)
 targets:
   AMSMailCompanion:
     type: application
