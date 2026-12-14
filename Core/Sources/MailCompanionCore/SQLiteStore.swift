@@ -299,3 +299,11 @@ public final class SQLiteStore: MailStoring, @unchecked Sendable {
         }
     }
 }
+
+// 0.21 (lane guard): after mail is taken away, its old text must not linger in the file's free pages or its journal.
+extension SQLiteStore {
+    public func clearFreeSpace() {
+        try? db.vacuum()
+        try? db.writeWithoutTransaction { try $0.checkpoint(.truncate) }
+    }
+}
