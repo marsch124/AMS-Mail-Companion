@@ -20,6 +20,10 @@ enum PictureMode {
             func fresh() -> AppModel {
                 let m = AppModel(demo: true)
                 m.settings.favouriteFolderIDs = ["House", "Leisure/Travel 2027", "Receipts"].map { Demo.icloud.id + "|" + $0 }
+                // 0.21: open a plain-text conversation (a designed mail is a web view, which cannot be drawn here and showed empty).
+                if let c = m.conversations.first(where: { $0.subject == "Boat trip in June" }) { m.select(conversationID: c.id) }
+                // The texts straight from the invented store: the shared body loader can still be busy for an earlier picture's model.
+                for c in m.conversations { for msg in c.messages where m.bodies[msg.id] == nil { m.bodies[msg.id] = try? m.store.body(for: msg.id) } }
                 return m
             }
             await shot("window-\(tag)", RootView(), fresh(), 1200, 760, night, dir)
@@ -128,6 +132,29 @@ enum PictureMode {
             await shot("settings-menubar-\(tag)", MenuBarPane(), fresh(), 680, 480, night, dir)
             await shot("settings-guide-\(tag)", GuideView(), fresh(), 600, 1500, night, dir)
             await shot("settings-whatsnew-\(tag)", WhatsNewView(), fresh(), 600, 1100, night, dir)
+            // New in 0.21: notices, Safe mode strip, sender banners, link question, More menu, lock, Security page, signs.
+            let told = fresh()
+            told.tell("iCloud has no Archive folder yet — press C to check for mail", .warning, action: .checkAgain)
+            await shot("notice-window-\(tag)", RootView(), told, 1200, 760, night, dir)
+            await shot("notices-\(tag)", NoticeSamples(), fresh(), 760, 190, night, dir)
+            let safe = fresh(); safe.settings.safeMode = true
+            await shot("safe-mode-\(tag)", RootView(), safe, 1200, 760, night, dir)
+            let faked = fresh()
+            var odd = MailMessage(accountID: Demo.icloud.id, folderPath: "INBOX", uid: 40, messageID: "<f1@mailbox.example>", inReplyTo: nil, references: [],
+                                  subject: "New bank details for the berth", from: Person(name: "anna@example.com", address: "anna.berg@mailbox.example"),
+                                  to: [Demo.me], date: Date().addingTimeInterval(-600), isRead: false, hasAttachment: false,
+                                  preview: "Please pay the berth to my new account this week.")
+            odd.replyTo = "pay@other-place.example"; odd.authResults = "mx.example; dmarc=fail spf=fail"
+            try? faked.store.save(messages: Threading.assign([odd]))
+            try? faked.store.save(body: MailBody(text: "Hi,\nplease pay the berth to my new account this week.\nAnna"), for: odd.id)
+            faked.reload()
+            if let c = faked.conversations.first(where: { $0.subject.hasPrefix("New bank details") }) { faked.select(conversationID: c.id) }
+            await shot("sender-banner-\(tag)", RootView(), faked, 1200, 760, night, dir)
+            await shot("link-question-\(tag)", LinkQuestionSample(), fresh(), 520, 400, night, dir)
+            await shot("more-menu-\(tag)", MoreMenuSample(), fresh(), 340, 360, night, dir)
+            await shot("lock-\(tag)", LockScreen(), fresh(), 600, 360, night, dir)
+            await shot("settings-security-\(tag)", SecurityPane(), fresh(), 680, 1100, night, dir)
+            await shot("signs-\(tag)", SignsBoard(), fresh(), 760, 520, night, dir)
         }
         exit(0)
     }
@@ -153,5 +180,100 @@ enum PictureMode {
             try? png.write(to: URL(fileURLWithPath: dir).appendingPathComponent(name + ".png"))
         }
         window.contentView = nil
+    }
+}
+
+// MARK: Pictures of things that cannot be drawn directly (a menu, an alert) or that gather many marks in one place.
+// Each uses the app's own words and colours: the real notice line, the real link question words, the real More list.
+
+/// Four notice lines, one of each kind, as the window shows them (0.21).
+private struct NoticeSamples: View {
+    var body: some View {
+        VStack(spacing: 0) {
+            NoticeLine(notice: Notice(kind: .problem, text: "iCloud did not accept the password. Open Settings › Accounts and sign in again.", action: .signIn(nil)), close: {})
+            NoticeLine(notice: Notice(kind: .warning, text: "iCloud has no Archive folder yet — press C to check for mail", action: .checkAgain), close: {})
+            NoticeLine(notice: Notice(kind: .info, text: "Snooze is off while you search."), close: {})
+            NoticeLine(notice: Notice(kind: .success, text: "Sent to Anna Berg."), close: {})
+            Spacer(minLength: 0)
+        }
+    }
+}
+
+/// The "Open …?" question for a link whose site carries another address inside it (the words come from LinkRules).
+private struct LinkQuestionSample: View {
+    var body: some View {
+        let q = LinkRules.question(for: URL(string: "https://harbour-offers.example/go/https://bank.example/login")!)
+        VStack(spacing: 10) {
+            Image(systemName: "link").font(.largeTitle).foregroundStyle(Theme.warning)
+            Text(q.title).font(.headline)
+            Text(q.detail).font(.callout).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 8) {
+                Button("Cancel") {}.controlSize(.large).frame(maxWidth: .infinity)
+                Button("Open") {}.controlSize(.large).frame(maxWidth: .infinity)
+            }
+        }
+        .padding(18).frame(width: 300)
+        .background(RoundedRectangle(cornerRadius: 12).fill(Color(nsColor: .windowBackgroundColor)).shadow(radius: 8))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+}
+
+/// The list the "More" button under a conversation opens, with each line's key.
+private struct MoreMenuSample: View {
+    @Environment(AppModel.self) private var model
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Label("More", systemImage: "ellipsis.circle").foregroundStyle(Theme.conversation).font(.headline)
+            VStack(alignment: .leading, spacing: 5) {
+                ForEach(MoreActionsMenu.actions) { a in
+                    Label(MenuWords.line(a, model.settings), systemImage: a.symbol).font(.body)
+                }
+            }
+            .padding(8).frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 8).fill(Color(nsColor: .controlBackgroundColor)).shadow(radius: 3))
+            Spacer(minLength: 0)
+        }
+        .padding(10)
+    }
+}
+
+/// Every sign of the app in one picture, two columns, each with its meaning in a few words (the guide's "Signs in this app").
+private struct SignsBoard: View {
+    var body: some View {
+        let rows: [(AnyView, String)] = [
+            (AnyView(UnreadDot()), "Not read"),
+            (AnyView(Text("New").font(.caption.bold()).foregroundStyle(.white).padding(.horizontal, 5).background(Capsule().fill(Theme.list))), "Arrived since you last looked"),
+            (AnyView(Image(systemName: "star.fill").foregroundStyle(Theme.star)), "Starred"),
+            (AnyView(AccountTag(account: Demo.icloud)), "Which account"),
+            (AnyView(Image(systemName: "trash.fill").foregroundStyle(Theme.danger)), "Red: Trash, danger, went wrong"),
+            (AnyView(Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.warning)), "Orange: check this"),
+            (AnyView(Image(systemName: "checkmark.seal.fill").foregroundStyle(Theme.success)), "Done, signed in"),
+            (AnyView(Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.list)), "Chosen"),
+            (AnyView(Image(systemName: "pencil.circle.fill").foregroundStyle(Theme.keys)), "A key you changed"),
+            (AnyView(Image(systemName: "line.3.horizontal.decrease.circle").foregroundStyle(Theme.list)), "Unread only"),
+            (AnyView(Image(systemName: "calendar.badge.plus").foregroundStyle(Theme.calendar)), "Add to calendar"),
+            (AnyView(Image(systemName: "magnifyingglass").foregroundStyle(Theme.search)), "Search"),
+            (AnyView(Label("Pictures", systemImage: "photo.badge.exclamationmark").font(.caption).foregroundStyle(Color(red: 0.91, green: 0.30, blue: 0.52))), "Pictures hidden"),
+            (AnyView(Label("Light page", systemImage: "sun.max.fill").font(.caption).foregroundStyle(Color.indigo.mix(with: .gray, by: 0.45))), "Mail on a light page"),
+            (AnyView(Image(systemName: "info.circle.fill").foregroundStyle(Theme.calm)), "Invented mail"),
+            (AnyView(Image(systemName: "lock.shield.fill").foregroundStyle(.orange)), "Safe mode is on"),
+            (AnyView(Image(systemName: "exclamationmark.octagon.fill").foregroundStyle(Theme.danger)), "A problem; stays until closed"),
+            (AnyView(Image(systemName: "arrowshape.turn.up.left.fill").foregroundStyle(.orange)), "Answers asked to go elsewhere"),
+        ]
+        let half = (rows.count + 1) / 2
+        HStack(alignment: .top, spacing: 18) {
+            ForEach(0..<2, id: \.self) { col in
+                VStack(alignment: .leading, spacing: 9) {
+                    ForEach(Array(rows.enumerated()).filter { col == 0 ? $0.offset < half : $0.offset >= half }, id: \.offset) { _, r in
+                        HStack(spacing: 10) {
+                            r.0.frame(width: 90, alignment: .center)
+                            Text(r.1).font(.body)
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .padding(16).frame(maxHeight: .infinity, alignment: .top)
     }
 }

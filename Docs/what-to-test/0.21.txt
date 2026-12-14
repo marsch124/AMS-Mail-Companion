@@ -1,0 +1,17 @@
+AMS Mail Companion 0.21 (42) - Mac, iPhone and iPad.
+
+Honest word first: tested with invented mail only. Please try these on your real mail first.
+
+Mac:
+1. Archive a mail (A), then press Undo at once. Is the mail back in the Inbox, and still there after a check (C)?
+2. Open a newsletter and click a link. Does "Open …?" name the site you really go to? A link that hides another address should start with "Careful:".
+3. Settings > Security: turn the lock on, then lock the screen. Unlock the Mac: is the app covered, and does the menu bar list show only "Locked"?
+4. Snooze a conversation, then let someone reply to it. Does it come back with "A reply came: …"?
+5. Mark a mail read without internet. Does it stay read, and is it read on the server after the next check?
+6. Do the coloured lines at the top (red, orange, grey, green) read well, and does Close take them away?
+
+iPhone and iPad:
+1. Change a setting on the Mac (for example Unread only, a key, a filing rule). Does the rule reach the iPhone? Unread only should stay as it was on each device.
+2. Settings > Accounts > Add: add your iCloud account with its app password. Does it test the password and then show your mail?
+3. With the lock on on both, turn it off on the Mac: does the iPhone ask "Your other device wants to …" before it changes anything?
+4. Write a mail: do Also send to, Secret copy to and Add file… work?

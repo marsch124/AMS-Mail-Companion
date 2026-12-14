@@ -16,177 +16,204 @@ enum GuideContent {
         [
             GuidePart(slug: "window", title: "The window", symbol: "rectangle.split.3x1", tint: Theme.folders, lines: [
                 "Three columns: folders on the left, the mail list in the middle, the conversation on the right.",
-                "The folders are a tree: each account has its own folders, and a small arrow opens or closes the sub-folders.",
-                "Inboxes, Favourites and Recently used stay on top; a number shows only for the waiting mail in the Inboxes.",
-                "Drag a divider between the columns to change a width; double-click it to go back to the start width.",
-                "The window opens at a size that fits your screen, and the Mac remembers the size you drag it to.",
-                "Press \(k(.toggleFolders)) to hide or show the folder column.",
-                "On the Mac each row in the list starts with a round picture (the sender's photo from your Contacts, or else the sender's letters), then the sender, the subject in grey, and a light-grey line with the first words of the mail.",
-                "A filled dot in front of a row means not read yet; the sender's name is never bold.",
-                "Press \(k(.checkNow)) to check for new mail now: the button says \"Checking…\" while it runs and \"Checked just now\" when it went well; it also checks by itself every 5 minutes.",
-                "The down and up arrows (or \(k(.nextConversation)) and \(k(.previousConversation))) walk the mail list; each mail shows on the right at once.",
-                "Press \(k(.switchAccount)) to switch to the other account's Inbox, \(k(.firstInbox)) for the first account's and \(k(.secondInbox)) for the second's; the boxes sit beside the Inboxes.",
-            ], spots: [(0.32, 0.045), (0.175, 0.5)]),
+                "Inboxes, Favourites and Recently used stay on top; each account's folders follow as a tree.",
+                "The search field and the Sort and Unread only buttons sit above the list.",
+                "The conversation shows on the right as soon as you pick a mail.",
+                "\"Check for mail now\" (\(k(.checkNow))) checks at once; it also checks by itself every 5 minutes.",
+                "Under the list: Write (\(k(.newMail))). Under the conversation: all buttons with their keys, and More.",
+                "Drag a divider to change a width; a double-click goes back to the start width.",
+                "Press \(k(.toggleFolders)) to hide or show the folders; \(k(.switchAccount)) switches account.",
+            ], spots: [(0.30, 0.68), (0.075, 0.278), (0.305, 0.113), (0.75, 0.70), (0.15, 0.976), (0.275, 0.973), (0.46, 0.68)]),
             GuidePart(slug: "list-swipe", title: "The mail list", symbol: "hand.draw", tint: Theme.list, lines: [
-                "Swipe a mail from left to right: a short swipe uncovers Move and Archive, and a long swipe archives it.",
-                "Swipe a mail from right to left: a short swipe uncovers Read or Unread and Trash, and a long swipe moves it to the Trash.",
-                "The Trash asks first (\"Move this mail to the Trash?\"), unless \"Long swipe deletes without asking\" is on in Settings; Undo brings it back.",
-                "A right-click on a row gives the same choices.",
-                "The small menu \"Sort by\" above the list has Newest first, Oldest first, Sender A\u{2013}Z, Subject A\u{2013}Z and Not read first; it is remembered.",
-                "The button next to Sort (an envelope with a dot; hover says \"Unread only\") shows only mail you have not read; the mail you have open stays in the list until you pick another; it is remembered.",
-                "The size of a mail, such as \"86 KB\", shows beside the time; small mails show none. At every check the newest 200 mails of a checked folder get their size filled in, so older mail shows it too.",
-                "Right-click a round picture to choose your own for that sender, or drag a picture file (or a picture from a web page or Photos) onto it; \"Back to the automatic picture\" undoes it. Your own pictures travel through iCloud to your other devices.",
-                "Photos come from your Contacts app; Settings under Look has the switch \"Use photos from Contacts\", and they stay on this Mac.",
-            ]),
+                "Each row: round picture, sender, subject in grey, the first words, and the time.",
+                "A blue dot means not read; read mail has no dot.",
+                "\"Sort\" picks the order; \"Unread only\" hides mail you have read.",
+                "Swipe right: a short swipe shows Move and Archive, a long swipe archives.",
+                "Swipe left: a short swipe shows Read and Trash, a long swipe moves to the Trash.",
+                "The Trash asks first, unless \"Long swipe moves to Trash without asking\" is on in Settings › Safety.",
+                "An empty list says why: \"No unread mail\" (with Show all), \"Loading…\", \"No mail here\".",
+                "Drag a mail onto a folder to move it there.",
+            ], spots: [(0.445, 0.335), (0.17, 0.36), (0.305, 0.113)]),
             GuidePart(slug: "list-chosen", title: "Several mails", symbol: "checklist", tint: Theme.list, lines: [
                 "\u{2318}-click adds or takes away one mail; \u{21E7}-click picks a run; \u{2318}A picks all.",
-                "The right column says \"3 chosen\" and offers Archive (\(k(.putAway))), Move\u{2026} (\(k(.move))), Move to Trash, Mark read and Mark not read.",
-                "The keys act on all chosen mails, and Undo takes back all of them.",
-                "Move needs all chosen mails in one account; Archive works across both accounts.",
-                "Reply, Forward, Add to calendar, PARAGON task and Block are greyed out until one mail is chosen.",
-            ]),
+                "The right column says \"3 chosen\" with Archive, Move, Trash, Mark read, Mark not read and Choose none.",
+                "The keys act on all chosen mails, and Undo takes all of them back.",
+                "Move needs one account; Archive works across both.",
+            ], spots: [(0.46, 0.27), (0.55, 0.07), (0.545, 0.14), (0.73, 0.21)]),
             GuidePart(slug: "all-inboxes", title: "All Inboxes", symbol: "tray.2", tint: Theme.folders, lines: [
-                "The top row of \"Inboxes\" shows iCloud and Gmail in one list, newest first.",
-                "Each row's dot has the colour of its account.",
-                "Archive and Move work there as in each inbox.",
-            ]),
+                "\"All Inboxes\" shows iCloud and Gmail in one list, newest first.",
+                "A small tag on each row says which account it came from.",
+                "The folder rows say how many mails are not read, for example \"3 not read\".",
+                "Point at a folder and press \"+ Favourite\" to keep it under Favourites.",
+            ], spots: [(0.02, 0.10), (0.455, 0.17), (0.155, 0.143), (0.075, 0.277)]),
             GuidePart(slug: "menubar", title: "Menu bar", symbol: "menubar.rectangle", tint: Theme.list, lines: [
-                "An envelope in the menu bar shows your mail; Settings › Menu bar turns it off.",
-                "A plain envelope means no new mail, a blue filled envelope with a number means that many mails are not read, an orange one with ! means a problem.",
-                "Rest the pointer on the envelope to see the newest mail and when it was last checked; on an orange one it says what is wrong.",
-                "A click opens a list of the newest mails, grouped by sender; point at a mail to see Read and Archive.",
-                "A click on a mail opens the window at that mail; the bottom has Check now, Settings and Open Mail Companion.",
-                "A two-finger click on the envelope gives a menu to check, open, go through the Inbox, open Settings or quit.",
-                "Closing the window keeps the app running in the menu bar; Quit ends it, and \"Open at login\" brings the envelope back after a restart.",
-            ]),
+                "A click on the envelope opens the newest mails by sender; point at one for Read and Archive.",
+                "At the bottom: Check for mail now, Settings and Open the app.",
+                "The envelope in the menu bar: blue with a number = mails not read; orange with ! = a problem.",
+                "A click on a mail opens it in the window.",
+                "When the app is locked, the list shows only \"Locked\" and \"Open the app\".",
+                "\"Your other device wants to …? Open the app to answer.\" means a question from your other device waits in the window.",
+                "Closing the window keeps the envelope; Settings › Menu bar turns it off.",
+            ], spots: [(0.38, 0.19), (0.336, 0.96)]),
             GuidePart(slug: "conversations", title: "Conversations", symbol: "bubble.left.and.bubble.right", tint: Theme.conversation, lines: [
-                "A conversation shows the newest mail first, at the top and open; the next-newest is open too, and older mails follow as grey one-liners (iPhone and iPad: newest first too, all open).",
-                "Every person has a colour, and your own mails stand on the right.",
-                "Repeated quotes are folded away, also in designed mail; \"Show earlier text\" brings them back. A button under the one-liners, \"Open the 12 older messages\", opens them all.",
-                "On the Mac a mail shows as its sender designed it, with colours and layout, always on a light page so it stays readable at night (the sun/moon icon beside the icon bar switches to a dark page); Settings under Look has the switch \"Show mail as designed\".",
-                "A bar of icons over the mail has Reply, Reply to all, Forward, Archive, Move, Trash and Star; rest the pointer on one to see its key.",
-                "Under the mail the bottom bar has all the buttons with their keys: Reply, Reply to all, Move, Archive, PARAGON task, Add to calendar, Star, Trash, Always file this sender, Block sender, and Unsubscribe when the mail offers it.",
-                "Pictures from the internet stay hidden. A mail that has some shows a small round picture icon beside the icon bar: pink = hidden, green = shown; press it to switch (or press \(k(.loadPictures))).",
-                "A long web address shows as a short link, such as \"example.so \u{2197}\"; click it to open the page; the app asks before it opens.",
-                "Press \(k(.snooze)) to snooze a conversation until a time you pick; it leaves the list and comes back as waiting.",
-                "Press \(k(.remindIfNoReply)) when you wrote last: if nobody answers by the time you pick, a line says so and the waiting list shows it.",
-                "Press \(k(.waitingList)) to see what you wait for, and what is snoozed.",
-                "A date or an amount in the mail text has a dotted underline: tap a date to add it to the calendar, tap an amount to copy it.",
-                "Press \(k(.readingView)) for bigger text and a wider column; it is off at the start and remembered.",
-            ]),
+                "The newest mail is on top and open; each person has a colour, and your own mails stand on the right.",
+                "\"New\" in blue marks a mail that arrived since you last looked.",
+                "Repeated quotes are folded away; \"Show earlier text\" brings them back.",
+                "The icon bar has Reply, Reply to all, Forward, Archive, Move, Trash and Star.",
+                "\"Light page\" or \"Dark page\": the page a designed mail sits on; press to switch.",
+                "\"Show original\" shows the mail as it came.",
+                "\"Pictures\": pink = pictures from the internet are hidden, green = shown; press to switch (\(k(.loadPictures))).",
+                "With more than 4 mails, the older ones are grey one-liners; \"Open the N older messages\" opens them.",
+                "A file shows with a paper clip, its name and size, and \"Save…\".",
+                "A date or amount with a dotted line: tap a date to add it to the calendar, an amount to copy it.",
+            ], spots: [(0.025, 0.13), (0.30, 0.111), (0.17, 0.171), (0.80, 0.065), (0.55, 0.029), (0.84, 0.135)]),
+            GuidePart(slug: "more", title: "More", symbol: "ellipsis.circle", tint: Theme.conversation, lines: [
+                "\"More\" at the end of the buttons under a conversation has what has no button of its own.",
+                "Snooze (\(k(.snooze))): the conversation leaves the list and comes back at the time you pick, or when someone replies.",
+                "Remind me if no reply (\(k(.remindIfNoReply))): when you wrote last and nobody answers in time, you are told.",
+                "Waiting for a reply (\(k(.waitingList))) lists what you wait for and what is snoozed.",
+                "Each line shows its key; a grey line says why it cannot be used now.",
+            ], spots: [(0.25, 0.07), (0.40, 0.185), (0.64, 0.266), (0.60, 0.59)]),
             GuidePart(slug: "search", title: "Search", symbol: "magnifyingglass", tint: Theme.search, lines: [
-                "Press \(k(.search)) and type; results appear while you type.",
-                "Narrow it by sender, date, file, account or folder with the buttons under the search line: \"All accounts\" picks one mail service, \"In folder…\" one folder.",
-                "The button \"Search the server too\" under the search line also asks the mail server, so older mail that is not kept on this device is found.",
-                "Or type a whole sentence, such as \"the invoice from Harbour office last spring\", and press \"Read my sentence\" or Return: the line \"Looking for: …\" says what it picked out.",
-                "\"Search my exact words instead\" searches your sentence word by word, without the filters.",
-                "A sentence is read on this Mac only, in English only; nothing leaves the Mac.",
-                "Press \(k(.everythingWithPerson)) to see everything with the person of this conversation.",
+                "Press \(k(.search)) and type; results appear while you type, and the found words are pink.",
+                "The buttons under the field narrow it: sender, date, file, account, folder.",
+                "Type a whole sentence and press Return: \"Looking for: …\" says what it understood.",
+                "\"Search the server too\" also finds older mail that is not on this device.",
                 "Press \(k(.back)) to leave the search.",
-            ], spots: [(0.252, 0.117), (0.252, 0.177), (0.252, 0.238), (0.705, 0.240)]),
-            GuidePart(slug: "move", title: "Move and file", symbol: "folder", tint: Theme.folders, lines: [
-                "Press \(k(.move)), type a few letters of a folder, press \(k(.openConversation)).",
-                "Press \(k(.putAway)) to archive a conversation; \(k(.trash)) moves it to Trash.",
-                "Press \(k(.goToFolder)) to jump to a folder.",
-                "Press \(k(.undo)) to take a move back while the Undo bar is showing.",
-            ]),
-            GuidePart(slug: "filing", title: "Filing by itself", symbol: "folder.badge.plus", tint: Theme.folders, lines: [
-                "Press \(k(.fileSenderAlways)) on an open mail, pick a folder, and mail from that sender goes there by itself from now on.",
-                "After you move a mail from the Inbox into one of your folders, the Undo bar offers \"Always file <name> here\".",
-                "It happens each time the app checks for mail; filed mail stays not read, and the bottom line says \"3 filed to Receipts\".",
-                "Nothing is filed while Safe mode is on, and a blocked sender is never filed.",
-            ], spots: [(0.572, 0.761), (0.735, 0.928)]),
-            GuidePart(slug: "filing-rules", title: "Rules with several lines", symbol: "line.3.horizontal.decrease", tint: Theme.folders, lines: [
-                "Settings › Filing › New rule makes a rule of several lines; Edit changes one.",
-                "Each line is From, To or Cc, Subject or Mail text, plus the words it must have.",
-                "\"all\" = every line must fit (and); \"any\" = one line is enough (or).",
-                "Commas in one line are choices: \"invoice, receipt\" = either word.",
-                "\"@shop.example\" = everyone there; subject and text words count as whole words.",
-                "Mail text rules may need one more check for older mail.",
-                "Each line can also say \"does not have\"; a rule of only those lines is refused.",
-                "The rule shows how many Inbox mails it would catch, and \"Look in\" lets it file from another folder of the account.",
-                "The Move box starts with the folders where that sender's mail went before.",
-            ]),
+            ], spots: [(0.27, 0.071), (0.38, 0.108), (0.455, 0.168)]),
             GuidePart(slug: "search-in", title: "Search in", symbol: "line.3.horizontal.decrease.circle", tint: Theme.search, lines: [
-                "The small menu at the right end of the search field has two groups: where (All folders or This folder) and what to look in (Everything, Subject, From or To).",
-                "Your choice is remembered, and Sort by also works on the results.",
+                "The small menu at the right of the field picks where (All folders or This folder) and what (Everything, Subject, From, To).",
                 "The grey words in the empty field follow, for example \"Search subjects in iCloud Inbox\".",
-            ]),
+                "Your choice is remembered.",
+            ], spots: [(0.462, 0.07)]),
+            GuidePart(slug: "move", title: "Move and file", symbol: "folder", tint: Theme.folders, lines: [
+                "Press \(k(.move)), type a few letters of a folder, press Return.",
+                "Press \(k(.putAway)) to archive; \(k(.trash)) moves to the Trash.",
+                "Press \(k(.goToFolder)) to jump to a folder.",
+                "Press \(k(.undo)) while the Undo bar shows: the mail goes back, also on the server.",
+                "If it cannot go back, a line says where it is now, for example \"It is in Trash.\"",
+            ], spots: []),
+            GuidePart(slug: "filing", title: "Filing by itself", symbol: "folder.badge.plus", tint: Theme.folders, lines: [
+                "Press \(k(.fileSenderAlways)) on a mail and pick a folder: that sender's mail goes there by itself.",
+                "After you move a mail from the Inbox, the Undo bar offers \"Always file … here\".",
+                "Filed mail stays not read; the line says \"3 filed to Receipts\".",
+                "Nothing is filed in Safe mode, and a blocked sender is never filed.",
+            ], spots: [(0.94, 0.893), (0.83, 0.978), (0.11, 0.978)]),
+            GuidePart(slug: "filing-rules", title: "Rules with several lines", symbol: "line.3.horizontal.decrease", tint: Theme.folders, lines: [
+                "Settings › Filing › New rule makes a rule of several lines.",
+                "Each line is From, To or Cc, Subject or Mail text, with the words it must have.",
+                "\"all\" = every line must fit; \"any\" = one line is enough.",
+                "Commas are choices: \"invoice, receipt\" = either word.",
+                "The rule says how many Inbox mails it would catch.",
+            ], spots: []),
             GuidePart(slug: "paragon", title: "PARAGON task", symbol: "checkmark.square", tint: Theme.keys, lines: [
                 "Press \(k(.paragonTask)) to send this conversation to PARAGON as a task.",
-                "The task reads \"Subject \u{2014} from Name\", with a link \"Open the mail\" that brings you back to the mail.",
-            ]),
-            GuidePart(slug: "calendar", title: "Add to calendar", symbol: "calendar.badge.plus", tint: .red, lines: [
-                "Press \(k(.addToCalendar)) or the button \"Add to calendar\" under a mail to make an event from it.",
-                "The name, the start time and the Join link are read from the mail; the time zone (\"1pm ET\") becomes your own time.",
-                "The grey line says which words the time came from; orange means no time was found, so check the start.",
-                "Pick the calendar, change what you like, then Save — or Cancel (Esc) and nothing is added.",
-                "Tick \"Also a PARAGON task to prepare\" to get a task in PARAGON's Inbox, due the day before or on the day.",
-            ]),
+                "The task reads \"Subject \u{2014} from Name\" with a link \"Open the mail\".",
+                "Marks that PARAGON reads (> # @ ! ~ ^) in a subject are made harmless.",
+                "If PARAGON does not open, a line says \"PARAGON could not be opened.\"",
+            ], spots: [(0.47, 0.39)]),
+            GuidePart(slug: "calendar", title: "Add to calendar", symbol: "calendar.badge.plus", tint: Theme.calendar, lines: [
+                "Press \(k(.addToCalendar)) to make an event from the mail.",
+                "The name, start time and Join link are read from the mail; \"1pm ET\" becomes your own time.",
+                "Return in Notes makes a new line; Save or Cancel (Esc) closes the page.",
+                "Tick \"Also a PARAGON task to prepare\" for a task the day before or on the day.",
+                "An orange line means no time was found, so check the start.",
+                "When Save is grey, a line under it says why.",
+            ], spots: [(0.34, 0.034), (0.54, 0.318), (0.67, 0.565), (0.66, 0.68)]),
             GuidePart(slug: "keys", title: "Keys", symbol: "keyboard", tint: Theme.keys, lines: [
-                "Every button shows its key in a small box beside it.",
-                "Press \(k(.commandBox)) to open Do anything, and type what you want.",
-                "Press \(k(.showKeys)) to see all keys, in cards by topic.",
-                "Press \(k(.filesList)) to see every mail that has files, newest first.",
-                "In that window, type in the search box to find a key; Help opens this guide.",
-                "Switch account has keys too: \(k(.switchAccount)), \(k(.firstInbox)) and \(k(.secondInbox)); they are also in the menu Go.",
-                "Change a key in Settings under Keys.",
-            ]),
+                "Press \(k(.showKeys)) to see all keys in cards; type to find one.",
+                "Change a key in Settings › Keys, then Save (or Cancel); a green pencil marks a key you changed.",
+                "Every button shows its key in a small box.",
+                "Press \(k(.commandBox)) for Do anything; a grey line there says why it cannot be used now.",
+                "A key that cannot act now says why in the line at the top.",
+                "\u{2318}N, \u{2318}F, \u{2318}P, \u{2318}S and \u{2318}O are kept for Write, Search and the Mac.",
+                "Letter keys work right after a click in a designed mail.",
+            ], spots: [(0.30, 0.083), (0.48, 0.962)]),
             GuidePart(slug: "write", title: "Write and send", symbol: "square.and.pencil", tint: Theme.list, lines: [
-                "Press \(k(.newMail)) to write, \(k(.reply)) to reply, \(k(.replyAll)) to reply to all, \(k(.forward)) to forward; a forward takes the files along.",
-                "The Answers button puts one of your standard answers into the mail; \"Edit answers…\" there opens Settings under Answers, where Done, or Cancel and Save after a change, are at the bottom.",
+                "From shows the account the mail goes out from.",
+                "Answers puts in one of your standard answers; Ideas offers three short replies written on this Mac.",
+                "\"Add copy lines\" adds lines for copies and secret copies.",
+                "\"Add file…\" adds a file.",
+                "Press \(k(.newMail)) to write, \(k(.reply)) to reply, \(k(.replyAll)) to reply to all, \(k(.forward)) to forward.",
+                "An orange line warns when it goes to 8 or more people, or the greeting names someone else.",
                 "A mail waits a few seconds before it leaves, so you can still take it back.",
-                "Before it leaves, a note warns when it goes to 8 or more people, or when the greeting names someone you do not write to.",
-                "On the Mac, \"Ideas\" in a reply offers three short answers written on this Mac; click one to use it.",
-                "Mails go out from the account the conversation belongs to, with the name you typed under \"Your name\" for that account; change it later under Accounts by leaving the password empty and pressing \"Save name\".",
-            ]),
+                "If the copy in Sent fails, a line says so; the mail was still sent.",
+            ], spots: [(0.27, 0.028), (0.157, 0.845), (0.36, 0.114), (0.14, 0.905)]),
             GuidePart(slug: "gothrough", title: "Go through", symbol: "rectangle.stack", tint: Theme.list, lines: [
                 "Press \(k(.goThrough)) to go through the list one conversation at a time.",
-                "The top says where you are, for example \"Go through · Inbox · 3 of 12\", with a thin blue bar.",
-                "Press \(k(.nextConversation)) to skip, \(k(.previousConversation)) to go back one, \(k(.back)) to stop; all the usual keys work.",
-                "At the end you see \"That is all for now\".",
-            ]),
+                "The top says where you are, for example \"3 of 12\", with a thin blue bar.",
+                "Press \(k(.nextConversation)) to skip, \(k(.previousConversation)) to go back, \(k(.back)) to stop.",
+                "At the end a green seal says \"That is all for now\".",
+            ], spots: [(0.40, 0.75), (0.58, 0.063), (0.39, 0.976)]),
             GuidePart(slug: "block", title: "Block and unsubscribe", symbol: "hand.raised", tint: Theme.conversation, lines: [
                 "Press \(k(.blockSender)) to block the sender; it asks first, and their Inbox mail moves to Junk.",
-                "Press \(k(.unsubscribe)) to unsubscribe; the button shows only on mail that offers it, and it asks first.",
-                "Press \(k(.undo)) right after a block to take it back; later, remove a block in Settings under Blocked.",
-                "Nothing is deleted, and both are off while Safe mode is on.",
-            ], spots: [(0.78, 0.94), (0.895, 0.94)]),
+                "Press \(k(.unsubscribe)) to unsubscribe; the question shows the sender's address and the site it goes to.",
+                "A note says when that site is not the sender's own site.",
+                "Press \(k(.undo)) right after a block to take it back; later, in Settings › Blocked.",
+            ], spots: [(0.462, 0.975), (0.705, 0.975)]),
             GuidePart(slug: "statistics", title: "Statistics", symbol: "chart.bar", tint: Theme.search, lines: [
                 "Press \(k(.statistics)) to see numbers about your mail.",
-                "Waiting now, Mail per day, Top senders, Where it went, Time to answer and Busiest time.",
-                "Each card has one colour; the words and numbers say which part is which.",
+                "Not read now, Mail per day, Top senders, Where it went, Time to answer, Busiest time.",
                 "All of it is counted on this Mac only.",
-            ]),
+            ], spots: []),
             GuidePart(slug: "looks", title: "Looks", symbol: "paintpalette", tint: Theme.folders, lines: [
-                "Settings under Look has 11 looks in 4 rows of 3 tiles: Classic, Calm, Playful, Candy, Bleached, Sunny, Sleepy, iCloud, Google, Apple Mail and Gmail.",
-                "Apple Mail looks very much like Apple's Mail; Gmail looks very much like Gmail on the web; Google is the look in Google's four colours.",
-                "Each look has its own colours behind the three columns, its own mail cards, its own letters and its own corners.",
-                "The meaning of each colour stays the same in every look.",
-                "Switch on \"Each account its own look\" and the window takes the Apple Mail look on iCloud mail and the Gmail look on Gmail mail; a menu per account changes that.",
-                "Look, Safety, Filing, Blocked and Answers change only when you press Save; Done shows while nothing changed, and Esc is Cancel.",
-            ]),
+                "Settings › Look has 11 looks; the ring with a tick shows the one you chose.",
+                "\"Each account its own look\" gives each account a look of its own.",
+                "The page has three parts: Look, List and Mail.",
+                "The signs keep their colour in every look.",
+                "Cancel and Save are at the bottom; Esc is Cancel.",
+            ], spots: [(0.323, 0.16), (0.30, 0.868)]),
+            GuidePart(slug: "notices", title: "When something goes wrong", symbol: "exclamationmark.bubble", tint: Theme.conversation, lines: [
+                "Red: a problem; it stays until you close it or it is fixed.",
+                "Orange: check this; it stays too.",
+                "Grey: for your information; it goes after 6 seconds.",
+                "Green: done; it goes after 6 seconds.",
+                "A button on the line helps, for example Settings or Check again.",
+                "A read or star mark the server refused is kept and tried again at each check.",
+            ], spots: [(0.70, 0.133), (0.70, 0.40), (0.70, 0.643), (0.70, 0.862), (0.80, 0.27)]),
+            GuidePart(slug: "safe-mode", title: "Safe mode", symbol: "lock.shield", tint: Theme.warning, lines: [
+                "A strip at the top says \"Safe mode is on — nothing is changed or sent.\"",
+                "In Safe mode the app only reads: no Archive, Move, Trash, marks or sending.",
+                "\"Turn off\" on the strip ends it.",
+            ], spots: [(0.27, 0.06), (0.585, 0.875), (0.925, 0.06)]),
+            GuidePart(slug: "sender-banner", title: "Warnings about a sender", symbol: "exclamationmark.triangle", tint: Theme.danger, lines: [
+                "Red \"Looks like a fake sender\": the name and the address do not fit.",
+                "Red \"could not be proven to come from …\": your mail server's check failed.",
+                "Orange with a reply arrow: the mail asks that answers go to another place; Reply still writes to the sender.",
+                "Be careful with links, files and any request for money or passwords.",
+            ], spots: [(0.012, 0.28), (0.012, 0.446), (0.012, 0.58)]),
+            GuidePart(slug: "link-question", title: "Links", symbol: "link", tint: Theme.list, lines: [
+                "\"Open …?\" always names the site you really go to.",
+                "\"Careful:\" means the link hides another address; you decide.",
+                "A plain http link and a link to a number are told too.",
+                "A mail link opens with only the address and the subject.",
+            ], spots: [(0.13, 0.33), (0.06, 0.45)]),
             GuidePart(slug: "iphone", title: "On iPhone and iPad", symbol: "iphone", tint: Theme.list, lines: [
-                "The iPad shows three columns like the Mac; the iPhone shows one at a time: folders, list, mail.",
-                "Pull the list or the folders down to check for mail: a small note floats at the top: spinner, then a green tick and the time, gone after 3 seconds (orange ! = a problem, stays). It also checks every 5 minutes while open.",
-                "The four swipes work as on the Mac.",
-                "At the bottom of a mail: Reply, Archive, Move, Calendar and PARAGON.",
-                "Tap a file under the mail text to look at it; Share from there sends it on.",
-                "Filing rules, blocking, statistics, sentence search, keys and looks stay on the Mac.",
-                "Settings and passwords come over through iCloud; if \"Needs sign-in\" shows in Settings, type the app password once.",
-                "Snooze, reminders, the waiting list, All files, tappable dates and amounts and the Reading view work here too; Ideas are on the Mac only.",
-            ]),
-            GuidePart(slug: "safety", title: "Safety", symbol: "lock.shield", tint: Theme.conversation, lines: [
+                "The iPhone shows one column at a time; the iPad starts with the list and the mail.",
+                "Pull down to check for mail; the same coloured lines as on the Mac tell what happened.",
+                "The four swipes work as on the Mac; a hint shows them once.",
+                "Under a mail: Reply (hold for Reply to all and Forward), Archive, Move, Calendar, PARAGON and More.",
+                "Write has Also send to, Secret copy to, and Add file….",
+                "Settings › Accounts › Add account tests the password before it keeps it.",
+                "When iCloud refuses a password, the line says so with \"Sign in\"; Settings shows \"Needs sign-in\" for that account.",
+                "Invented mail has a strip with \"Add my mail account\".",
+            ], spots: []),
+            GuidePart(slug: "safety", title: "Safety", symbol: "shield.lefthalf.filled", tint: Theme.conversation, lines: [
                 "Nothing is ever deleted for real; Trash only.",
-                "Safe mode in Settings makes the app read only; press Save there to switch it.",
-                "The Trash question of the long swipe can be switched off there: \"Long swipe deletes without asking\".",
-                "Pictures stay blocked until you allow them.",
-                "Passwords stay in your iCloud Keychain.",
-                "A red line on a file means a program or script: do not open it unless you expected it.",
-                "A red banner \"Looks like a fake sender\" means the name and the address do not fit.",
-                "A link that goes somewhere other than its words shows says where first; you decide.",
-                "Settings › Security: lock with Touch ID or Face ID, FileVault check, Sign out everywhere, backup file of your rules.",
-            ]),
+                "Safe mode makes the app read only; press Save to switch it.",
+                "\"Long swipe moves to Trash without asking\" switches the Trash question off.",
+                "Pictures from the internet stay hidden until you allow them.",
+                "A red line on a file means a program; an orange line means it can hide one (zip, macros, old Office files).",
+            ], spots: [(0.02, 0.678), (0.02, 0.083), (0.02, 0.366), (0.02, 0.759)]),
+            GuidePart(slug: "security", title: "Security and the lock", symbol: "lock", tint: Theme.conversation, lines: [
+                "Lock: Touch ID, Face ID or your password; it covers every window and the menu bar list.",
+                "It locks at once when the screen locks or the Mac sleeps, and after a minute away.",
+                "Passwords live in your iCloud Keychain; \"Keep passwords on this Mac only\" keeps them here.",
+                "The page lists what travels through iCloud and what never does.",
+                "Sign out everywhere removes the passwords, and the mail copy on this Mac when ticked.",
+                "Save my rules and answers to a file… asks \"Protect the file with a password?\"; at least 8 letters, and without it the file cannot be read back.",
+                "When another device wants to turn the lock off or change an account, this one asks first.",
+            ], spots: [(0.015, 0.367), (0.015, 0.41), (0.015, 0.226), (0.015, 0.632), (0.015, 0.828), (0.015, 0.962)]),
         ]
     }
 }
@@ -273,58 +300,70 @@ struct GuidePicture: View {
     }
 }
 
-/// Every mark and colour in the app, with its meaning in a few plain words.
+/// Every mark and colour in the app, with its meaning in a few plain words (0.21: one meaning per sign).
 private struct SignsSection: View {
     @Environment(AppModel.self) private var model
+    private static let pink = Color(red: 0.91, green: 0.30, blue: 0.52)
+    private static let pageColour = Color.indigo.mix(with: .gray, by: 0.45)
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Label("Signs in this app", systemImage: "info.circle").font(.headline).foregroundStyle(Theme.search)
             GuidePicture(slug: "signs")
-            sign(AnyView(Circle().fill(Theme.list).frame(width: 9, height: 9)), "Filled dot: something in this conversation is not read yet.")
-            sign(AnyView(Circle().stroke(Theme.list, lineWidth: 1.5).frame(width: 9, height: 9)), "Hollow ring: everything in this conversation is read.")
-            sign(AnyView(HStack(spacing: 2) { ForEach(model.accounts.prefix(3)) { Circle().fill(Color(hex: $0.colourHex)).frame(width: 9, height: 9) } }), "Dot colour: the account the conversation belongs to; the same dot sits on each mail in the menu bar list.")
-            sign(AnyView(Image(systemName: "envelope").foregroundStyle(.secondary)), "Plain outline envelope in the menu bar: no new mail.")
-            sign(AnyView(Image(systemName: "envelope.fill").foregroundStyle(Theme.list)), "Blue filled envelope with a number: that many mails are not read in your Inboxes.")
-            sign(AnyView(Image(systemName: "envelope.badge").foregroundStyle(.orange)), "Orange envelope with !: a problem; rest the pointer on it to see what.")
-            sign(AnyView(Image(systemName: "star.fill").foregroundStyle(Theme.search)), "Star: you starred it.")
-            sign(AnyView(Image(systemName: "video").foregroundStyle(.red)), "Red camera on the Add to calendar page: the mail has a video call link; it goes into the event.")
-            sign(AnyView(Image(systemName: "paperclip")), "Paper clip: it has a file.")
-            sign(AnyView(Text("New").font(.caption.weight(.semibold)).foregroundStyle(Theme.conversation)), "\"New\": it arrived since you last looked.")
+            group("Colours")
+            sign(AnyView(Image(systemName: "trash.fill").foregroundStyle(Theme.danger)), "Red: Trash, danger or something went wrong — nothing else.")
+            sign(AnyView(Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.warning)), "Orange triangle: check this (Needs sign-in, a warning in Write, no time found, a refused key).")
+            sign(AnyView(Image(systemName: "checkmark.seal.fill").foregroundStyle(Theme.success)), "Green seal with a tick: done or signed in.")
+            sign(AnyView(Image(systemName: "star.fill").foregroundStyle(Theme.star)), "Gold star: you starred it.")
+            sign(AnyView(UnreadDot()), "Blue dot: not read. Read mail has no dot.")
+            sign(AnyView(Text("New").font(.caption.bold()).foregroundStyle(.white).padding(.horizontal, 5).background(Capsule().fill(Theme.list))), "Blue \"New\": arrived since you last looked.")
+            sign(AnyView(Image(systemName: "magnifyingglass").foregroundStyle(Theme.search)), "Pink: search, and the found words.")
+            sign(AnyView(Image(systemName: "calendar.badge.plus").foregroundStyle(Theme.calendar)), "Violet calendar: Add to calendar.")
+            sign(AnyView(HStack(spacing: 2) { ForEach(0..<3) { Circle().fill(Theme.people[$0]).frame(width: 9, height: 9) } }), "Colour in a conversation: one colour per person; your own mails stand on the right.")
+            group("Lines at the top")
+            sign(AnyView(Image(systemName: "exclamationmark.octagon.fill").foregroundStyle(.red)), "Red line: a problem; it stays until you close it.")
+            sign(AnyView(Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)), "Orange line: check this; it stays until you close it.")
+            sign(AnyView(Image(systemName: "info.circle.fill").foregroundStyle(.secondary)), "Grey line: for your information; it goes after 6 seconds.")
+            sign(AnyView(Image(systemName: "checkmark.circle.fill").foregroundStyle(.green)), "Green line: done; it goes after 6 seconds.")
+            sign(AnyView(Image(systemName: "lock.shield.fill").foregroundStyle(.orange)), "Orange strip with a shield: Safe mode is on, nothing is changed or sent.")
+            sign(AnyView(Image(systemName: "info.circle.fill").foregroundStyle(Theme.calm)), "Slate strip with (i) on the Mac: invented mail to try the app.")
+            group("Warnings with a mail")
+            sign(AnyView(Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.danger)), "Red banner: the sender may be fake, or could not be proven.")
+            sign(AnyView(Image(systemName: "arrowshape.turn.up.left.fill").foregroundStyle(.orange)), "Orange reply arrow: the mail asks that answers go to another place.")
+            sign(AnyView(Image(systemName: "exclamationmark.octagon.fill").foregroundStyle(Theme.danger)), "Red line under a file: a program; do not open it unless you expected it.")
+            sign(AnyView(Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.warning)), "Orange line under a file: it can hide a program (zip, macros, old Office file).")
+            sign(AnyView(Image(systemName: "link").foregroundStyle(Theme.warning)), "\"Careful:\" in the link question: the link hides another address.")
+            group("Marks and buttons")
+            sign(AnyView(AccountTag(account: model.accounts.first ?? Demo.icloud)), "Small tag with a name: which account the mail or folder belongs to.")
+            sign(AnyView(Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.list)), "Ring with a tick: the one you chose (a look, an account colour, From).")
+            sign(AnyView(Image(systemName: "line.3.horizontal.decrease.circle").foregroundStyle(Theme.list)), "Filter sign \"Unread only\": shows only mail you have not read.")
+            sign(AnyView(Image(systemName: "envelope.badge").foregroundStyle(Theme.list)), "Envelope with a dot: Mark not read.")
+            sign(AnyView(Image(systemName: "pencil.circle.fill").foregroundStyle(Theme.keys)), "Green pencil in the key list: you changed this key.")
             sign(AnyView(GuideKeyBox("R")), "Boxed letter beside a button: the key for that button.")
-            sign(AnyView(Circle().fill(.orange).frame(width: 6, height: 6)), "Small dot in the key list: you changed this key.")
-            sign(AnyView(Rectangle().fill(Theme.search.opacity(0.3)).frame(width: 22, height: 10)), "Amber strip: this is invented demo mail, nothing is real.")
-            sign(AnyView(Image(systemName: "hand.raised").foregroundStyle(Theme.conversation)), "Raised hand: Block sender, and the Blocked list of Settings.")
-            sign(AnyView(Image(systemName: "folder.badge.plus").foregroundStyle(Theme.folders)), "Folder with a plus: a filing rule (Always file this sender, and the Filing list of Settings).")
-            sign(AnyView(Image(systemName: "person.crop.circle").foregroundStyle(Theme.folders)), "Person in a circle: a filing line about the sender (From).")
-            sign(AnyView(Image(systemName: "person.2").foregroundStyle(Theme.folders)), "Two people: a filing line about who it went to (To or Cc).")
-            sign(AnyView(Image(systemName: "text.bubble").foregroundStyle(Theme.folders)), "Speech bubble: a filing line about the subject.")
-            sign(AnyView(Image(systemName: "doc.text").foregroundStyle(Theme.folders)), "Page with lines: a filing line about the words in the mail text.")
-            sign(AnyView(Text("all \u{25BE}").font(.caption.weight(.semibold)).foregroundStyle(Theme.folders)), "\"all\" or \"any\" menu on a filing rule: all = every line must fit, any = one line is enough.")
-            sign(AnyView((Text("Looking for:").bold().foregroundStyle(Theme.search)).font(.caption)), "\"Looking for:\" in amber under the search: what was picked out of your typed sentence.")
-            sign(AnyView(Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.list)), "Ring with a tick on a look tile: the look you chose.")
-            sign(AnyView(Capsule().fill(Theme.list).frame(width: 30, height: 3)), "Thin blue bar in Go through: how far you are through the list.")
-            sign(AnyView(Capsule().fill(Theme.conversation).frame(width: 30, height: 2)), "Thin red line on the Undo bar: the time left to take it back.")
-            sign(AnyView(Image(systemName: "lock.shield.fill").foregroundStyle(Theme.keys)), "Lock with a shield in Safety: always true, whatever you set.")
-            sign(AnyView(HStack(spacing: 2) { Rectangle().fill(Theme.folders).frame(width: 14, height: 10); Rectangle().fill(Theme.list).frame(width: 14, height: 10); Rectangle().fill(.red).frame(width: 14, height: 10) }), "On a swipe: violet = Archive, lighter violet = Move, blue = Read or Unread, red = Trash (it asks \"Move this mail to the Trash?\" first, unless you switched the question off in Settings).")
-            sign(AnyView(Label("Open", systemImage: "eye").font(.caption).foregroundStyle(Theme.list)), "A row with a file symbol, a name and \"Open\" (in the sender's colour): a file of the mail; tap to look at it.")
-            sign(AnyView(Text("Could not get\u{2026}").font(.caption).foregroundStyle(.red)), "Red words under a file: it could not be fetched; tap again.")
-            sign(AnyView(Text("example.so \u{2197}").font(.caption).foregroundStyle(Theme.list)), "\"example.so \u{2197}\": a link to a web page; click it to open.")
-            sign(AnyView(Text("1 250 kr").font(.caption).underline(pattern: .dot).foregroundStyle(Theme.conversation)), "Dotted underline in the mail text: tap it; a date opens Add to calendar, an amount is copied.")
-            sign(AnyView(Text("3 chosen").font(.caption.weight(.semibold)).foregroundStyle(Theme.list)), "\"3 chosen\" on the right: that many mails are picked; the buttons act on all of them.")
-            sign(AnyView(Text("1").font(.system(size: 9, weight: .bold)).foregroundStyle(.white).frame(width: 15, height: 15).background(Circle().fill(Color.black.opacity(0.78)))), "Numbered black circle on a guide picture: the line with the same number under the picture.")
-            sign(AnyView(Text("AB").font(.caption.weight(.bold)).foregroundStyle(.white).frame(width: 24, height: 24).background(Circle().fill(Theme.list))), "Round letters: who sent it (the sender's initials, in the sender's colour).")
-            sign(AnyView(Image(systemName: "envelope.badge").font(.caption).foregroundStyle(Theme.list)), "Envelope with a dot above the list (hover: \"Unread only\"): filled with colour = only mail you have not read; press again to see all.")
-            sign(AnyView(Text("86 KB").font(.caption).foregroundStyle(.secondary)), "\"86 KB\" beside the time: how big the mail is.")
-            sign(AnyView(Image(systemName: "sun.max.fill").font(.caption).foregroundStyle(.orange)), "Orange sun beside the icon bar over a mail: the mail sits on a light page; press it for a dark page (indigo moon).")
-            sign(AnyView(Image(systemName: "photo.badge.exclamationmark").font(.caption).foregroundStyle(.pink)), "Pink picture icon beside the icon bar over a mail: pictures from the internet are hidden; press it to show them.")
-            sign(AnyView(Image(systemName: "photo.fill").font(.caption).foregroundStyle(.green)), "Green picture icon: pictures from the internet are shown; press it to hide them again.")
-            sign(AnyView(HStack(spacing: 2) { ForEach(0..<3) { Circle().fill(Theme.people[$0]).frame(width: 9, height: 9) } }), "Colour in a conversation: one colour per person — the whole card by day, the name and a thin bar at night; in Candy the card's outline, in Bleached, iCloud and Gmail the name; your own mails stand on the right.")
+            sign(AnyView(Label("Pictures", systemImage: "photo.badge.exclamationmark").font(.caption).foregroundStyle(Self.pink)), "Pink \"Pictures\": pictures from the internet are hidden; green = shown.")
+            sign(AnyView(Label("Light page", systemImage: "sun.max.fill").font(.caption).foregroundStyle(Self.pageColour)), "\"Light page\" or \"Dark page\": the page a designed mail sits on.")
+            sign(AnyView(Image(systemName: "ellipsis.circle").foregroundStyle(Theme.conversation)), "\"More\": the actions without a button of their own.")
+            sign(AnyView(Image(systemName: "envelope.fill").foregroundStyle(Theme.unread)), "Blue envelope with a number in the menu bar: mails not read; orange with ! = a problem.")
+            sign(AnyView(Image(systemName: "paperclip")), "Paper clip: the mail has a file.")
+            sign(AnyView(Image(systemName: "lock.doc").foregroundStyle(Theme.keys)), "Document with a lock: the rules and answers file is protected with a password.")
+            sign(AnyView(Image(systemName: "hand.raised").foregroundStyle(Theme.conversation)), "Raised hand: Block sender, and the Blocked list.")
+            sign(AnyView(Image(systemName: "folder.badge.plus").foregroundStyle(Theme.folders)), "Folder with a plus: a filing rule.")
+            sign(AnyView(Image(systemName: "moon.zzz").foregroundStyle(Theme.folders)), "Moon: snoozed; it comes back later.")
+            sign(AnyView(Image(systemName: "hourglass").foregroundStyle(Theme.search)), "Hourglass: waiting for a reply.")
+            sign(AnyView(Image(systemName: "sparkles").foregroundStyle(Theme.search)), "Sparkles: Ideas for a reply, written on this Mac.")
+            sign(AnyView(Text("example.so \u{2197}").font(.caption).foregroundStyle(Theme.list)), "Short link with an arrow: a web page; it asks before it opens.")
+            sign(AnyView(Text("1 250 kr").font(.caption).underline(pattern: .dot).foregroundStyle(Theme.conversation)), "Dotted line under words: tap a date to add it to the calendar, an amount to copy it.")
+            sign(AnyView(Capsule().fill(Theme.list).frame(width: 30, height: 3)), "Thin blue bar: how far you are in Go through, and the time left to Undo.")
+            sign(AnyView(HStack(spacing: 2) { Rectangle().fill(Theme.folders).frame(width: 14, height: 10); Rectangle().fill(Theme.moveTint).frame(width: 14, height: 10); Rectangle().fill(Theme.list).frame(width: 14, height: 10); Rectangle().fill(Theme.danger).frame(width: 14, height: 10) }), "On a swipe: violet = Archive, indigo = Move, blue = Read or not read, red = Trash.")
+            sign(AnyView(Text("1").font(.caption2.bold()).foregroundStyle(.white).frame(width: 16, height: 16).background(Circle().fill(Color.black.opacity(0.78)))), "Numbered black circle on a picture here: the line with the same number.")
         }
         .accessibilityElement(children: .contain).accessibilityIdentifier("guide-signs")
     }
+    private func group(_ title: String) -> some View {
+        Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary).padding(.top, 4)
+    }
     private func sign(_ mark: AnyView, _ words: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
-            mark.frame(width: 44, alignment: .center)
+            mark.frame(width: 64, alignment: .center)
             Text(words).font(.callout).fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -343,10 +382,11 @@ private struct GuideKeyBox: View {
 private struct GuideSpots: View {
     let spots: [(Double, Double)]
     let size: CGFloat
+    private var big: Bool { size > 18 }
     var body: some View {
         GeometryReader { g in
             ForEach(Array(spots.enumerated()), id: \.offset) { i, s in
-                Text("\(i + 1)").font(.system(size: size * 0.62, weight: .bold)).foregroundStyle(.white)
+                Text("\(i + 1)").font(big ? .callout.bold() : .caption2.bold()).foregroundStyle(.white)
                     .frame(width: size, height: size).background(Circle().fill(Color.black.opacity(0.78)))
                     .overlay(Circle().stroke(.white, lineWidth: 1))
                     .position(x: g.size.width * s.0, y: g.size.height * s.1)
