@@ -1,4 +1,9 @@
 import Foundation
+import CryptoKit
+import CommonCrypto
+import Security
+
+public enum BackupLockError: Error { case couldNotLock }
 
 /// 0.17 security: when to lock, the FileVault words, and the file that keeps rules and answers.
 public enum LockRules {
@@ -60,6 +65,60 @@ public struct SettingsBackup: Codable, Equatable, Sendable {
               obj.keys.contains(where: { ["filingRules", "blockedSenders", "standardAnswers", "keys", "favouriteFolderIDs"].contains($0) }) else { return nil }
         return try? JSONDecoder().decode(SettingsBackup.self, from: data)
     }
+    // MARK: 0.21: a file locked with a password (optional)
+
+    /// A locked file = this line, 16 random bytes (salt), then the file sealed with AES-GCM.
+    public static let protectedMagic = Data("AMSMC-PROTECTED-1\n".utf8)
+    public static let minimumPasswordLength = 8
+    static let rounds: UInt32 = 600_000
+    static let saltLength = 16
+
+    public static func isProtected(_ data: Data) -> Bool { data.starts(with: protectedMagic) }
+
+    /// The one-line reason the main button cannot be used yet, or nil when the two passwords may be used.
+    public static func passwordProblem(_ password: String, again: String) -> String? {
+        if password.count < minimumPasswordLength { return "The password needs at least \(minimumPasswordLength) characters." }
+        if password != again { return "The two passwords are not the same." }
+        return nil
+    }
+
+    /// The file locked with this password. The password itself is never written anywhere.
+    public func protected(password: String) throws -> Data {
+        var salt = Data(count: Self.saltLength)
+        let ok = salt.withUnsafeMutableBytes { SecRandomCopyBytes(kSecRandomDefault, Self.saltLength, $0.baseAddress!) }
+        guard ok == errSecSuccess, let key = Self.key(password: password, salt: salt) else { throw BackupLockError.couldNotLock }
+        guard let sealed = try AES.GCM.seal(try encoded(), using: key).combined else { throw BackupLockError.couldNotLock }
+        return Self.protectedMagic + salt + sealed
+    }
+
+    /// The plain file inside a locked one. Nil when the password is wrong or the file is damaged (never a crash).
+    public static func open(_ data: Data, password: String) -> Data? {
+        guard isProtected(data), data.count > protectedMagic.count + saltLength + 28 else { return nil }
+        let rest = data.dropFirst(protectedMagic.count)
+        let salt = Data(rest.prefix(saltLength)), sealed = Data(rest.dropFirst(saltLength))
+        guard let key = key(password: password, salt: salt),
+              let box = try? AES.GCM.SealedBox(combined: sealed) else { return nil }
+        return try? AES.GCM.open(box, using: key)
+    }
+
+    /// PBKDF2-HMAC-SHA256, 600,000 rounds, 32-byte key.
+    static func key(password: String, salt: Data) -> SymmetricKey? {
+        let pw = Array(password.utf8)
+        guard !pw.isEmpty, !salt.isEmpty else { return nil }
+        var out = [UInt8](repeating: 0, count: 32)
+        let status = salt.withUnsafeBytes { s in
+            pw.withUnsafeBufferPointer { p in
+                p.baseAddress!.withMemoryRebound(to: CChar.self, capacity: max(pw.count, 1)) { pp in
+                    CCKeyDerivationPBKDF(CCPBKDFAlgorithm(kCCPBKDF2), pp, pw.count,
+                                         s.bindMemory(to: UInt8.self).baseAddress, salt.count,
+                                         CCPseudoRandomAlgorithm(kCCPRFHmacAlgSHA256), rounds, &out, out.count)
+                }
+            }
+        }
+        guard status == Int32(kCCSuccess) else { return nil }
+        return SymmetricKey(data: out)
+    }
+
     /// Puts these into the settings; everything else (accounts, look …) stays as it is.
     public func apply(to s: inout AppSettings) {
         if present.contains("filingRules") { s.filingRules = filingRules }

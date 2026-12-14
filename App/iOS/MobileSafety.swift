@@ -47,6 +47,12 @@ struct MobileSecurity: View {
     @State private var importing = false
     @State private var pendingRestore: Data?
     @State private var file = BackupFile(data: Data())
+    // 0.21: optional password. Only the finished (locked or plain) file is kept here, never the password.
+    @State private var askProtect = false
+    @State private var savedLocked = false
+    @State private var readyToSave = false
+    @State private var lockedFile: Data?
+    @State private var opened: Data?
 
     var body: some View {
         @Bindable var m = model
@@ -95,11 +101,11 @@ struct MobileSecurity: View {
                     .buttonStyle(.borderedProminent).tint(Theme.danger).accessibilityIdentifier("security-sign-out")
             }
             Section {
-                Button { file = BackupFile(data: model.backupData() ?? Data()); exporting = true } label: { Label("Save my rules and answers to a file…", systemImage: "square.and.arrow.down") }
+                Button { askProtect = true } label: { Label("Save my rules and answers to a file…", systemImage: "square.and.arrow.down") }
                     .accessibilityIdentifier("security-backup-save")
                 Button { importing = true } label: { Label("Read them back from a file…", systemImage: "square.and.arrow.up") }
                     .accessibilityIdentifier("security-backup-read")
-            } header: { Text("Backup of rules and answers") } footer: { Text("Filing rules, blocked senders, answers, keys and favourite folders. Never passwords, accounts or mail. " + BackupFile.warning) }
+            } header: { Text("Backup of rules and answers") } footer: { Text("Filing rules, blocked senders, answers, keys and favourite folders. Never passwords, accounts or mail. You can lock the file with a password when you save it. " + BackupFile.warning) }
         }
         .navigationTitle("Security")
         .confirmationDialog("Sign out everywhere?", isPresented: $askSignOut, titleVisibility: .visible) {
@@ -118,15 +124,35 @@ struct MobileSecurity: View {
                  : "The passwords go back into iCloud Keychain, so your other devices can use them too.")
         }
         .fileExporter(isPresented: $exporting, document: file, contentType: .json, defaultFilename: BackupFile.name) { result in
-            if case .success = result { model.tell("Your rules and answers are saved in the file.", .success) }
+            if case .success = result {
+                model.tell(savedLocked ? "Your rules and answers are saved in the file, locked with your password." : "Your rules and answers are saved in the file.", .success)
+            }
             if case .failure(let error) = result { model.tellProblem("Could not save the file.", error) }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
             guard case let .success(url) = result else { return }
             let ok = url.startAccessingSecurityScopedResource(); defer { if ok { url.stopAccessingSecurityScopedResource() } }
             guard let data = try? Data(contentsOf: url) else { model.tell("Could not read the file.", .problem); return }
-            if SettingsBackup.decode(data) == nil { model.tell("That file is not a rules and answers file. Nothing was changed.", .warning); return }
-            pendingRestore = data
+            if SettingsBackup.isProtected(data) { lockedFile = data; return }
+            check(data)
+        }
+        .sheet(isPresented: $askProtect, onDismiss: { if readyToSave { readyToSave = false; exporting = true } }) {
+            BackupPasswordSheet(choose: { password in
+                guard let data = model.backupData(password: password) else {
+                    askProtect = false
+                    model.tell("Could not put your rules and answers in a file. Nothing was saved.", .problem); return
+                }
+                file = BackupFile(data: data); savedLocked = password != nil; readyToSave = true; askProtect = false
+            }, cancel: { askProtect = false })
+            .presentationDetents([.medium, .large])
+        }
+        .sheet(isPresented: Binding(get: { lockedFile != nil }, set: { if !$0 { lockedFile = nil } }),
+               onDismiss: { if let d = opened { opened = nil; check(d) } }) {
+            BackupOpenSheet(open: { password in
+                guard let f = lockedFile, let plain = SettingsBackup.open(f, password: password) else { return false }
+                opened = plain; lockedFile = nil; return true
+            }, cancel: { lockedFile = nil })
+            .presentationDetents([.medium])
         }
         .confirmationDialog("Replace your current rules and answers?", isPresented: Binding(get: { pendingRestore != nil }, set: { if !$0 { pendingRestore = nil } }), titleVisibility: .visible) {
             Button("Replace", role: .destructive) { if let d = pendingRestore { model.restoreBackup(d) }; pendingRestore = nil }
@@ -136,6 +162,10 @@ struct MobileSecurity: View {
 }
 
 extension MobileSecurity {
+    fileprivate func check(_ data: Data) {
+        if SettingsBackup.decode(data) == nil { model.tell("That file is not a rules and answers file. Nothing was changed.", .warning); return }
+        pendingRestore = data
+    }
     fileprivate func moveHere(_ on: Bool) {
         let failed = Keychain.setDeviceOnly(on, accountIDs: model.settings.accounts.map(\.id))
         if failed > 0 { here = Keychain.deviceOnly; model.tell("\(failed) password(s) could not be moved, so nothing was changed. Try again.", .problem) }

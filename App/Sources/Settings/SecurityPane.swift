@@ -12,6 +12,11 @@ struct SecurityPane: View {
     @State private var removeCopy = true
     @State private var askSignOut = false
     @State private var pendingRestore: Data?
+    // 0.21: optional password. Only the finished (locked or plain) file is kept here, never the password.
+    @State private var askProtect = false
+    @State private var readyToSave: (data: Data, locked: Bool)?
+    @State private var lockedFile: Data?
+    @State private var opened: Data?
 
     var body: some View {
         let lock = Binding<Bool>(get: { draft ?? model.settings.appLock }, set: { draft = $0 })
@@ -69,10 +74,10 @@ struct SecurityPane: View {
                         .buttonStyle(FilledButtonStyle(color: Theme.danger)).accessibilityIdentifier("security-sign-out")
                 }
                 Section("Backup of rules and answers") {
-                    Text("Filing rules, blocked senders, answers, keys and favourite folders. Never passwords, accounts or mail.")
+                    Text("Filing rules, blocked senders, answers, keys and favourite folders. Never passwords, accounts or mail. You can lock the file with a password when you save it.")
                         .font(.callout).foregroundStyle(.secondary)
                     EqualWidthRow {
-                        Button { save() } label: { Label("Save my rules and answers to a file…", systemImage: "square.and.arrow.down").fillsSlot() }
+                        Button { askProtect = true } label: { Label("Save my rules and answers to a file…", systemImage: "square.and.arrow.down").fillsSlot() }
                             .accessibilityIdentifier("security-backup-save")
                         Button { read() } label: { Label("Read them back from a file…", systemImage: "square.and.arrow.up").fillsSlot() }
                             .accessibilityIdentifier("security-backup-read")
@@ -101,18 +106,36 @@ struct SecurityPane: View {
                  + (removeCopy ? "The copy of your mail on this Mac, the drafts and the sender pictures are removed as well. " : "The copy of your mail on this Mac stays. ")
                  + "Your mail stays on the servers and your settings stay. You sign in again with each app password.")
         }
+        .sheet(isPresented: $askProtect, onDismiss: { if let r = readyToSave { readyToSave = nil; save(r.data, locked: r.locked) } }) {
+            BackupPasswordSheet(choose: { password in
+                guard let data = model.backupData(password: password) else {
+                    askProtect = false
+                    model.tell("Could not put your rules and answers in a file. Nothing was saved.", .problem); return
+                }
+                readyToSave = (data, password != nil); askProtect = false
+            }, cancel: { askProtect = false })
+        }
+        .sheet(isPresented: Binding(get: { lockedFile != nil }, set: { if !$0 { lockedFile = nil } }),
+               onDismiss: { if let d = opened { opened = nil; check(d) } }) {
+            BackupOpenSheet(open: { password in
+                guard let file = lockedFile, let plain = SettingsBackup.open(file, password: password) else { return false }
+                opened = plain; lockedFile = nil; return true
+            }, cancel: { lockedFile = nil })
+        }
         .confirmationDialog("Replace your current rules and answers?", isPresented: Binding(get: { pendingRestore != nil }, set: { if !$0 { pendingRestore = nil } }), titleVisibility: .visible) {
             Button("Replace", role: .destructive) { if let d = pendingRestore { model.restoreBackup(d) }; pendingRestore = nil }
             Button("Cancel", role: .cancel) { pendingRestore = nil }
         } message: { Text(pendingRestore.flatMap { SettingsBackup.decode($0) }.map { $0.question(now: model.settings) } ?? "") }
     }
 
-    private func save() {
-        guard let data = model.backupData() else { model.tell("Could not put your rules and answers in a file. Nothing was saved.", .problem); return }
+    private func save(_ data: Data, locked: Bool) {
         let panel = NSSavePanel(); panel.nameFieldStringValue = BackupFile.name + ".json"; panel.allowedContentTypes = [.json]
-        panel.message = BackupFile.warning
+        panel.message = BackupFile.saveMessage(locked: locked)
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        do { try data.write(to: url, options: .atomic); model.tell("Your rules and answers are saved in the file.", .success) }
+        do {
+            try data.write(to: url, options: .atomic)
+            model.tell(locked ? "Your rules and answers are saved in the file, locked with your password." : "Your rules and answers are saved in the file.", .success)
+        }
         catch { model.tellProblem("Could not save the file.", error) }
     }
     private func read() {
@@ -120,6 +143,10 @@ struct SecurityPane: View {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         let data: Data
         do { data = try Data(contentsOf: url) } catch { model.tellProblem("Could not read the file.", error); return }
+        if SettingsBackup.isProtected(data) { lockedFile = data; return }
+        check(data)
+    }
+    private func check(_ data: Data) {
         if SettingsBackup.decode(data) == nil { model.tell("That file is not a rules and answers file. Nothing was changed.", .warning); return }
         pendingRestore = data
     }
