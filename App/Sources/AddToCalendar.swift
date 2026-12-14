@@ -200,7 +200,8 @@ struct AddToCalendarView: View {
         do {
             try CalendarAdder.shared.add(draft)
             let when = draft.start.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour(.twoDigits(amPM: .omitted)).minute())
-            model.tell("Added to your calendar: \(draft.title), \(when).", .success)
+            let added = "Added to your calendar: \(draft.title), \(when)."
+            model.tell(added, .success)
             if paragonTask, let m = model.selectedConversation?.newest {
                 let due = dueWords
                 model.openChecked(ParagonLink.prepareLink(for: m, event: draft.title,
