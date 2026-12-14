@@ -54,26 +54,36 @@ extension AppModel {
 
     func unsubscribe() {
         guard !settings.safeMode, let (mail, way) = unsubscribeWay() else { return }
+        // 0.21: the name in a mail is the sender's own choice, so the question also shows the address and the site it contacts.
         let who = mail.from.display
+        let from = mail.from.name.isEmpty ? mail.from.address : "\(mail.from.name) (\(mail.from.address))"
+        let site = UnsubscribeRules.destination(of: way)
         switch way {
         case .oneClick(let url):
-            guard confirm(title: "Unsubscribe from \(who)?", text: "This tells \(who) to stop sending. Nothing else is opened.", ok: "Unsubscribe") else { return }
+            guard confirm(title: "Unsubscribe from \(who)?",
+                          text: "This mail is from \(from). The app tells \(site) to stop sending. Nothing else is opened.", ok: "Unsubscribe") else { return }
             if isDemo { status = "Demo: would ask \(who) to stop sending"; return }
             Task { [weak self] in
                 var request = URLRequest(url: url, timeoutInterval: 20)
                 request.httpMethod = "POST"
                 request.setValue("application/x-www-form-urlencoded", forHTTPHeaderField: "Content-Type")
                 request.httpBody = Data("List-Unsubscribe=One-Click".utf8)
-                let session = URLSession(configuration: .ephemeral)
+                let guardian = SameSiteRedirects(original: url)
+                let session = URLSession(configuration: .ephemeral, delegate: guardian, delegateQueue: nil)
+                defer { session.finishTasksAndInvalidate() }
                 do {
                     let (_, response) = try await session.data(for: request)
                     let code = (response as? HTTPURLResponse)?.statusCode ?? 0
-                    self?.status = (200..<300).contains(code) ? "Asked \(who) to stop sending" : "Could not reach them: they answered \(code)"
+                    if let other = guardian.refused {
+                        self?.status = "Stopped: \(site) tried to send the request on to another site (\(other)). Nothing was sent there."
+                    } else {
+                        self?.status = (200..<300).contains(code) ? "Asked \(who) to stop sending" : "Could not reach them: they answered \(code)"
+                    }
                 } catch { self?.status = "Could not reach them: \(error.localizedDescription)" }
             }
         case .mail(let to, let subject, let body):
             guard let account = account(mail.accountID) else { return }
-            guard confirm(title: "Unsubscribe from \(who)?", text: "This sends a short mail from \(account.address) to \(to) asking to stop.", ok: "Unsubscribe") else { return }
+            guard confirm(title: "Unsubscribe from \(who)?", text: "This mail is from \(from). This sends a short mail from \(account.address) to \(to) asking to stop.", ok: "Unsubscribe") else { return }
             if isDemo { status = "Demo: would ask \(who) to stop sending"; return }
             let out = OutgoingMail(accountID: account.id, to: [Person(address: to)], subject: subject, text: body.isEmpty ? "unsubscribe" : body)
             Task { [weak self] in
@@ -82,9 +92,9 @@ extension AppModel {
                 catch { self.status = "Could not reach them: \(error.localizedDescription)" }
             }
         case .web(let url):
-            guard confirm(title: "Unsubscribe from \(who)?", text: "This opens their page in your browser to finish there.", ok: "Open page") else { return }
+            guard confirm(title: "Unsubscribe from \(who)?", text: "This mail is from \(from). This opens \(site) in your browser to finish there.", ok: "Open page") else { return }
             if isDemo { status = "Demo: would open the page of \(who)"; return }
-            openURL(url); status = "Opened the page of \(who) in your browser"
+            openURL(url); status = "Opened \(site) in your browser"
         }
     }
 
@@ -128,5 +138,20 @@ extension AppModel {
         #else
         return false          // blocking and unsubscribing are on the Mac only (not in the iPhone version)
         #endif
+    }
+}
+
+/// 0.21: the one-click request follows a redirect only to the same site; anything else is stopped and named.
+private final class SameSiteRedirects: NSObject, URLSessionTaskDelegate, @unchecked Sendable {
+    let original: URL
+    private let lock = NSLock()
+    private var refusedHost: String?
+    var refused: String? { lock.lock(); defer { lock.unlock() }; return refusedHost }
+    init(original: URL) { self.original = original }
+    func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+                    newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
+        if let next = request.url, UnsubscribeRules.mayFollowRedirect(from: original, to: next) { completionHandler(request); return }
+        lock.lock(); refusedHost = request.url?.host ?? "an unknown site"; lock.unlock()
+        completionHandler(nil)
     }
 }

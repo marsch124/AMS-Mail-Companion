@@ -99,16 +99,70 @@ struct FileRiskLine: View {
     }
 }
 
+/// 0.21: an orange line under the banners: the mail asks that answers go to an address of another place than the sender's.
+struct ReplyToLine: View {
+    let text: String
+    var body: some View {
+        Label { Text(text).font(.caption) } icon: { Image(systemName: "arrowshape.turn.up.left.fill") }
+            .foregroundStyle(.orange).frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine).accessibilityIdentifier("reply-to-line")
+    }
+}
+
+/// 0.21: every warning about who a conversation is really from, the same on Mac and iPhone: red banners (fake-looking sender,
+/// a known name on an unknown address, a sender the mail server could not prove), then orange "answers go to" lines.
+struct SenderBanners: View {
+    @Environment(AppModel.self) private var model
+    let conversation: Conversation
+    var inset = false
+    var body: some View {
+        let notes = model.senderNotes(conversation)
+        if !notes.banners.isEmpty || !notes.replyTo.isEmpty {
+            VStack(alignment: .leading, spacing: 4) {
+                ForEach(notes.banners, id: \.self) { FakeSenderBanner(text: $0) }
+                ForEach(notes.replyTo, id: \.self) { ReplyToLine(text: $0) }
+            }
+            .padding(.horizontal, inset ? 8 : 0).padding(.top, inset ? 8 : 0)
+        }
+    }
+}
+
+/// The sender notes of the conversations already looked at (the name look-up reads the mail copy; the view asks often).
+@MainActor private enum SenderNoteMemory { static var notes: [String: (banners: [String], replyTo: [String])] = [:] }
+
 extension AppModel {
     /// The banners for a conversation: one for each other person in it who looks like a fake.
-    func fakeSenderBanners(_ c: Conversation) -> [String] {
-        var seen = Set<String>(), out: [String] = []
+    func fakeSenderBanners(_ c: Conversation) -> [String] { senderNotes(c).banners }
+
+    /// 0.21: red banners and orange Reply-To lines for a conversation, worked out once per state of the conversation.
+    func senderNotes(_ c: Conversation) -> (banners: [String], replyTo: [String]) {
+        let key = c.id + "|" + c.messages.map { $0.id + ($0.authResults == nil ? "" : "a") + ($0.replyTo ?? "") }.joined(separator: ",")
+        if let known = SenderNoteMemory.notes[key] { return known }
+        let own = Set(accounts.map { $0.address.lowercased() })
+        var seen = Set<String>(), banners: [String] = [], replies: [String] = [], proofChecked = Set<String>()
         for m in c.messages {
             let a = m.from.address.lowercased()
-            guard !accounts.contains(where: { $0.address.lowercased() == a }), seen.insert(a).inserted else { continue }
-            if let v = LookalikeRules.check(m.from) { out.append(v.banner) }
+            guard !own.contains(a) else { continue }
+            if seen.insert(a).inserted {
+                if let v = LookalikeRules.check(m.from) { banners.append(v.banner) }
+                else if NameSpoofRules.isPersonName(m.from.name),
+                        let h = try? store.senderHistory(name: m.from.name, address: a),
+                        let v = NameSpoofRules.check(name: m.from.name, address: m.from.address, known: h.otherAddresses, wroteToThisAddress: h.wroteToThisAddress) {
+                    banners.append(v.banner)
+                }
+            }
+            if SenderProofRules.failed(m.authResults) == true, proofChecked.insert(a).inserted {
+                banners.append(SenderProofRules.banner(address: m.from.address))
+            }
+            if let r = m.replyTo?.lowercased(), !own.contains(r), r != a,
+               DomainRules.registrable(DomainRules.host(ofAddress: r)) != DomainRules.registrable(DomainRules.host(ofAddress: a)) {
+                let line = "\(m.from.display) asks that answers go to \(r), not to \(m.from.address). Reply in this app still writes to \(m.from.address)."
+                if !replies.contains(line) { replies.append(line) }
+            }
         }
-        return out
+        if SenderNoteMemory.notes.count > 400 { SenderNoteMemory.notes.removeAll() }
+        SenderNoteMemory.notes[key] = (banners, replies)
+        return (banners, replies)
     }
 
     // MARK: Sign out, backup

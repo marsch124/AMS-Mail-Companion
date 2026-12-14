@@ -35,6 +35,8 @@ struct LockGate<Content: View>: View {
     }
     /// For links in a mail's plain text: asks only when something looks wrong; otherwise the system opens it as before.
     static func action(for url: URL) -> OpenURLAction.Result {
+        // 0.21: a mail link opens with the address (and subject) only — never extra copies, a ready text or a file.
+        if url.scheme?.lowercased() == "mailto" { NSWorkspace.shared.open(LinkRules.safeToOpen(url)); return .handled }
         guard let w = LinkCheckRules.warning(text: nil, url: url) else { return .systemAction }
         DispatchQueue.main.async { if confirm(w, url: url) { NSWorkspace.shared.open(url) } }
         return .handled
