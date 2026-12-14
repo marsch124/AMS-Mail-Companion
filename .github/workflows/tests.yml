@@ -1,0 +1,21 @@
+name: Rule tests
+# The app's rules (MailCompanionCore) are tested on every push. No mail, no passwords, no network beyond fetching packages.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  core:
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Newest Xcode
+        run: sudo xcode-select -s "$(ls -d /Applications/Xcode*.app | sort -V | tail -1)"
+      - name: Swift version
+        run: swift --version
+      - name: Rule tests
+        working-directory: Core
+        run: swift test --parallel

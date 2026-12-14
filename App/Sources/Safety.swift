@@ -96,14 +96,14 @@ struct LockScreen: View {
                     .font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 320)
                     .accessibilityIdentifier("lock-unavailable")
                 Button { if lock.giveUp() { model.settings.appLock = false } } label: { Label("Turn the lock off", systemImage: "lock.open") }
-                    .buttonStyle(.borderedProminent).tint(Theme.conversation).accessibilityIdentifier("lock-turn-off")
+                    .buttonStyle(FilledButtonStyle(color: Theme.conversation)).accessibilityIdentifier("lock-turn-off")
             } else {
                 if let p = lock.problem {
                     Text(p).font(.callout).foregroundStyle(.secondary).multilineTextAlignment(.center).frame(maxWidth: 320)
                         .accessibilityIdentifier("lock-problem")
                 }
                 Button { Task { await lock.unlock() } } label: { Label(lock.problem == nil ? "Unlock" : "Try again", systemImage: "lock.open.fill") }
-                    .buttonStyle(.borderedProminent).tint(Theme.conversation).controlSize(.large)
+                    .buttonStyle(FilledButtonStyle(color: Theme.conversation)).controlSize(.large)
                     .keyboardShortcut(.defaultAction).accessibilityIdentifier("lock-unlock")
             }
         }

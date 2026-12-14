@@ -99,7 +99,7 @@ struct PicturesButton: View {
             if shown { model.picturesAllowed.remove(conversationID) } else { model.picturesAllowed.insert(conversationID) }
         } label: {
             // 0.21: a word beside the sign, so it reads without resting the pointer on it.
-            HStack(spacing: 3) { Image(systemName: shown ? "photo.fill" : "photo.badge.exclamationmark"); Text("Pictures").font(.caption) }
+            HStack(spacing: 3) { Image(systemName: shown ? "photo.fill" : "photo.badge.exclamationmark"); Text("Pictures").font(.caption).fixedSize() }
                 .frame(height: 20)
         }
         .buttonStyle(.borderless).foregroundStyle(colour)
@@ -123,7 +123,7 @@ struct DarkMailButton: View {
         Button {
             if dark { model.darkMail.remove(conversationID) } else { model.darkMail.insert(conversationID) }
         } label: {
-            HStack(spacing: 3) { Image(systemName: dark ? "moon.fill" : "sun.max.fill"); Text(dark ? "Dark page" : "Light page").font(.caption) }
+            HStack(spacing: 3) { Image(systemName: dark ? "moon.fill" : "sun.max.fill"); Text(dark ? "Dark page" : "Light page").font(.caption).fixedSize() }
                 .frame(height: 20)
         }
         .buttonStyle(.borderless).foregroundStyle(colour)

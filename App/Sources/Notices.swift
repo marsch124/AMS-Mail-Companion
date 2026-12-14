@@ -196,7 +196,7 @@ struct NoticeLine: View {
             Text(notice.text).font(.callout).fixedSize(horizontal: false, vertical: true).accessibilityIdentifier("notice-text")
             Spacer(minLength: 4)
             if let a = notice.action {
-                Button(a.title) { run(a) }.buttonStyle(.borderedProminent).tint(notice.kind == .problem ? .red : .orange)
+                Button(a.title) { run(a) }.buttonStyle(FilledButtonStyle(color: notice.kind == .problem ? .red : .orange))
                     .controlSize(.small).accessibilityIdentifier("notice-action")
             }
             Button { close() } label: { Label("Close", systemImage: "xmark").labelStyle(.titleAndIcon) }
@@ -219,7 +219,7 @@ struct SafeModeStrip: View {
                 Text("Safe mode is on — nothing is changed or sent.").font(.callout)
                 Spacer(minLength: 4)
                 Button("Turn off") { model.settings.safeMode = false }
-                    .buttonStyle(.borderedProminent).tint(.orange).controlSize(.small).accessibilityIdentifier("safe-mode-off")
+                    .buttonStyle(FilledButtonStyle(color: .orange)).controlSize(.small).accessibilityIdentifier("safe-mode-off")
             }
             .padding(.horizontal, 8).padding(.vertical, 4)
             .background(Color.orange.opacity(0.15))

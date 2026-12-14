@@ -20,7 +20,7 @@ struct MenuBarPanel: View {
             Label("Locked", systemImage: "lock.fill").font(.headline).foregroundStyle(Theme.conversation)
                 .accessibilityIdentifier("menubar-locked")
             Button { close(); model.showMainWindow() } label: { Label("Open the app", systemImage: "macwindow") }
-                .buttonStyle(.borderedProminent).tint(Theme.conversation).controlSize(.small).accessibilityIdentifier("menubar-open-locked")
+                .buttonStyle(FilledButtonStyle(color: Theme.conversation)).controlSize(.small).accessibilityIdentifier("menubar-open-locked")
         }
         .padding(10).frame(width: 240)
     }
@@ -85,11 +85,11 @@ struct MenuBarPanel: View {
 
     private var footer: some View {
         EqualWidthRow(spacing: 6) {   // 0.21: one width side by side; the main button full colour
-            Button { model.perform(.checkNow) } label: { Label("Check for mail now", systemImage: "arrow.clockwise").fillsSlot() }
+            Button { model.perform(.checkNow) } label: { Label("Check now", systemImage: "arrow.clockwise").fillsSlot() }
                 .controlSize(.small).disabled(model.isSyncing).accessibilityIdentifier("menubar-check")
             Button { close(); model.showSettingsWindow() } label: { Label("Settings", systemImage: "gearshape").fillsSlot() }
                 .controlSize(.small).accessibilityIdentifier("menubar-settings")
-            Button { close(); model.showMainWindow() } label: { Label("Open Mail Companion", systemImage: "macwindow").fillsSlot() }
+            Button { close(); model.showMainWindow() } label: { Label("Open app", systemImage: "macwindow").fillsSlot() }
                 .buttonStyle(FilledButtonStyle(color: Theme.list)).controlSize(.small).accessibilityIdentifier("menubar-open")
         }
     }

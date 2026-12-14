@@ -14,14 +14,14 @@ struct MobileTopStrips: View {
     }
 }
 
-/// The amber "This is invented mail" strip, as the Mac's DemoBanner — with a way to add a real account.
+/// The calm "This is invented mail" strip, as the Mac's DemoBanner — with a way to add a real account.
 struct MobileDemoStrip: View {
     @Environment(AppModel.self) private var model
     var body: some View {
         if model.isDemo {
             VStack(alignment: .leading, spacing: 4) {
                 HStack(spacing: 8) {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.search)
+                    Image(systemName: "info.circle.fill").foregroundStyle(Theme.calm)
                     Text("This is invented mail to try the app. Nothing here is real.").font(.callout)
                 }
                 HStack(spacing: 8) {

@@ -23,7 +23,7 @@ struct SafetyPane: View {
                 Section("Always true") {
                     fact("Nothing is ever deleted for real — Trash only")
                     fact("Pictures in mails stay blocked until you allow them")
-                    fact("Passwords stay in the Keychain")
+                    fact("Passwords are kept in iCloud Keychain, encrypted — or on this Mac only, if you choose")
                 }
             }
             .formStyle(.grouped)

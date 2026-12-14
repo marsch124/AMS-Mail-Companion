@@ -55,7 +55,7 @@ struct KeyEditorView: View {
                     Text("This sign means you changed this key. Reset brings the standard key back.").font(.caption).foregroundStyle(.secondary)
                 }
                 // U-M36: say why some keys cannot be given.
-                Text("Escape, Tab and ⌘Q, ⌘W, ⌘H, ⌘C, ⌘V, ⌘X, ⌘A, ⌘Z, ⌘P, ⌘S belong to the Mac (Escape cancels, Tab moves between fields), so they cannot be given to an action.")
+                Text("Escape, Tab and ⌘Q, ⌘W, ⌘H, ⌘M, ⌘C, ⌘V, ⌘X, ⌘A, ⌘Z, ⌘P, ⌘S, ⌘O belong to the Mac (⌘N is only for Write, ⌘F only for Search; Escape cancels, Tab moves between fields), so they cannot be given to an action.")
                     .font(.caption).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("key-reserved-line")
             }
