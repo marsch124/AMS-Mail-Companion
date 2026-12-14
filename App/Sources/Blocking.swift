@@ -61,10 +61,11 @@ extension AppModel {
         let who = mail.from.display
         let from = mail.from.name.isEmpty ? mail.from.address : "\(mail.from.name) (\(mail.from.address))"
         let site = UnsubscribeRules.destination(of: way)
+        let note = UnsubscribeRules.otherSiteNote(site: site, senderAddress: mail.from.address)
         switch way {
         case .oneClick(let url):
             guard confirm(title: "Unsubscribe from \(who)?",
-                          text: "This mail is from \(from). The app tells \(site) to stop sending. Nothing else is opened.", ok: "Unsubscribe") else { return }
+                          text: "This mail is from \(from). The app tells \(site) to stop sending. Nothing else is opened.\(note)", ok: "Unsubscribe") else { return }
             if isDemo { tell("Invented mail: this would ask \(who) to stop sending."); return }
             Task { [weak self] in
                 var request = URLRequest(url: url, timeoutInterval: 20)
@@ -94,7 +95,7 @@ extension AppModel {
                 catch { self.tellProblem("Could not unsubscribe.", error, service: account.name) }
             }
         case .web(let url):
-            guard confirm(title: "Unsubscribe from \(who)?", text: "This mail is from \(from). This opens \(site) in your browser to finish there.", ok: "Open page") else { return }
+            guard confirm(title: "Unsubscribe from \(who)?", text: "This mail is from \(from). This opens \(site) in your browser to finish there.\(note)", ok: "Open page") else { return }
             if isDemo { tell("Invented mail: this would open the page of \(who)."); return }
             openChecked(url) { [weak self] ok in
                 self?.tell(ok ? "Opened \(site) in your browser." : "\(site) could not be opened.", ok ? .success : .problem)

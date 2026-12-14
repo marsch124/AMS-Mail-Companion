@@ -56,6 +56,16 @@ public enum UnsubscribeRules {
         }
     }
 
+    /// 0.21: a plain line for the question when the unsubscribe site is not the sender's own site ("" when it is).
+    /// Mailing services often do this for a sender, so it is a note, not a refusal.
+    public static func otherSiteNote(site: String, senderAddress: String) -> String {
+        guard let at = senderAddress.lastIndex(of: "@") else { return "" }
+        let senderSite = DomainRules.registrable(String(senderAddress[senderAddress.index(after: at)...]))
+        let target = DomainRules.registrable(site)
+        guard !senderSite.isEmpty, !target.isEmpty, !target.contains("@"), target != senderSite else { return "" }
+        return " Note: \(site) is not \(senderSite), the sender's own site. A mailing service often does this for them — go on only if you know the sender."
+    }
+
     /// A redirect is followed only to the same site (0.21: a one-click address could hand the request on to anywhere).
     public static func mayFollowRedirect(from original: URL, to next: URL) -> Bool {
         guard next.scheme?.lowercased() == "https", isPublicHost(next) else { return false }

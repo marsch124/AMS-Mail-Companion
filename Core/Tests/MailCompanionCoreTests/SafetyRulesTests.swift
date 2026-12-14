@@ -105,4 +105,13 @@ final class SafetyRulesTests: XCTestCase {
         XCTAssertEqual(s.blockedSenders, ["b@y.com"]); XCTAssertEqual(s.standardAnswers.count, 1)
         XCTAssertTrue(b.question(now: s).contains("stay as they are: Filing rules, Standard answers"))
     }
+    func testOldOfficeFilesGetACaution() {
+        XCTAssertEqual(RiskyFileRules.check("Invoice.doc").risk, .caution)
+        XCTAssertEqual(RiskyFileRules.check("Budget.XLS").risk, .caution)
+        XCTAssertEqual(RiskyFileRules.check("Report.docx").risk, .normal)
+    }
+    func testUnsubscribeNotesAnotherSite() {
+        XCTAssertEqual(UnsubscribeRules.otherSiteNote(site: "news.shop.example", senderAddress: "hello@shop.example"), "")
+        XCTAssertTrue(UnsubscribeRules.otherSiteNote(site: "list.mailer.example", senderAddress: "hello@shop.example").contains("not shop.example"))
+    }
 }

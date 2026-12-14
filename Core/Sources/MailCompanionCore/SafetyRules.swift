@@ -85,6 +85,8 @@ public enum RiskyFileRules {
         "workflow", "action", "tool", "dll", "dylib", "reg", "hta", "cpl", "deb", "rpm", "terminal", "prefpane", "saver", "plugin", "service",
         "appex", "osax", "applescript", "jnlp", "msc", "scf", "gadget", "ade", "adp", "mda", "mdb", "mde", "hlp", "inf", "ins", "isp", "lib",
         "ops", "pl", "py", "rb", "xll", "wll"]
+    /// 0.21: the old Office kinds can carry macros too (they do not say so in their ending).
+    static let oldOffice: Set<String> = ["doc", "dot", "xls", "xlt", "ppt", "pot", "pps"]
     static let archive: Set<String> = ["zip", "rar", "7z", "gz", "tgz", "tar", "bz2", "xz"]
     static let macro: Set<String> = ["docm", "xlsm", "pptm", "dotm", "xlam", "xlsb", "ppsm", "sldm", "potm", "xltm", "one"]
     static let web: Set<String> = ["html", "htm", "xhtml", "shtml", "chm", "svg"]
@@ -107,6 +109,7 @@ public enum RiskyFileRules {
             return Finding(risk: .danger, words: "Program file — do not open unless you expected it")
         }
         if macro.contains(ext) { return Finding(risk: .caution, words: "Office file with macros — open it only if you expected it") }
+        if oldOffice.contains(ext) { return Finding(risk: .caution, words: "Older Office file — it can carry macros. Open it only if you expected it") }
         if archive.contains(ext) { return Finding(risk: .caution, words: "Zipped files can hide programs — open only if you expected it") }
         if linkFile.contains(ext) { return Finding(risk: .caution, words: "Link file — it opens a web page or another file. Open only if you expected it") }
         if ext == "svg" { return Finding(risk: .caution, words: "Picture file that can hold a web page — it can show a fake sign-in page. Be careful") }
