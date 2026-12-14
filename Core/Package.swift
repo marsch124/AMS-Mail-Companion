@@ -11,7 +11,8 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/groue/GRDB.swift", from: "7.0.0"),
-        .package(url: "https://github.com/Cocoanetics/SwiftMail", from: "1.15.0"),
+        // 0.21: SwiftMail carries all mail traffic (TLS, sign-in): only fix releases are taken by themselves.
+        .package(url: "https://github.com/Cocoanetics/SwiftMail", .upToNextMinor(from: "1.15.0")),
         // SwiftMail 1.15 still supports older systems; swift-nio-imap 0.5 does not — keep 0.4 until SwiftMail moves.
         .package(url: "https://github.com/apple/swift-nio-imap", "0.4.0"..<"0.5.0"),
     ],

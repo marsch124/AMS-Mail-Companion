@@ -9,6 +9,8 @@ options:
     macOS: "26.0"
     iOS: "26.0"
   createIntermediateGroups: true
+  # 0.21: the apps build with the package versions pinned in Core/Package.resolved (the generated project is not in git).
+  postGenCommand: mkdir -p AMSMailCompanion.xcodeproj/project.xcworkspace/xcshareddata/swiftpm && cp Core/Package.resolved AMSMailCompanion.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 settings:
   base:
     DEVELOPMENT_TEAM: D24ENP83QQ
@@ -110,6 +112,8 @@ targets:
       path: App/Config/Mobile.entitlements
       properties:
         com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(CFBundleIdentifier)
+        # 0.21: every file the app writes is locked while the phone is locked (the mail copy's folder keeps "unless open").
+        com.apple.developer.default-data-protection: NSFileProtectionComplete
     settings:
       base:
         PRODUCT_NAME: AMS Mail Companion
