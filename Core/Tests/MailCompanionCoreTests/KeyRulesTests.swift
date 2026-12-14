@@ -39,6 +39,13 @@ final class KeyRulesTests: XCTestCase {
         XCTAssertTrue(KeyRules.isAllowed(KeyStroke("q", shift: true, command: true)))
         XCTAssertTrue(KeyRules.isAllowed(KeyStroke("x")))
         XCTAssertFalse(KeyRules.isAllowed(KeyStroke("")))
+        // 0.21: ⌘N only for Write, ⌘F only for Search, ⌘P ⌘S ⌘O never; Search starts on ⌘F (no Shift on a Swedish keyboard)
+        XCTAssertTrue(KeyRules.isAllowed(KeyStroke("n", command: true), for: .newMail))
+        XCTAssertFalse(KeyRules.isAllowed(KeyStroke("n", command: true), for: .reply))
+        XCTAssertTrue(KeyRules.isAllowed(KeyStroke("f", command: true), for: .search))
+        XCTAssertFalse(KeyRules.isAllowed(KeyStroke("f", command: true), for: .forward))
+        for k in ["p", "s", "o"] { XCTAssertFalse(KeyRules.isAllowed(KeyStroke(k, command: true), for: .star), k) }
+        XCTAssertEqual(MailAction.defaultKeys[.search], KeyStroke("f", command: true))
         XCTAssertNotNil(KeyRules.refusal(KeyStroke("q", command: true)))
     }
     func testSetKeyStoresOnlyChanges() {

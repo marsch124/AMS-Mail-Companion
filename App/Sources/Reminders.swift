@@ -110,8 +110,8 @@ struct WhenBox: View {
         VStack(alignment: .leading, spacing: 6) {
             Label(kind == .snooze ? "Snooze until …" : "Remind me if nobody answers …", systemImage: kind == .snooze ? "moon.zzz" : "bell.badge")
                 .font(.headline).foregroundStyle(tint)
-            Text(kind == .snooze ? "The conversation leaves the list and comes back as waiting."
-                                 : "It comes back as waiting if nobody but you has written by then.")
+            Text(kind == .snooze ? "The conversation leaves the list and comes back as not read."
+                                 : "It comes back as not read if nobody but you has written by then.")
                 .font(.caption).foregroundStyle(.secondary)
             ForEach(Array(choices.enumerated()), id: \.element.id) { i, c in
                 Button {
@@ -145,11 +145,13 @@ struct WaitingListView: View {
                 HStack {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(r.subject.isEmpty ? "(no subject)" : r.subject).lineLimit(1)
-                        Text(ReminderRules.line(r, state: st, now: now)).font(.caption).foregroundStyle(st == .overdue ? Theme.conversation : .secondary)
+                        Text(ReminderRules.line(r, state: st, now: now)).font(.caption).foregroundStyle(st == .overdue ? Theme.warning : .secondary)
                     }
                     Spacer()
-                    Button("Open") { model.open(threadKey: r.threadKey) }.buttonStyle(.bordered).tint(Theme.list)
-                    Button("Remove") { model.settings.reminders = ReminderRules.removing(r.threadKey, from: model.settings.reminders) }.buttonStyle(.bordered)
+                    EqualWidthRow(spacing: 6) {
+                        Button { model.open(threadKey: r.threadKey) } label: { Text("Open").fillsSlot() }.buttonStyle(.bordered).tint(Theme.list)
+                        Button { model.settings.reminders = ReminderRules.removing(r.threadKey, from: model.settings.reminders) } label: { Text("Remove").fillsSlot() }.buttonStyle(.bordered)
+                    }.fixedSize()
                 }
             }
             Divider()

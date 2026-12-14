@@ -32,7 +32,7 @@ struct LookPane: View {
                             }
                         }
                     }
-                    Text("Changes the colours, cards and letters of the whole app. What each colour stands for stays the same.")
+                    Text("Changes the colours, cards and letters of the whole app. The signs keep their colour in every look: red Trash and danger, orange “check this”, green done, gold star, blue dot = not read.")
                         .font(.caption).foregroundStyle(.secondary)
                     Toggle("Each account its own look", isOn: d.perAccount).accessibilityIdentifier("look-per-account")
                     if current.perAccount {
@@ -51,17 +51,12 @@ struct LookPane: View {
                                             : "Off: the look above is used for every account.")
                         .font(.caption).foregroundStyle(.secondary)
                 } header: { Text("Look").font(.headline).foregroundStyle(Theme.color(LookRules.palette(for: current.look).list)) }
+                // 0.21: the list's own settings in their own part.
                 Section {
                     Picker("Lines of preview in the list", selection: d.previewLines) {
                         ForEach([0, 1, 2], id: \.self) { Text($0 == 0 ? "None" : "\($0)").tag($0) }
                     }
                     .pickerStyle(.segmented).accessibilityIdentifier("look-preview-lines")
-                    Toggle("Show mail as designed", isOn: d.designed).accessibilityIdentifier("look-designed-mail")
-                    Text("On: the mail looks as its sender made it, with pictures hidden until you press Load pictures. Off: plain words.")
-                        .font(.caption).foregroundStyle(.secondary)
-                    Toggle("Use photos from Contacts", isOn: d.photos).accessibilityIdentifier("look-contact-photos")
-                    Text("On: the round picture is the sender's photo from your Contacts app when there is one. The app asks once. Nothing leaves this Mac.")
-                        .font(.caption).foregroundStyle(.secondary)
                     Toggle("Hide the folder column", isOn: d.foldersHidden).accessibilityIdentifier("look-hide-folders")
                     Picker("Seconds to undo", selection: d.undoSeconds) {
                         ForEach([5, 10, 20, 30], id: \.self) { Text("\($0)").tag($0) }
@@ -69,7 +64,15 @@ struct LookPane: View {
                     .pickerStyle(.segmented).accessibilityIdentifier("look-undo-seconds")
                     Text("Undo is offered after a move, and while a mail waits to be sent.")
                         .font(.caption).foregroundStyle(.secondary)
-                }
+                } header: { Text("List").font(.headline).foregroundStyle(Theme.list) }
+                Section {
+                    Toggle("Show mail as designed", isOn: d.designed).accessibilityIdentifier("look-designed-mail")
+                    Text("On: the mail looks as its sender made it, with pictures hidden until you press Load pictures. Off: plain words.")
+                        .font(.caption).foregroundStyle(.secondary)
+                    Toggle("Use photos from Contacts", isOn: d.photos).accessibilityIdentifier("look-contact-photos")
+                    Text("On: the round picture is the sender's photo from your Contacts app when there is one. The app asks once. Nothing leaves this Mac.")
+                        .font(.caption).foregroundStyle(.secondary)
+                } header: { Text("Mail").font(.headline).foregroundStyle(Theme.conversation) }
             }
             .formStyle(.grouped)
             Divider()

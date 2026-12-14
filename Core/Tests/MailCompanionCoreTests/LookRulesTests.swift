@@ -74,8 +74,9 @@ final class LookRulesTests: XCTestCase {
     }
     func testClassicIsTheLookOfZeroPointOne() {
         let p = LookRules.palette(for: .classic)
-        XCTAssertEqual(p.parts.map(\.day), ["#6B5CD6", "#2E70DE", "#D9542B", "#CC8C1A", "#408C4D"])
-        XCTAssertEqual(p.parts.map(\.night), ["#A79BFF", "#6AA6FF", "#FF8A66", "#F2B84B", "#6CCB7E"])   // brighter by night
+        // 0.21: conversation and keys a little darker (4.5:1), search pink (amber is the star's alone)
+        XCTAssertEqual(p.parts.map(\.day), ["#6B5CD6", "#2E70DE", "#CB4C24", "#C74080", "#3D8549"])
+        XCTAssertEqual(p.parts.map(\.night), ["#A79BFF", "#6AA6FF", "#FF8A66", "#FF86BC", "#6CCB7E"])   // brighter by night
     }
     func testPlayfulIsRounderAndCalmIsSofter() {
         XCTAssertGreaterThan(LookRules.corner(for: .playful), LookRules.corner(for: .classic))
@@ -99,5 +100,30 @@ final class LookRulesTests: XCTestCase {
         s.accountLooks[gmail.id] = .candy
         XCTAssertEqual(LookRules.look(account: gmail, settings: s), .candy)
         XCTAssertEqual(LookRules.look(account: nil, settings: s), .sunny)
+    }
+
+    func testTextColoursReadAtFourAndAHalf() {   // 0.21 (U-M13): every look colour on each of its page colours, day and night
+        for look in AppLook.allCases {
+            let page = LookRules.page(for: look)
+            let day = page.map { [$0.folders.day, $0.list.day, $0.conversation.day] } ?? ["#FFFFFF"]
+            let night = page.map { [$0.folders.night, $0.list.night, $0.conversation.night] } ?? ["#1E1E1E"]
+            for c in LookRules.palette(for: look).all {
+                for bg in day { XCTAssertGreaterThanOrEqual(contrast(c.day, bg), 4.5, "\(look) day \(c.day) on \(bg)") }
+                for bg in night { XCTAssertGreaterThanOrEqual(contrast(c.night, bg), 4.5, "\(look) night \(c.night) on \(bg)") }
+            }
+        }
+    }
+    func testSignalColoursAreFixedAndReadOnEveryLook() {   // 0.21 (U-M12): one set for all looks; text 4.5, shapes 3
+        let s = LookRules.signals
+        for look in AppLook.allCases {
+            let page = LookRules.page(for: look)
+            let day = page.map { [$0.list.day, $0.conversation.day] } ?? ["#FFFFFF"]
+            let night = page.map { [$0.list.night, $0.conversation.night] } ?? ["#1E1E1E"]
+            for (c, need) in [(s.danger, 4.5), (s.warning, 4.5), (s.success, 4.5), (s.star, 3.0), (s.unread, 3.0)] {
+                for bg in day { XCTAssertGreaterThanOrEqual(contrast(c.day, bg), need, "\(look) \(c.day) on \(bg)") }
+                for bg in night { XCTAssertGreaterThanOrEqual(contrast(c.night, bg), need, "\(look) \(c.night) on \(bg)") }
+            }
+        }
+        for c in s.all { for hex in [c.day, c.night] { XCTAssertFalse((160...200).contains(LookRules.hue(ofHex: hex) ?? 0), hex) } }
     }
 }

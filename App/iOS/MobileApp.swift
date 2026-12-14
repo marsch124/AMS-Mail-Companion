@@ -25,7 +25,8 @@ struct MobileRoot: View {
     @State private var column: NavigationSplitViewColumn = .content
     @State private var openID: String?          // the mail shown on the iPhone; on the iPad the selected one
     @State private var showSettings = PictureSetup.name == "settings"   // --picture settings opens the Settings page
-    @State private var columns: NavigationSplitViewVisibility = .all     // iPad: three columns like the Mac (his pick)
+    /// iPad: 0.21 starts with the list and the mail (folders one tap away) — three columns were cramped in portrait.
+    @State private var columns: NavigationSplitViewVisibility = .doubleColumn
 
     var body: some View {
         @Bindable var m = model
@@ -41,7 +42,6 @@ struct MobileRoot: View {
         .tint(Theme.list)
         .task { await model.reminderClock() }
         .onAppear {
-            columns = .all
             if model.accounts.count > 1 { model.select(folderID: ListRules.allInboxesID) }
             if size == .regular { openID = model.selectedConversationID }
             if let p = PictureSetup.apply(model) { openID = p }
@@ -67,6 +67,7 @@ struct MobileRoot: View {
             MobileGoThrough().environment(model)
         }
         .sheet(isPresented: $showSettings) { MobileSettings().environment(model) }
+        .sheet(isPresented: $m.wantsAddAccount) { MobileAddAccount().environment(model) }
         .trashQuestion()
     }
 }
@@ -92,6 +93,7 @@ struct MobileUndoBar: View {
                 if model.undoStep?.id == step.id { model.undoStep = nil }
             }
             .accessibilityIdentifier("undo-bar")
+            .onAppear { AccessibilityNotification.Announcement("\(step.words). Undo is possible for a few seconds.").post() }
         }
     }
 }

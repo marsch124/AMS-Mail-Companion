@@ -11,7 +11,7 @@ struct SettingsView: View {
             page(KeysPane()).tabItem { Label("Keys", systemImage: "keyboard") }.tag("keys")
             page(LookPane()).tabItem { Label("Look", systemImage: "paintpalette") }.tag("look")
             page(MenuBarPane()).tabItem { Label("Menu bar", systemImage: "menubar.rectangle") }.tag("menubar")
-            page(SafetyPane()).tabItem { Label("Safety", systemImage: "lock.shield") }.tag("safety")
+            page(SafetyPane()).tabItem { Label("Safety", systemImage: "shield.lefthalf.filled") }.tag("safety")
             page(SecurityPane()).tabItem { Label("Security", systemImage: "lock.fill") }.tag("security")
             page(FilingPane()).tabItem { Label("Filing", systemImage: "folder.badge.plus") }.tag("filing")
             page(BlockedPane()).tabItem { Label("Blocked", systemImage: "hand.raised") }.tag("blocked")

@@ -14,24 +14,32 @@ struct AccountsPane: View {
     @State private var adding: AccountKind?
     @State private var signingAgain: MailAccount?
     @State private var removing: MailAccount?
+    @State private var colours: [String: String] = [:]   // 0.21: account id → picked colour, kept until Save
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             if model.isDemo {
-                Label("You are looking at invented mail. Add your account to use the app for real.", systemImage: "exclamationmark.triangle.fill")
-                    .font(.callout).foregroundStyle(Theme.search)
+                Label("You are looking at invented mail. Add your account to use the app for real.", systemImage: "info.circle.fill")
+                    .font(.callout).foregroundStyle(Theme.calm)
             }
             List {
                 ForEach(model.accounts) { a in row(a) }
             }
             .listStyle(.inset).frame(minHeight: 150)
             .accessibilityIdentifier("accounts-list")
-            HStack {
-                Button { adding = .icloud } label: { Label("Add iCloud Mail", systemImage: "plus") }
-                    .buttonStyle(.borderedProminent).tint(Theme.list).accessibilityIdentifier("accounts-add-icloud")
-                Button { adding = .gmail } label: { Label("Add Gmail", systemImage: "plus") }
-                    .buttonStyle(.borderedProminent).tint(Theme.conversation).accessibilityIdentifier("accounts-add-gmail")
-            }
+            EqualWidthRow {
+                Button { adding = .icloud } label: { Label("Add iCloud Mail", systemImage: "plus").fillsSlot() }
+                    .buttonStyle(FilledButtonStyle(color: Theme.list)).accessibilityIdentifier("accounts-add-icloud")
+                Button { adding = .gmail } label: { Label("Add Gmail", systemImage: "plus").fillsSlot() }
+                    .buttonStyle(FilledButtonStyle(color: Theme.list)).accessibilityIdentifier("accounts-add-gmail")
+            }.fixedSize()
+            Spacer(minLength: 0)
+            Divider()
+            // 0.21: a picked account colour waits for Save, like every other Settings page.
+            SettingsButtons(changed: !colours.isEmpty, cancel: { colours = [:] }, save: {
+                for (id, hex) in colours { if let i = model.settings.accounts.firstIndex(where: { $0.id == id }) { model.settings.accounts[i].colourHex = hex } }
+                colours = [:]
+            }, idPrefix: "accounts")
         }
         .padding(12)
         .sheet(item: Binding(get: { adding.map(AddKind.init) }, set: { adding = $0?.kind })) { AccountSheet(kind: $0.kind, existing: nil) }
@@ -45,15 +53,15 @@ struct AccountsPane: View {
     }
 
     private func status(_ a: MailAccount) -> (String, Color) {
-        if model.isDemo { return ("Invented", Theme.search) }
-        return Keychain.password(accountID: a.id) != nil ? ("Signed in", Theme.keys) : ("Needs sign-in", Theme.conversation)
+        if model.isDemo { return ("Invented", Theme.calm) }
+        return Keychain.password(accountID: a.id) != nil ? ("Signed in", Theme.success) : ("Needs sign-in", Theme.warning)
     }
 
     private func row(_ a: MailAccount) -> some View {
-        let st = status(a)
+        let st = status(a), hex = colours[a.id] ?? a.colourHex
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 8) {
-                Circle().fill(Color(hex: a.colourHex)).frame(width: 10, height: 10)
+                RoundedRectangle(cornerRadius: 3).fill(Color(hex: hex)).frame(width: 12, height: 12).accessibilityHidden(true)
                 Text(a.name).font(.body.weight(.semibold))
                 Text(a.address).font(.callout).foregroundStyle(.secondary)
                 Spacer()
@@ -63,10 +71,11 @@ struct AccountsPane: View {
                 HStack(spacing: 6) {
                     ForEach(AccountColours.all, id: \.hex) { c in
                         Button { setColour(a, c.hex) } label: {
-                            Circle().fill(Color(hex: c.hex)).frame(width: 14, height: 14)
-                                .overlay { if a.colourHex.uppercased() == c.hex { Image(systemName: "checkmark").font(.caption2.bold()).foregroundStyle(.white) } }
+                            RoundedRectangle(cornerRadius: 3).fill(Color(hex: c.hex)).frame(width: 16, height: 16)
+                                .overlay { if hex.uppercased() == c.hex { Image(systemName: "checkmark").font(.caption2.bold()).foregroundStyle(.white) } }
                         }
                         .buttonStyle(.plain).help(c.name).accessibilityLabel("\(c.name) for \(a.address)")
+                        .accessibilityAddTraits(hex.uppercased() == c.hex ? .isSelected : [])
                         .accessibilityIdentifier("account-colour-\(c.name.lowercased())")
                     }
                     Spacer()
@@ -80,7 +89,7 @@ struct AccountsPane: View {
     }
 
     private func setColour(_ a: MailAccount, _ hex: String) {
-        if let i = model.settings.accounts.firstIndex(where: { $0.id == a.id }) { model.settings.accounts[i].colourHex = hex }
+        colours[a.id] = hex.uppercased() == a.colourHex.uppercased() ? nil : hex
     }
     private struct AddKind: Identifiable { let kind: AccountKind; var id: String { kind.rawValue } }
 }
@@ -97,11 +106,7 @@ struct AccountSheet: View {
     @State private var busy = false
     @State private var problem: String?
 
-    private var steps: [String] {
-        kind == .icloud
-            ? ["Open account.apple.com", "Sign-In and Security › App-Specific Passwords", "Make one named \"Mail Companion\"", "Paste it here"]
-            : ["Turn on 2-Step Verification in your Google Account", "Open myaccount.google.com/apppasswords", "Make one named \"Mail Companion\"", "Paste it here"]
-    }
+    private var steps: [(words: String, link: URL?)] { SignInCheck.steps(kind) }
     /// Signed in already and the password field left empty: only the name is saved, no sign-in.
     private var onlyName: Bool { existing != nil && password.isEmpty }
     private var canSignIn: Bool { address.contains("@") && address.contains(".") && !busy && (!password.isEmpty || (onlyName && personName.trimmingCharacters(in: .whitespaces) != (existing?.personName ?? ""))) }
@@ -122,19 +127,23 @@ struct AccountSheet: View {
                 ForEach(Array(steps.enumerated()), id: \.offset) { i, s in
                     HStack(alignment: .firstTextBaseline, spacing: 6) {
                         Image(systemName: "\(i + 1).circle.fill").foregroundStyle(Theme.keys)
-                        Text(s).font(.callout)
+                        if let url = s.link { Link(s.words, destination: url).font(.callout).accessibilityIdentifier("sign-in-link-\(i + 1)") }
+                        else { Text(s.words).font(.callout) }
                     }
                 }
             }
             Label("Your password is kept in this Mac's Keychain. It is never written to iCloud or to a file.", systemImage: "lock.fill")
                 .font(.caption).foregroundStyle(.secondary)
-            if let problem { Text(problem).font(.callout).foregroundStyle(Theme.conversation).accessibilityIdentifier("sign-in-problem") }
+            if let problem { Text(problem).font(.callout).foregroundStyle(Theme.danger).accessibilityIdentifier("sign-in-problem") }
             HStack {
-                if busy { ProgressView().controlSize(.small) }
+                if busy {
+                    ProgressView().controlSize(.small)
+                    Text("Checking with \(SignInCheck.service(kind))…").font(.callout).foregroundStyle(.secondary).accessibilityIdentifier("sign-in-busy")
+                }
                 Spacer()
                 Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction).accessibilityIdentifier("sign-in-cancel")
                 Button(onlyName ? "Save name" : "Sign in") { Task { await signIn() } }
-                    .buttonStyle(.borderedProminent).tint(Theme.list).keyboardShortcut(.defaultAction)
+                    .buttonStyle(FilledButtonStyle(color: Theme.list)).keyboardShortcut(.defaultAction)
                     .disabled(!canSignIn).accessibilityIdentifier("sign-in-main")
             }
         }
@@ -171,9 +180,5 @@ struct AccountSheet: View {
     enum SignInError: LocalizedError { case noFolders
         var errorDescription: String? { "The server let you in, but showed no folders" } }
 
-    static func plain(_ error: Error, kind: AccountKind) -> String {
-        let who = kind == .icloud ? "iCloud Mail" : "Gmail"
-        let why = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
-        return "Could not sign in to \(who): \(why). Check the address and the app password, then try again."
-    }
+    static func plain(_ error: Error, kind: AccountKind) -> String { SignInCheck.plain(error, kind: kind) }   // 0.21: one clean sentence
 }

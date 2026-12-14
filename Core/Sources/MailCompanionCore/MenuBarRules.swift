@@ -76,11 +76,11 @@ public enum MenuBarRules {
         if hasProblem, let p = problem {
             line1 = p
         } else if unread > 0 {
-            let noun = unread == 1 ? "1 new mail" : "\(unread) new mails"
+            let noun = unread == 1 ? "1 mail not read" : "\(unread) mails not read"   // 0.21: counts say "not read"
             if let n = newestUnread { line1 = "\(noun), newest at " + when(n, now: now, calendar: calendar) }
             else { line1 = noun }
         } else {
-            line1 = "No new mail"
+            line1 = "Everything is read"
         }
         let line2: String
         if let c = checked {
@@ -95,7 +95,7 @@ public enum MenuBarRules {
         case checkNow, openApp, goThrough, settings, separator, quit
         public var title: String {
             switch self {
-            case .checkNow: return "Check for new mail now"
+            case .checkNow: return "Check for mail now"
             case .openApp: return "Open AMS Mail Companion"
             case .goThrough: return "Go through the Inbox"
             case .settings: return "Settings…"

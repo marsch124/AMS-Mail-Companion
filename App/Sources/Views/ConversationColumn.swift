@@ -28,7 +28,8 @@ struct ConversationColumn: View {
     @Environment(\.colorScheme) private var scheme     // the "New" label: dark letters on the light night colours
 
     private func actionRow(_ actions: [MailAction]) -> some View {
-        HStack(spacing: 6) { ForEach(actions) { ActionButton(action: $0, tint: Theme.conversation) } }.fixedSize()
+        // 0.21: side by side = one width; the last row ends with the More menu.
+        EqualWidthRow(spacing: 6) { ForEach(actions) { ActionButton(action: $0, tint: Theme.conversation, fill: true) } }.fixedSize()
     }
 
     var body: some View {
@@ -56,6 +57,7 @@ struct ConversationColumn: View {
                     ScrollView { mails(c).padding(8) }
                     Divider()
                     // One row when the window is wide enough, else two — never cut off, never scrolled away.
+                    HStack(alignment: .bottom, spacing: 6) {
                     ViewThatFits(in: .horizontal) {
                         actionRow(ConversationActions.all(model))
                         VStack(alignment: .leading, spacing: 4) {
@@ -69,6 +71,8 @@ struct ConversationColumn: View {
                             let all = ConversationActions.all(model)
                             ForEach(Array(stride(from: 0, to: all.count, by: 3)), id: \.self) { i in actionRow(Array(all[i..<min(i + 3, all.count)])) }
                         }
+                    }
+                    MoreActionsMenu()
                     }.controlSize(.small).padding(8).frame(maxWidth: .infinity, alignment: .leading)
                 }
             } else {
@@ -136,7 +140,10 @@ struct ConversationColumn: View {
                 HStack(spacing: 6) {
                     SenderCircle(person: m.from, size: 26)
                     Text("\(m.from.display) · \(stamp(m.date))").font(.callout.bold()).foregroundStyle(colour)
-                    if marks.ids.contains(m.id) { Text("New").font(.caption.bold()).foregroundStyle(scheme == .dark ? Color.black : Color.white).padding(.horizontal, 5).background(Capsule().fill(Theme.conversation)) }
+                    if marks.ids.contains(m.id) {   // 0.21: blue, not red (red = danger only); "New" = arrived since you last looked
+                        Text("New").font(.caption.bold()).foregroundStyle(scheme == .dark ? Color.black : Color.white).padding(.horizontal, 5).background(Capsule().fill(Theme.list))
+                            .accessibilityLabel("New since you last looked")
+                    }
                     Spacer(minLength: 0)
                     Button("Show original") { original = m }.buttonStyle(.link).font(.caption).accessibilityIdentifier("show-original")
                 }
@@ -209,6 +216,24 @@ struct ConversationColumn: View {
 }
 
 
+/// 0.21: "More" at the end of the buttons under a conversation: what has no button of its own, each with its key.
+struct MoreActionsMenu: View {
+    @Environment(AppModel.self) private var model
+    static let actions: [MailAction] = [.snooze, .remindIfNoReply, .markUnread, .everythingWithPerson, .filesList,
+                                        .waitingList, .goThrough, .statistics, .readingView, .showKeys]
+    var body: some View {
+        Menu {
+            ForEach(Self.actions) { a in
+                Button { model.perform(a) } label: { Label(MenuWords.line(a, model.settings), systemImage: a.symbol) }
+                    .disabled(!model.canPerform(a)).accessibilityIdentifier("more-\(a.rawValue)")
+            }
+        } label: { Label("More", systemImage: "ellipsis.circle") }
+        .menuStyle(.button).fixedSize().tint(Theme.conversation)
+        .help("Snooze, Remind me, Go through, Statistics and more — each with its key")
+        .accessibilityIdentifier("more-actions")
+    }
+}
+
 /// 0.8: two or more mails chosen in the list — what can be done to all of them at once.
 private struct ChosenPanel: View {
     @Environment(AppModel.self) private var model
@@ -218,17 +243,17 @@ private struct ChosenPanel: View {
             Text("\(n) chosen").font(.title3.bold()).foregroundStyle(Theme.conversation).accessibilityIdentifier("chosen-title")
             Text("⌘-click adds or takes away one · ⇧-click picks a run · ⌘A picks all").font(.callout).foregroundStyle(.secondary)
                 .accessibilityIdentifier("chosen-how")
-            HStack(spacing: 6) {
-                ActionButton(action: .putAway, tint: Theme.conversation, main: true)
-                ActionButton(action: .move, tint: Theme.conversation)
-                ActionButton(action: .trash, tint: Theme.conversation)
+            EqualWidthRow(spacing: 6) {
+                ActionButton(action: .putAway, tint: Theme.conversation, main: true, fill: true)
+                ActionButton(action: .move, tint: Theme.conversation, fill: true)
+                ActionButton(action: .trash, tint: Theme.conversation, fill: true)
             }.fixedSize()
-            HStack(spacing: 6) {
-                Button { model.setRead(true, conversations: model.chosenConversations) } label: { Label("Mark read", systemImage: "envelope.open") }
+            EqualWidthRow(spacing: 6) {
+                Button { model.setRead(true, conversations: model.chosenConversations) } label: { Label("Mark read", systemImage: "envelope.open").fillsSlot() }
                     .accessibilityIdentifier("chosen-read")
-                Button { model.setRead(false, conversations: model.chosenConversations) } label: { Label("Mark not read", systemImage: "envelope.badge") }
+                Button { model.setRead(false, conversations: model.chosenConversations) } label: { Label("Mark not read", systemImage: MailAction.markUnread.symbol).fillsSlot() }
                     .accessibilityIdentifier("chosen-unread")
-                Button { model.chosenIDs = [] } label: { Label("Choose none", systemImage: "xmark") }
+                Button { model.chosenIDs = [] } label: { Label("Choose none", systemImage: "xmark").fillsSlot() }
                     .accessibilityIdentifier("chosen-none")
             }.buttonStyle(.bordered).tint(Theme.conversation).disabled(model.settings.safeMode).fixedSize()
             if Set(model.actionMessages.map(\.accountID)).count > 1 {

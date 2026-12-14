@@ -106,13 +106,13 @@ final class MenuBarController: NSObject {
     }
 }
 
-/// The envelope's three looks. Blue = mail waiting (the list's colour); orange = a problem, and nothing else.
+/// The envelope's three looks. Blue = mail not read (always blue, in every look); orange = a problem, and nothing else.
 enum MenuBarArt {
     static func image(_ icon: MenuBarRules.Icon, mark: MenuBarMark) -> NSImage? {
         let size = NSImage.SymbolConfiguration(pointSize: 14, weight: .regular)
         switch icon {
         case .new where mark != .plain:
-            let img = NSImage(systemSymbolName: "envelope.fill", accessibilityDescription: "New mail")?
+            let img = NSImage(systemSymbolName: "envelope.fill", accessibilityDescription: "Mail not read")?
                 .withSymbolConfiguration(size.applying(.init(paletteColors: [.systemBlue])))
             img?.isTemplate = false
             return img

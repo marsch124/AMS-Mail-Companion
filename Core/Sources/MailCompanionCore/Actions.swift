@@ -21,7 +21,7 @@ public enum MailAction: String, Codable, CaseIterable, Sendable, Identifiable {
         switch self {
         case .reply: "Reply"; case .replyAll: "Reply to all"; case .forward: "Forward"; case .newMail: "Write"
         case .move: "Move"; case .putAway: "Archive"; case .trash: "Trash"; case .paragonTask: "PARAGON task"
-        case .star: "Star"; case .markUnread: "Mark as not read"
+        case .star: "Star"; case .markUnread: "Mark not read"
         case .search: "Search"; case .goToFolder: "Go to folder"; case .commandBox: "Do anything"; case .showKeys: "Show all keys"
         case .nextConversation: "Next"; case .previousConversation: "Previous"; case .openConversation: "Open"; case .back: "Back"
         case .undo: "Undo"; case .toggleFolders: "Hide or show folders"; case .checkNow: "Check for mail now"
@@ -40,7 +40,7 @@ public enum MailAction: String, Codable, CaseIterable, Sendable, Identifiable {
         switch self {
         case .reply: "arrowshape.turn.up.left"; case .replyAll: "arrowshape.turn.up.left.2"; case .forward: "arrowshape.turn.up.right"
         case .newMail: "square.and.pencil"; case .move: "folder"; case .putAway: "archivebox"; case .trash: "trash"
-        case .paragonTask: "checkmark.square"; case .star: "star"; case .markUnread: "circle.fill"
+        case .paragonTask: "checkmark.square"; case .star: "star"; case .markUnread: "envelope.badge"   // 0.21: one sign everywhere
         case .search: "magnifyingglass"; case .goToFolder: "folder.badge.gearshape"; case .commandBox: "command"; case .showKeys: "keyboard"
         case .nextConversation: "chevron.down"; case .previousConversation: "chevron.up"; case .openConversation: "return"; case .back: "chevron.left"
         case .undo: "arrow.uturn.backward"; case .toggleFolders: "sidebar.left"; case .checkNow: "arrow.clockwise"
@@ -71,11 +71,12 @@ public struct KeyStroke: Codable, Hashable, Sendable {
 
 public extension MailAction {
     /// The starting keys: the first letter of the word; Shift = "the bigger version".
+    /// 0.21: Search is ⌘F — "/" needs Shift on a Swedish keyboard.
     static let defaultKeys: [MailAction: KeyStroke] = [
         .reply: .init("r"), .replyAll: .init("r", shift: true), .forward: .init("f"), .newMail: .init("n"),
         .move: .init("m"), .putAway: .init("a"), .trash: .init("delete"), .paragonTask: .init("t"),
         .star: .init("s"), .markUnread: .init("u"),
-        .search: .init("/"), .goToFolder: .init("g"), .commandBox: .init("k", command: true), .showKeys: .init("?", shift: true, command: true),
+        .search: .init("f", command: true), .goToFolder: .init("g"), .commandBox: .init("k", command: true), .showKeys: .init("?", shift: true, command: true),
         .nextConversation: .init("j"), .previousConversation: .init("k"), .openConversation: .init("return"), .back: .init("escape"),
         .undo: .init("z"), .toggleFolders: .init("h"), .checkNow: .init("c"), .loadPictures: .init("p"),
         .everythingWithPerson: .init("e"), .settings: .init(",", command: true),

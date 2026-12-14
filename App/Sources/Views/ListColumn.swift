@@ -11,7 +11,7 @@ enum MailTime {
     }
 }
 
-/// Matched words in bold amber.
+/// Matched words in bold, in the search colour.
 func highlightedText(_ text: String, words: [String]) -> AttributedString {
     var a = AttributedString(text)
     for w in words where !w.isEmpty {
@@ -49,6 +49,7 @@ struct ListColumn: View {
                     if !model.searchText.isEmpty {
                         Button { model.searchText = "" } label: { Image(systemName: "xmark.circle.fill") }
                             .buttonStyle(.plain).foregroundStyle(.secondary).help("Clear the search")
+                            .accessibilityLabel("Clear the search").accessibilityIdentifier("search-clear")
                     }
                     SearchInMenu()
                 }
@@ -64,7 +65,7 @@ struct ListColumn: View {
                                     .overlay(RoundedRectangle(cornerRadius: 4).stroke(.white.opacity(0.6)))
                             }
                         }
-                        .buttonStyle(.borderedProminent).controlSize(.small).tint(Theme.search)
+                        .buttonStyle(FilledButtonStyle(color: Theme.search)).controlSize(.small)
                         .help("Picks out who, when and which words from your sentence — on this Mac only")
                         .accessibilityIdentifier("sentence-understand")
                         Text("Press ↩ and I pick out who, when and which words from your sentence — like “the invoice from Anna last spring”.")
@@ -116,7 +117,7 @@ struct ListColumn: View {
             Divider()
             HStack {
                 Button { model.perform(.newMail) } label: { HStack(spacing: 4) { Image(systemName: MailAction.newMail.symbol); Text("Write"); KeyHint(action: .newMail) } }
-                    .buttonStyle(.borderedProminent).tint(Theme.list).disabled(!model.canPerform(.newMail)).accessibilityIdentifier("write-button")
+                    .buttonStyle(FilledButtonStyle(color: Theme.list)).disabled(!model.canPerform(.newMail)).accessibilityIdentifier("write-button")
                 Spacer()
             }.padding(8)
         }
@@ -220,7 +221,7 @@ struct ListColumn: View {
         }
         let targets = several ? model.chosenConversations : [c]
         Button { model.setRead(true, conversations: targets) } label: { Label("Mark read", systemImage: "envelope.open") }
-        Button { model.setRead(false, conversations: targets) } label: { Label("Mark not read", systemImage: "envelope.badge") }
+        Button { model.setRead(false, conversations: targets) } label: { Label("Mark not read", systemImage: MailAction.markUnread.symbol) }
     }
 }
 
@@ -237,21 +238,24 @@ private struct ConversationRow: View {
     }
     var body: some View {
         let c = conversation, last = c.newest
-        let colour = last.flatMap { model.account($0.accountID) }.map { Color(hex: $0.colourHex) } ?? .secondary
+        // 0.21: the dot means "not read" only (one blue, none when read); the account is a small tag with its name.
+        let account = last.flatMap { model.account($0.accountID) }
+        let showAccount = model.accounts.count > 1 && (model.showsAllInboxes || model.isSearching)
         HStack(alignment: .top, spacing: 6) {
             ZStack(alignment: .topLeading) {
                 SenderCircle(person: last?.from ?? Person(name: "", address: ""), size: 30)
-                Group {
-                    if c.hasUnread { Circle().fill(colour) } else { Circle().strokeBorder(colour, lineWidth: 1.5) }
-                }.frame(width: 10, height: 10).background(Circle().fill(Color(nsColor: .windowBackgroundColor))).offset(x: -4, y: -3)
-                 .help("Filled dot: something not read yet. Ring: all read. The colour is the account.")
+                if c.hasUnread {
+                    UnreadDot(size: 10).background(Circle().fill(Color(nsColor: .windowBackgroundColor)).padding(-1.5)).offset(x: -4, y: -3)
+                        .help("Blue dot: something in this conversation is not read yet")
+                }
             }.padding(.top, 2).padding(.leading, 4)
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 4) {
                     Text(c.people.map(\.display).joined(separator: ", ")).font(.body).lineLimit(1)
                     Spacer(minLength: 2)
+                    if showAccount, let account { AccountTag(account: account) }
                     if c.messages.contains(where: \.hasAttachment) { Image(systemName: "paperclip").foregroundStyle(.secondary).help("Has a file") }
-                    if c.messages.contains(where: \.isStarred) { Image(systemName: "star.fill").foregroundStyle(Theme.search).help("Starred") }
+                    if c.messages.contains(where: \.isStarred) { Image(systemName: "star.fill").foregroundStyle(Theme.star).help("Starred").accessibilityLabel("Starred") }
                     Text(last.map { MailTime.short($0.date) } ?? "").font(.caption).foregroundStyle(.secondary)
                     if let n = last?.size, let words = MailSize.words(n) { Text(words).font(.caption).foregroundStyle(.tertiary).accessibilityIdentifier("row-size") }
                 }
@@ -354,7 +358,8 @@ private struct SortBar: View {
             .help("Sort by — the order of the mail list").accessibilityIdentifier("sort-menu")
             Spacer()
             Toggle(isOn: Binding(get: { model.settings.unreadOnly }, set: { model.settings.unreadOnly = $0 })) {
-                Label("Unread only", systemImage: "envelope.badge").labelStyle(.iconOnly)
+                // 0.21: its own sign (a filter), with its word — the envelope with a dot is "Mark not read".
+                Label("Unread only", systemImage: "line.3.horizontal.decrease.circle").labelStyle(.titleAndIcon)
             }
             .toggleStyle(.button).controlSize(.small).tint(Theme.list).focusEffectDisabled()
             .help("Show only mail you have not read. The mail that is open stays until you pick another.")

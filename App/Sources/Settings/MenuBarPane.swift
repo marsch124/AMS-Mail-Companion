@@ -25,7 +25,7 @@ struct MenuBarPane: View {
                     Toggle("Show the envelope in the menu bar", isOn: onB).tint(Theme.list).accessibilityIdentifier("menubar-setting-on")
                     Text("A click on it shows your newest mail; a two-finger click shows a short menu.").font(.callout).foregroundStyle(.secondary)
                 }
-                Section("When mail waits") {
+                Section("When mail is not read") {
                     Picker("The envelope shows", selection: markB) {
                         ForEach(MenuBarMark.allCases) { Text($0.title).tag($0) }
                     }
@@ -36,7 +36,7 @@ struct MenuBarPane: View {
                 }
                 Section("Start") {
                     Toggle("Open at login", isOn: loginB).tint(Theme.list).accessibilityIdentifier("menubar-setting-login")
-                    Text(loginProblem ?? "So the envelope is there after the Mac starts.").font(.callout).foregroundStyle(loginProblem == nil ? Color.secondary : .orange)
+                    Text(loginProblem ?? "So the envelope is there after the Mac starts.").font(.callout).foregroundStyle(loginProblem == nil ? Color.secondary : Theme.warning)
                 }
             }
             .formStyle(.grouped)

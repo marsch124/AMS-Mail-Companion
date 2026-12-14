@@ -113,7 +113,7 @@ struct MoveBox: View {
                 Button("Cancel") { model.sheet = nil }.keyboardShortcut(.cancelAction).accessibilityIdentifier("move-cancel")
                 Spacer()
                 Button { take() } label: { Text(chosen.map { "\(verb) \($0.folder.name)" } ?? verb) }
-                    .buttonStyle(.borderedProminent).tint(Theme.folders).keyboardShortcut(.defaultAction)
+                    .buttonStyle(FilledButtonStyle(color: Theme.folders)).keyboardShortcut(.defaultAction)
                     .disabled(chosen == nil || subjectRefused != nil || (purpose == .rule && bySubject && subjectWords.trimmingCharacters(in: .whitespaces).isEmpty))
                     .accessibilityIdentifier("move-confirm")
             }

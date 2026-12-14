@@ -23,7 +23,7 @@ struct SenderCircle: View {
             } else if model.settings.contactPhotos, let img = ContactPhotos.shared.photo(for: person.address) {
                 Image(nsImage: img).resizable().scaledToFill().frame(width: size, height: size).clipShape(Circle())
             } else {
-                Text(initials).font(.system(size: size * 0.38, weight: .semibold)).foregroundStyle(.white)
+                Text(initials).font(.system(size: max(11, size * 0.38), weight: .semibold)).foregroundStyle(.white)
                     .frame(width: size, height: size).background(Circle().fill(colour))
             }
         }
@@ -98,7 +98,9 @@ struct PicturesButton: View {
         Button {
             if shown { model.picturesAllowed.remove(conversationID) } else { model.picturesAllowed.insert(conversationID) }
         } label: {
-            Image(systemName: shown ? "photo.fill" : "photo.badge.exclamationmark").frame(width: 26, height: 20)
+            // 0.21: a word beside the sign, so it reads without resting the pointer on it.
+            HStack(spacing: 3) { Image(systemName: shown ? "photo.fill" : "photo.badge.exclamationmark"); Text("Pictures").font(.caption) }
+                .frame(height: 20)
         }
         .buttonStyle(.borderless).foregroundStyle(colour)
         .padding(.horizontal, 6).padding(.vertical, 3)
@@ -110,17 +112,19 @@ struct PicturesButton: View {
     }
 }
 
-/// 0.18.2: the page switch beside the pictures icon. Orange sun = the mail sits on a light page (the start); indigo moon = on a dark page. Press to swap.
+/// 0.18.2: the page switch beside the pictures icon. Sun = the mail sits on a light page (the start); moon = on a dark page. Press to swap.
+/// 0.21: one calm grey-indigo for both (orange means "check this" only), with the words "Light page" / "Dark page".
 struct DarkMailButton: View {
     @Environment(AppModel.self) private var model
     let conversationID: String
     var body: some View {
         let dark = model.darkMail.contains(conversationID)
-        let colour = dark ? Color.indigo : Color.orange
+        let colour = Color.indigo.mix(with: .gray, by: 0.45)
         Button {
             if dark { model.darkMail.remove(conversationID) } else { model.darkMail.insert(conversationID) }
         } label: {
-            Image(systemName: dark ? "moon.fill" : "sun.max.fill").frame(width: 26, height: 20)
+            HStack(spacing: 3) { Image(systemName: dark ? "moon.fill" : "sun.max.fill"); Text(dark ? "Dark page" : "Light page").font(.caption) }
+                .frame(height: 20)
         }
         .buttonStyle(.borderless).foregroundStyle(colour)
         .padding(.horizontal, 6).padding(.vertical, 3)

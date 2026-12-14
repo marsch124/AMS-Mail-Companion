@@ -117,8 +117,8 @@ struct RuleEditor: View {
     }
     private func placeholder(_ f: RuleField) -> String {
         switch f {
-        case .from: "anna@example.com, @shop.example or a name"
-        case .to: "an address, @domain or a name"
+        case .from: "anna@example.com, a name, or @example.com for everyone there"
+        case .to: "an address, a name, or @example.com for everyone there"
         case .subject: "words in the subject"
         case .body: "words in the mail text"
         }
@@ -253,7 +253,7 @@ struct RuleEditor: View {
             }
             preview
             if let no = refusal, !kept.isEmpty {
-                Text(no).font(.caption).foregroundStyle(Theme.folders).accessibilityIdentifier("rule-refused")
+                Text(no).font(.caption).foregroundStyle(Theme.warning).accessibilityIdentifier("rule-refused")
             }
             HStack(spacing: 8) {
                 Spacer()

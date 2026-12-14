@@ -77,7 +77,7 @@ struct ReplyIdeasButton: View {
         VStack(alignment: .leading, spacing: 6) {
             Label("Reply ideas", systemImage: "sparkles").font(.headline).foregroundStyle(Theme.search)
             if busy { HStack { ProgressView().controlSize(.small); Text("Thinking…") } }
-            if failed { Text("No ideas this time — the mail is not on this Mac yet, or the model was busy.").font(.caption).foregroundStyle(.secondary) }
+            if failed { Text("No ideas this time — the mail is not on this Mac yet, or the writing helper on this Mac was busy.").font(.caption).foregroundStyle(.secondary) }
             ForEach(ideas, id: \.self) { line in
                 Button { pick(line); open = false } label: { Text(line).multilineTextAlignment(.leading).frame(maxWidth: .infinity, alignment: .leading) }
                     .buttonStyle(.bordered).tint(Theme.search).accessibilityIdentifier("compose-idea")

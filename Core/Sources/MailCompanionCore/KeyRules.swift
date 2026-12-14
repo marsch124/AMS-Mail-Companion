@@ -12,7 +12,7 @@ public enum KeyPreset: String, CaseIterable, Identifiable, Sendable {
         case .companion: return [:]
         case .gmail:
             return [.newMail: .init("c"), .reply: .init("r"), .replyAll: .init("a"), .forward: .init("f"), .putAway: .init("e"),
-                    .move: .init("v"), .trash: .init("#"), .star: .init("s"), .search: .init("/"),
+                    .move: .init("v"), .trash: .init("#"), .star: .init("s"), .search: .init("f", command: true),
                     .nextConversation: .init("j"), .previousConversation: .init("k"), .goToFolder: .init("g"),
                     .showKeys: .init("?", shift: true, command: true)]
         case .appleMail:
@@ -82,6 +82,10 @@ public enum KeyRules {
             let plain = !stroke.shift && !stroke.option && !stroke.control
             if plain, ["q", "w", "h", "m", "c", "v", "x", "a", "z"].contains(stroke.key) { return false }
             if plain, stroke.key == ",", action != .settings { return false }
+            // 0.21: keys the Mac gives to every app (New, Find, Print, Save) — only Write may take ⌘N, only Search ⌘F.
+            if plain, stroke.key == "n", action != .newMail { return false }
+            if plain, stroke.key == "f", action != .search { return false }
+            if plain, ["p", "s", "o"].contains(stroke.key) { return false }
             if stroke.key == "tab" || stroke.key == "space" { return false }
         }
         return true
@@ -91,6 +95,8 @@ public enum KeyRules {
     public static func refusal(_ stroke: KeyStroke, for action: MailAction? = nil) -> String? {
         if isAllowed(stroke, for: action) { return nil }
         if stroke.key == "tab" { return "Tab is needed to move around the window. Please press another key." }
+        if stroke.command, !stroke.shift, !stroke.option, !stroke.control, stroke.key == "n" { return "⌘N can only be Write. Please press another key." }
+        if stroke.command, !stroke.shift, !stroke.option, !stroke.control, stroke.key == "f" { return "⌘F can only be Search. Please press another key." }
         return "\(stroke.label) is used by the Mac itself. Please press another key."
     }
 

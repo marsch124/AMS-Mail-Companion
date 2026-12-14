@@ -265,7 +265,7 @@ struct GuidePicture: View {
             .sheet(isPresented: $big) {
                 VStack(spacing: 8) {
                     Self.picture(image).resizable().scaledToFit().overlay { GuideSpots(spots: spots, size: 24) }
-                    HStack { Spacer(); Button("Done") { big = false }.buttonStyle(.borderedProminent).tint(Theme.list).keyboardShortcut(.cancelAction).accessibilityIdentifier("guide-picture-done") }
+                    HStack { Spacer(); Button("Done") { big = false }.buttonStyle(FilledButtonStyle(color: Theme.list)).keyboardShortcut(.cancelAction).accessibilityIdentifier("guide-picture-done") }
                 }
                 .padding(12).frame(minWidth: 640, minHeight: 420)
             }

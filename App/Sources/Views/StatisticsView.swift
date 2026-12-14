@@ -12,7 +12,7 @@ struct StatisticsView: View {
 
     private var caption: String {
         var t = "Counted from the mail on this Mac"
-        if let d = oldest { t += " · back to " + d.formatted(.dateTime.month(.wide).year().locale(Locale(identifier: "en_US"))) }
+        if let d = oldest { t += " · back to " + d.formatted(.dateTime.month(.wide).year()) }
         return t
     }
 
@@ -32,11 +32,11 @@ struct StatisticsView: View {
             HStack {
                 Spacer()
                 Button("Done") { model.sheet = nil }
-                    .buttonStyle(.borderedProminent).tint(Theme.list)
+                    .buttonStyle(FilledButtonStyle(color: Theme.list))
                     .keyboardShortcut(.defaultAction).accessibilityIdentifier("stats-done")
             }
         }
-        .padding(12).frame(width: 620, height: 640)
+        .padding(12).frame(width: 620).frame(minHeight: 360, idealHeight: 500, maxHeight: 640)   // 0.21: fits the 520-high window
         .onExitCommand { model.sheet = nil }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("statistics-sheet")
@@ -83,14 +83,14 @@ struct StatisticsView: View {
         }
     }
 
-    // MARK: Waiting now
+    // MARK: Not read now
 
     private func waiting(_ s: MailStats) -> some View {
-        card("Waiting now", colour: Theme.list, id: "stats-waiting") {
+        card("Not read now", colour: Theme.list, id: "stats-waiting") {
             HStack(alignment: .firstTextBaseline, spacing: 18) {
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
                     Text("\(s.waitingTotal)").font(.largeTitle.bold()).foregroundStyle(Theme.list)
-                    Text("in all Inboxes").font(.callout)
+                    Text("not read in all Inboxes").font(.callout)
                 }
                 ForEach(model.accounts) { a in
                     HStack(alignment: .firstTextBaseline, spacing: 5) {
@@ -126,7 +126,7 @@ struct StatisticsView: View {
 
     private func perDaySentence(_ s: MailStats) -> String {
         var t = "\(s.receivedTotal) received, \(s.sentTotal) sent · about \(s.averageReceivedPerDay.formatted(.number.precision(.fractionLength(1)))) received per day"
-        if let b = s.busiestDay { t += " · busiest day \(b.date.formatted(.dateTime.weekday(.wide).day().month(.abbreviated).locale(Locale(identifier: "en_US")))) with \(b.received)" }
+        if let b = s.busiestDay { t += " · busiest day \(b.date.formatted(.dateTime.weekday(.wide).day().month(.abbreviated))) with \(b.received)" }
         return t
     }
 
@@ -158,12 +158,12 @@ struct StatisticsView: View {
         let parts: [(String, Int, Int)] = [("Still in Inbox", w.inbox, w.inboxPercent), ("Archived or filed", w.filed, w.filedPercent),
                                            ("Trash", w.trash, w.trashPercent), ("Junk", w.junk, w.junkPercent)]
         // One colour for the whole card (as in Top senders): the words say which part is which, no colour to learn.
-        return card("Where it went", period: "mail received in the last 28 days", colour: Theme.search, id: "stats-where") {
+        return card("Where it went", period: "mail received in the last 28 days", colour: Theme.folders, id: "stats-where") {
             ForEach(parts, id: \.0) { p in
                 HStack(spacing: 6) {
                     Text(p.0).font(.callout).frame(width: 130, alignment: .leading)
                     GeometryReader { g in
-                        RoundedRectangle(cornerRadius: 2).fill(Theme.search.opacity(0.7))
+                        RoundedRectangle(cornerRadius: 2).fill(Theme.folders.opacity(0.7))
                             .frame(width: max(p.1 > 0 ? 2 : 0, g.size.width * CGFloat(p.1) / CGFloat(max(w.total, 1))))
                     }.frame(height: 10)
                     Text("\(p.1) · \(p.2)%").font(.caption).foregroundStyle(.secondary).frame(width: 80, alignment: .trailing)

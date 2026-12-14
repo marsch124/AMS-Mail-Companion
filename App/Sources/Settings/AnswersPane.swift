@@ -100,7 +100,7 @@ struct AnswerSheet: View {
                     var a = answer; a.title = a.title.trimmingCharacters(in: .whitespaces)
                     save(a); dismiss()
                 }
-                .buttonStyle(.borderedProminent).tint(Theme.keys).keyboardShortcut(.defaultAction)
+                .buttonStyle(FilledButtonStyle(color: Theme.keys)).keyboardShortcut(.defaultAction)
                 .disabled(!canSave).accessibilityIdentifier("answer-save")
             }
         }

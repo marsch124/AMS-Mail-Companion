@@ -81,6 +81,7 @@ final class AppModel {
     var undoAlso: [UndoableStep] = []
     // New in 0.10
     var trashAsk: Conversation?                       // a long swipe to the left asks before the Trash
+    var wantsAddAccount = false                       // 0.21: the iPhone/iPad "Add account" sheet is asked for
 
     init(demo: Bool) {
         isDemo = demo

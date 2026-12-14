@@ -30,7 +30,7 @@ struct PrivacyCover: View {
     var body: some View {
         ZStack {
             Theme.conversation.ignoresSafeArea()
-            Image(systemName: "lock.fill").font(.system(size: 44)).foregroundStyle(.white)
+            Image(systemName: "lock.fill").font(.largeTitle).imageScale(.large).foregroundStyle(.white)
         }
         .accessibilityElement(children: .ignore).accessibilityLabel("AMS Mail Companion, hidden").accessibilityIdentifier("privacy-cover")
     }
@@ -58,10 +58,10 @@ struct MobileSecurity: View {
                 }
             } header: { Text("Accounts signed in") } footer: { Text("Passwords live in the Keychain (iCloud Keychain), never in a file.") }
             Section {
-                Toggle("Ask for Face ID or your passcode", isOn: $m.settings.appLock).tint(Theme.conversation).accessibilityIdentifier("security-lock")
+                Toggle("Ask for Face ID or your passcode", isOn: $m.settings.appLock).tint(Theme.list).accessibilityIdentifier("security-lock")
                 if !AppLock.canAsk {
                     Label("This device has no passcode, so the lock cannot work.", systemImage: "exclamationmark.triangle.fill")
-                        .foregroundStyle(.orange).font(.callout).accessibilityIdentifier("security-lock-unavailable")
+                        .foregroundStyle(Theme.warning).font(.callout).accessibilityIdentifier("security-lock-unavailable")
                 }
             } header: { Text("Lock") } footer: { Text("When on, the app is covered when it opens and every time you come back to it.") }
             Section("On this device") {
@@ -74,7 +74,7 @@ struct MobileSecurity: View {
             }
             Section {
                 Button(role: .destructive) { askSignOut = true } label: { Label("Sign out everywhere", systemImage: "rectangle.portrait.and.arrow.right") }
-                    .buttonStyle(.borderedProminent).tint(.red).accessibilityIdentifier("security-sign-out")
+                    .buttonStyle(.borderedProminent).tint(Theme.danger).accessibilityIdentifier("security-sign-out")
             }
             Section {
                 Button { file = BackupFile(data: model.backupData() ?? Data()); exporting = true } label: { Label("Save my rules and answers to a file…", systemImage: "square.and.arrow.down") }

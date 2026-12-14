@@ -42,9 +42,18 @@ extension NSEvent {
         return nil
     }
 
+    /// 0.21: only a field that takes typing counts. A designed mail (a web page that cannot be edited) and selectable mail text
+    /// do not — before, a click into a designed mail made R, A, J and Delete do nothing until the list was clicked again.
     private func isTyping(_ r: NSResponder?) -> Bool {
-        r is NSTextView || r is NSTextField || r is NSText || r is WKWebView
-            || ((r as? NSView)?.isDescendant(of: WKWebView()) ?? false)
+        if let v = r as? NSView, Self.insideWebView(v) { return false }
+        if let t = r as? NSTextView { return t.isEditable }
+        if let t = r as? NSTextField { return t.isEditable }
+        return r is NSText
+    }
+    private static func insideWebView(_ v: NSView) -> Bool {
+        var n: NSView? = v
+        while let x = n { if x is WKWebView { return true }; n = x.superview }
+        return false
     }
 
     private func handle(_ event: NSEvent) -> NSEvent? {
@@ -95,8 +104,10 @@ extension View {
 struct KeyBox: View {
     @Environment(AppModel.self) private var model
     let action: MailAction
+    /// The keys to show (the key editor passes its unsaved draft); nil = the saved keys.
+    var settings: AppSettings? = nil
     var body: some View {
-        if let key = KeyRules.key(for: action, in: model.settings) {
+        if let key = KeyRules.key(for: action, in: settings ?? model.settings) {
             Text(key.label).font(.caption.monospaced()).foregroundStyle(.secondary)
                 .padding(.horizontal, 4).padding(.vertical, 1)
                 .overlay(RoundedRectangle(cornerRadius: 4).stroke(.secondary.opacity(0.5)))

@@ -35,7 +35,7 @@ struct AddressField: View {
                 .padding(.vertical, 2)
             }
             ForEach(invalid, id: \.address) { p in
-                Text("\(p.address) does not look like a mail address").font(.caption).foregroundStyle(.red)
+                Text("\(p.address) does not look like a mail address").font(.caption).foregroundStyle(Theme.danger)
                     .padding(.leading, 104).accessibilityIdentifier("compose-\(id)-invalid")
             }
         }
@@ -45,7 +45,7 @@ struct AddressField: View {
     private func chip(_ p: Person, at i: Int) -> some View {
         let ok = ComposeRules.isValid(p)
         return HStack(spacing: 3) {
-            if !ok { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.red).accessibilityHidden(true) }
+            if !ok { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Theme.danger).accessibilityHidden(true) }
             Text(p.name.isEmpty ? p.address : p.name).font(.callout).lineLimit(1)
             Button { if people.indices.contains(i) { people.remove(at: i) } } label: { Image(systemName: "xmark") .font(.caption2) }
                 .buttonStyle(.plain).foregroundStyle(.secondary)
@@ -53,8 +53,8 @@ struct AddressField: View {
                 .accessibilityIdentifier("compose-\(id)-remove-\(i)")
         }
         .padding(.horizontal, 6).padding(.vertical, 1)
-        .background((ok ? Theme.list : Color.red).opacity(0.14), in: Capsule())
-        .overlay(Capsule().stroke(ok ? Theme.list.opacity(0.4) : Color.red, lineWidth: ok ? 0.5 : 1))
+        .background((ok ? Theme.list : Theme.danger).opacity(0.14), in: Capsule())
+        .overlay(Capsule().stroke(ok ? Theme.list.opacity(0.4) : Theme.danger, lineWidth: ok ? 0.5 : 1))
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("compose-\(id)-chip-\(i)")
     }
