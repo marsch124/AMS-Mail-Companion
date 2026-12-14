@@ -1,0 +1,8 @@
+AMS Mail Companion 0.20 (41) - Mac and iPhone.
+
+Honest word first: built and tested with invented mail only. Needs PARAGON build 404 (or newer) on the same device. Please try:
+1. Open a mail and press T (iPhone: the PARAGON button under the mail). PARAGON opens.
+2. Look at PARAGON's Inbox. Does the new task read "Subject - from Name", with only "Open the mail" as a link (the subject once, not twice)?
+3. Click "Open the mail". Does the mail open in Mail Companion?
+4. Open a mail with no subject and press T. Does the task say "Mail with no subject"?
+5. Add to calendar, tick "Also a PARAGON task to prepare", Save. Does the task read "Prepare: Event" with the day and "Open the mail"?

@@ -27,7 +27,7 @@ final class CalendarRulesTests: XCTestCase {
         let due = ParagonLink.prepareDay(eventStart: start, dayBefore: true, calendar: cal)
         let url = ParagonLink.prepareLink(for: m, event: "Pottery class", due: due, calendar: cal)
         let text = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "text" }?.value ?? ""
-        XCTAssertTrue(text.hasPrefix("Prepare: Pottery class >2026-12-02 [Mail from"))
+        XCTAssertTrue(text.hasPrefix("Prepare: Pottery class >2026-12-02 [Open the mail]("))
         XCTAssertTrue(text.contains("amsmailcompanion://m?id="))
     }
 }

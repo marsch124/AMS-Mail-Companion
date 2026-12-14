@@ -114,7 +114,7 @@ enum GuideContent {
             ]),
             GuidePart(slug: "paragon", title: "PARAGON task", symbol: "checkmark.square", tint: Theme.keys, lines: [
                 "Press \(k(.paragonTask)) to send this conversation to PARAGON as a task.",
-                "The task carries a link that brings you back to the mail.",
+                "The task reads \"Subject \u{2014} from Name\", with a link \"Open the mail\" that brings you back to the mail.",
             ]),
             GuidePart(slug: "calendar", title: "Add to calendar", symbol: "calendar.badge.plus", tint: .red, lines: [
                 "Press \(k(.addToCalendar)) or the button \"Add to calendar\" under a mail to make an event from it.",

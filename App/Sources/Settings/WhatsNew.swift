@@ -7,6 +7,24 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.20", date: "14 Dec 2026", groups: [
+            WhatsNewGroup(title: "Changed: the PARAGON task reads tidy", lines: [
+                "Before: the task for a mail read \"Subject [Mail from Name: Subject](link)\". The subject was there twice, and PARAGON showed the whole long piece as a link.",
+                "Now: it reads \"Subject \u{2014} from Name\" and, after it, one link: \"Open the mail\". With PARAGON build 404, PARAGON shows only \"Open the mail\" as a link. A click on it opens the mail here in Mail Companion.",
+                "This is the same for the button \"PARAGON task\" (key T) and for the tick \"Also a PARAGON task to prepare\" on the Add to calendar page.",
+            ]),
+            WhatsNewGroup(title: "Changed: the prepare task", lines: [
+                "Before: \"Prepare: Event >2026-12-02 [Mail from Name: Subject](link)\".",
+                "Now: \"Prepare: Event >2026-12-02 [Open the mail](link)\". The day still sets the task's date in PARAGON.",
+            ]),
+            WhatsNewGroup(title: "Fixed: odd mails", lines: [
+                "A mail with no subject now reads \"Mail with no subject\".",
+                "Square brackets in a subject or a name become round ones, so they cannot break the link.",
+            ]),
+            WhatsNewGroup(title: "Honest word", lines: [
+                "Tested with invented mail only. A real press of T into PARAGON 404, on the Mac and on the iPhone, is not tried yet.",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.19.1", date: "8 Dec 2026", groups: [
             WhatsNewGroup(title: "New: a course line in How it works", lines: [
                 "Before: How it works began with the first part of the guide.",

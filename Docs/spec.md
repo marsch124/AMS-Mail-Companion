@@ -338,7 +338,7 @@ Answers his idea of 1 Dec 2026 ("An Add to calendar button inside AMS Mail Compa
 
 His yes of 1 Dec 2026 to my idea "Add to calendar could also put a PARAGON task with the same date".
 - **Page:** checkbox "Also a PARAGON task to prepare" (green = `Theme.keys`, the PARAGON colour; identifier `calendar-paragon`), off at every opening. When on: segmented "Task due" = "The day before" (default) / "On the day" (`calendar-paragon-due`) and a caption "PARAGON's Inbox gets “Prepare: <name>”, due <Wed, 2 Dec>, with a link back to this mail." (`calendar-paragon-line`).
-- **Save:** after the event is saved, opens `ParagonLink.prepareLink(for:event:due:)` = `amspara://capture?text=Prepare: <name> >YYYY-MM-DD [Mail from <sender>: <subject>](amsmailcompanion://m?id=…)&target=inbox`. PARAGON's TaskParser reads `>YYYY-MM-DD` (its `dueRegex`, `(?<!\S)>(\d{4}-\d{2}-\d{2})`) as the task's date, because capture re-parses the line (`TaskParser.normalized`). A ">" in the event name becomes "›". `ParagonLink.prepareDay` = start of the event's day, minus one day for "The day before". Status: "… · task sent to PARAGON's Inbox, due <day>". The task is not sent when the event could not be saved.
+- **Save:** after the event is saved, opens `ParagonLink.prepareLink(for:event:due:)` = `amspara://capture?text=Prepare: <name> >YYYY-MM-DD [Open the mail](amsmailcompanion://m?id=…)&target=inbox`. PARAGON's TaskParser reads `>YYYY-MM-DD` (its `dueRegex`, `(?<!\S)>(\d{4}-\d{2}-\d{2})`) as the task's date, because capture re-parses the line (`TaskParser.normalized`). A ">" in the event name becomes "›". `ParagonLink.prepareDay` = start of the event's day, minus one day for "The day before". Status: "… · task sent to PARAGON's Inbox, due <day>". The task is not sent when the event could not be saved.
 - **Fix:** the form is drawn only after `start()` has read the mail (a spinner before); before, the Ends picker could keep a stand-in time and show 20:01.
 - **Test:** `CalendarRulesTests.testPrepareTaskDueTheDayBefore`. Not verified: PARAGON receiving it on his Mac.
 
@@ -502,6 +502,15 @@ Window 760 × 560 (0.3; was 680, widened for the ninth tab). Nine tabs in this o
 - **Sync:** the value travels through iCloud with the other settings.
 - **Code:** App/Sources/Swipes.swift (`MailSwipes`, `TrashQuestion`). Test: Core/Tests/MailCompanionCoreTests/SettingsTests.swift, `testTrashWithoutAskingIsOffAtStartAndTravels`.
 - **Guide:** the list-swipe line about the Trash and the red sign line on swipes name the switch. No new pictures. Built and tested with invented mail only; not tried on real mail.
+
+## 12ab. New in 0.20 (build 41): a tidy PARAGON task
+- **Before (to 0.19.1):** the task text was `Subject [Mail from Name: Subject](amsmailcompanion://m?id=…)`, the subject twice, and PARAGON showed the whole bracket as a link.
+- **Now:** `ParagonLink` (Core/Sources/MailCompanionCore/ParagonLink.swift) builds `Subject — from Name [Open the mail](amsmailcompanion://m?id=…)` (em dash, one space each side). Same for the button "PARAGON task" (T) and the tick "Also a PARAGON task to prepare" on Add to calendar. With PARAGON 404 only "Open the mail" is a link; a click opens the mail through `AppModel.open(url:)`.
+- **No subject:** the subject part reads "Mail with no subject".
+- **Square brackets:** `[` and `]` in the subject and in the name become `(` and `)`, so the link cannot break.
+- **Prepare task:** `Prepare: <event name> >YYYY-MM-DD [Open the mail](amsmailcompanion://m?id=…)`. The `>YYYY-MM-DD` day and the "day before / on the day" rule are as in 12l; a ">" in the event name still becomes "›".
+- **Guide:** the PARAGON task part has one more line. "Signs in this app" needs no change (no new mark or colour).
+- **Test:** the ParagonLink tests in Core (green). Not verified: a real T press into PARAGON 404 on the Mac and the iPhone.
 
 ## 14. In-app guide
 How it works: parts The window · Conversations · Search · Move and file · **Filing by itself (0.3)** · PARAGON task · Keys · Write and send · Go through · Block and unsubscribe · Statistics · Looks · Safety · Signs in this app (0.6: **Menu bar** follows The window; slug menubar). Each part = a picture (named `guide-<part>-day` / `-night` in the app's assets; slugs: window, conversations, search, move, filing, paragon, keys, write, gothrough, block, statistics, looks, safety, signs; a missing picture shows nothing; a click shows it bigger with Done) and 2–5 one-sentence lines with a small numbered circle each. `GuidePart.spots` places numbered black circles on the picture (spot 1 = line 1; positions as parts of width and height from the top left); empty until the pictures exist. Keys in the lines follow the user's own keys.

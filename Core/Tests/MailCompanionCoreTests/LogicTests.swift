@@ -130,7 +130,7 @@ final class LogicTests: XCTestCase {
         let m = mail(id, "Plan [v2] (draft) & more", from: anna)
         let capture = ParagonLink.captureLink(for: m)
         let text = try XCTUnwrap(URLComponents(url: capture, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "text" }?.value)
-        XCTAssertTrue(text.contains("[Mail from Anna Berg: Plan (v2) (draft) & more]("))
+        XCTAssertTrue(text.hasPrefix("Plan (v2) (draft) & more — from Anna Berg [Open the mail]("))
         let address = try XCTUnwrap(text.components(separatedBy: "](").last?.dropLast())
         XCTAssertEqual(ParagonLink.messageID(from: try XCTUnwrap(URL(string: String(address)))), id)
         XCTAssertFalse(address.contains(")")); XCTAssertFalse(address.contains(" "))

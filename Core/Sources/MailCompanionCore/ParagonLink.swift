@@ -14,7 +14,18 @@ public enum ParagonLink {
     }
     /// The PARAGON capture link: a task in PARAGON's Inbox whose words end with a link back to the mail.
     /// PARAGON takes `amspara://capture?text=…` and opens `[words](other-app:address)` links in a note.
-    public static func captureLink(for message: MailMessage) -> URL { captureLink(for: message, words: message.subject) }
+    /// 0.20: the line reads `Subject — from Name [Open the mail](…)`, the same as PARAGON's own
+    /// Send Mail line; before it was `Subject [Mail from Name: Subject](…)`, the subject twice.
+    public static func captureLink(for message: MailMessage) -> URL {
+        let subject = plain(message.subject).isEmpty ? "Mail with no subject" : plain(message.subject)
+        return captureLink(for: message, words: "\(subject) — from \(plain(message.from.display))")
+    }
+
+    /// Square brackets would end the link early in PARAGON: they become round ones.
+    static func plain(_ s: String) -> String {
+        s.replacingOccurrences(of: "[", with: "(").replacingOccurrences(of: "]", with: ")")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 
     /// Add to calendar (0.7.1): a task "Prepare: <event>" due on a day — PARAGON reads `>2026-12-03` in the
     /// words as the task's date (its TaskParser `dueRegex`), so the date travels inside the words.
@@ -22,7 +33,7 @@ public enum ParagonLink {
         let d = calendar.dateComponents([.year, .month, .day], from: due)
         let day = String(format: "%04d-%02d-%02d", d.year ?? 0, d.month ?? 0, d.day ?? 0)
         let name = event.replacingOccurrences(of: ">", with: "›")   // a ">" in the name must not read as a date
-        return captureLink(for: message, words: "Prepare: \(name) >\(day)")
+        return captureLink(for: message, words: "Prepare: \(plain(name)) >\(day)")
     }
 
     /// The day a "Prepare" task is due: the day before the event, or the event's own day.
@@ -32,11 +43,10 @@ public enum ParagonLink {
     }
 
     static func captureLink(for message: MailMessage, words: String) -> URL {
-        let safeSubject = message.subject.replacingOccurrences(of: "[", with: "(").replacingOccurrences(of: "]", with: ")")
         let back = mailLink(messageID: message.messageID).absoluteString
             .replacingOccurrences(of: "(", with: "%28").replacingOccurrences(of: ")", with: "%29")
         var c = URLComponents(); c.scheme = "amspara"; c.host = "capture"
-        c.queryItems = [URLQueryItem(name: "text", value: "\(words) [Mail from \(message.from.display): \(safeSubject)](\(back))"),
+        c.queryItems = [URLQueryItem(name: "text", value: "\(words) [Open the mail](\(back))"),
                         URLQueryItem(name: "target", value: "inbox")]
         return c.url!
     }
