@@ -61,7 +61,7 @@ final class MenuBarController: NSObject {
     private func togglePanel() {
         guard let model, let button = item?.button else { return }
         if let p = popover, p.isShown { p.performClose(nil); return }
-        AppLock.shared.returned(enabled: model.settings.appLock, after: 60)   // 0.21: away for a minute → locked before the list shows
+        AppLock.shared.lookedIn(enabled: model.settings.appLock, after: 60)   // 0.21: away for a minute → locked before the list shows; the minute is not reset
         let p = NSPopover()
         p.behavior = .transient
         let host = NSHostingController(rootView: MenuBarPanel(close: { [weak p] in p?.performClose(nil) })

@@ -34,10 +34,10 @@ enum SettingsFileIO {
         if coordinated {
             var coordError: NSError?, writeError: Error?
             NSFileCoordinator(filePresenter: nil).coordinate(writingItemAt: url, options: .forReplacing, error: &coordError) { u in
-                do { try data.write(to: u, options: .atomic) } catch { writeError = error }
+                do { try data.write(to: u, options: SmallFileProtection.writeOptions) } catch { writeError = error }
             }
             if let e = coordError ?? writeError { throw e }
-        } else { try data.write(to: url, options: .atomic) }   // .atomic = a temp file, then replaced in one step
+        } else { try data.write(to: url, options: SmallFileProtection.writeOptions) }   // .atomic = a temp file, then replaced in one step
     }
 
     static func stamp() -> String {

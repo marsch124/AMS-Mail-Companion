@@ -35,6 +35,11 @@ import MailCompanionCore
         if LockRules.shouldLock(enabled: enabled, leftAt: leftAt, now: Date(), after: seconds) { lock() }
         else if askWhenBack && locked { askWhenBack = false; Task { await unlock() } }   // once only: a cancelled question never loops
     }
+    /// 0.21 review: a look from outside (the menu bar list) locks when the time is up but keeps the "left at" time —
+    /// only a real return to the app starts the minute again.
+    func lookedIn(enabled: Bool, after seconds: TimeInterval) {
+        if LockRules.shouldLock(enabled: enabled, leftAt: leftAt, now: Date(), after: seconds) { lock() }
+    }
     /// The screen slept or locked, the Mac slept, another user took over: lock now, ask when the app is used again.
     func lockNow(enabled: Bool) {
         guard enabled, started else { return }
@@ -177,6 +182,29 @@ struct SenderBanners: View {
 /// The sender notes of the conversations already looked at (the name look-up reads the mail copy; the view asks often).
 @MainActor private enum SenderNoteMemory { static var notes: [String: (banners: [String], replyTo: [String])] = [:] }
 
+/// 0.21 review (L5): what the mail copy knows about a sender's name is read off the main thread (it scans the copy);
+/// the banner shows a moment later, when the answer is in. Watched, so the view draws again then.
+@MainActor @Observable final class SenderHistoryCache {
+    static let shared = SenderHistoryCache()
+    private(set) var results: [String: SenderHistory] = [:]
+    @ObservationIgnored private var asked = Set<String>()
+    /// The answer when known; otherwise nil, and it is fetched in the background.
+    func history(name: String, address: String, store: MailStoring) -> SenderHistory? {
+        let key = name.lowercased() + "|" + address
+        if let r = results[key] { return r }
+        guard asked.insert(key).inserted else { return nil }
+        Task.detached(priority: .userInitiated) {
+            let h = (try? store.senderHistory(name: name, address: address)) ?? SenderHistory(otherAddresses: [], wroteToThisAddress: true)
+            await MainActor.run {
+                let c = SenderHistoryCache.shared
+                if c.results.count > 2000 { c.results.removeAll(); c.asked.removeAll() }
+                c.results[key] = h
+            }
+        }
+        return nil
+    }
+}
+
 extension AppModel {
     /// The banners for a conversation: one for each other person in it who looks like a fake.
     func fakeSenderBanners(_ c: Conversation) -> [String] { senderNotes(c).banners }
@@ -186,16 +214,18 @@ extension AppModel {
         let key = c.id + "|" + c.messages.map { $0.id + ($0.authResults == nil ? "" : "a") + ($0.replyTo ?? "") }.joined(separator: ",")
         if let known = SenderNoteMemory.notes[key] { return known }
         let own = Set(accounts.map { $0.address.lowercased() })
-        var seen = Set<String>(), banners: [String] = [], replies: [String] = [], proofChecked = Set<String>()
+        var seen = Set<String>(), banners: [String] = [], replies: [String] = [], proofChecked = Set<String>(), waiting = false
         for m in c.messages {
             let a = m.from.address.lowercased()
             guard !own.contains(a) else { continue }
             if seen.insert(a).inserted {
                 if let v = LookalikeRules.check(m.from) { banners.append(v.banner) }
-                else if NameSpoofRules.isPersonName(m.from.name),
-                        let h = try? store.senderHistory(name: m.from.name, address: a),
-                        let v = NameSpoofRules.check(name: m.from.name, address: m.from.address, known: h.otherAddresses, wroteToThisAddress: h.wroteToThisAddress) {
-                    banners.append(v.banner)
+                else if NameSpoofRules.isPersonName(m.from.name) {
+                    if let h = SenderHistoryCache.shared.history(name: m.from.name, address: a, store: store) {
+                        if let v = NameSpoofRules.check(name: m.from.name, address: m.from.address, known: h.otherAddresses, wroteToThisAddress: h.wroteToThisAddress) {
+                            banners.append(v.banner)
+                        }
+                    } else { waiting = true }
                 }
             }
             if SenderProofRules.failed(m.authResults) == true, proofChecked.insert(a).inserted {
@@ -208,7 +238,7 @@ extension AppModel {
             }
         }
         if SenderNoteMemory.notes.count > 400 { SenderNoteMemory.notes.removeAll() }
-        SenderNoteMemory.notes[key] = (banners, replies)
+        if !waiting { SenderNoteMemory.notes[key] = (banners, replies) }   // asked again when the name look-up is in
         return (banners, replies)
     }
 
@@ -221,7 +251,7 @@ extension AppModel {
         if removeCopy && !isDemo { removeAllLocalCopies() }
         tell(removeCopy
              ? "Signed out everywhere: the saved passwords and the mail copy on this device are removed. Your mail stays on the servers."
-             : "Signed out everywhere: the saved passwords are removed. Sign in again to read mail.", .warning, action: .signIn)
+             : "Signed out everywhere: the saved passwords are removed. Sign in again to read mail.", .warning, action: .signIn(nil))
     }
     func backupData() -> Data? { try? SettingsBackup(from: settings).encoded() }
     /// False when the file is not a rules and answers file.
@@ -255,6 +285,20 @@ struct BackupFile: FileDocument {
 
 // MARK: Protecting the mail copy
 
+/// 0.21 review (L6), iPhone: the small files (settings, drafts, changes not yet on the server) are locked until the phone is
+/// first unlocked after a restart — so a write in the seconds after the phone locks still works. The mail copy keeps
+/// "locked unless open". Mac: FileVault; the options change nothing there.
+enum SmallFileProtection {
+    static let names: Set<String> = ["settings.json", "drafts.json", "scheduled.json", "pending-changes.json"]
+    static var writeOptions: Data.WritingOptions {
+        #if os(iOS)
+        [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
+        #else
+        .atomic
+        #endif
+    }
+}
+
 enum MailCopyProtection {
     /// iPhone: the mail copy is locked while the phone is locked (but stays usable while the app has it open), and is left out of
     /// backups (it can always be fetched again from the server). 0.21: every file in the app's folder gets the protection
@@ -268,7 +312,11 @@ enum MailCopyProtection {
         let attrs: [FileAttributeKey: Any] = [.protectionKey: FileProtectionType.completeUnlessOpen]
         try? fm.setAttributes(attrs, ofItemAtPath: dir.path)
         if let all = fm.enumerator(atPath: dir.path) {
-            for case let name as String in all { try? fm.setAttributes(attrs, ofItemAtPath: dir.appendingPathComponent(name).path) }
+            for case let name as String in all {
+                let small = SmallFileProtection.names.contains((name as NSString).lastPathComponent)
+                try? fm.setAttributes(small ? [.protectionKey: FileProtectionType.completeUntilFirstUserAuthentication] : attrs,
+                                      ofItemAtPath: dir.appendingPathComponent(name).path)
+            }
         }
         var v = URLResourceValues(); v.isExcludedFromBackup = true
         try? dir.setResourceValues(v)

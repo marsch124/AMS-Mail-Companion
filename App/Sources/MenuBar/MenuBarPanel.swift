@@ -34,6 +34,14 @@ struct MenuBarPanel: View {
                     .lineLimit(3).accessibilityIdentifier("menubar-problem")
             }
             if let n = model.notice, n.stays, !n.fromCheck { Label(n.text, systemImage: n.symbol).font(.caption).foregroundStyle(n.colour).lineLimit(2).accessibilityIdentifier("menubar-notice") }   // 0.21 (U-L16)
+            if !CloudQuestion.shared.lines.isEmpty {
+                // 0.21 review (L2): the question is asked in the main window; with only the menu bar in use it would wait unseen.
+                Button { close(); model.showMainWindow() } label: {
+                    Label(CloudQuestion.shared.title + "? Open the app to answer.", systemImage: "questionmark.circle.fill")
+                        .font(.caption).multilineTextAlignment(.leading).lineLimit(3)
+                }
+                .buttonStyle(.plain).foregroundStyle(.orange).accessibilityIdentifier("menubar-cloud-question")
+            }
             if groups.isEmpty {
                 Text("No mail in your Inboxes").font(.callout).foregroundStyle(.secondary).padding(.vertical, 6)
             } else {

@@ -85,9 +85,11 @@ struct SecurityPane: View {
                      cancel: { draft = nil; draftHere = nil }, save: {
                 model.settings.appLock = lock.wrappedValue; draft = nil
                 if here.wrappedValue != Keychain.deviceOnly {
-                    let failed = Keychain.setDeviceOnly(here.wrappedValue, accountIDs: model.settings.accounts.map(\.id))
-                    model.status = failed > 0 ? "\(failed) password(s) could not be moved, so nothing was changed. Try again."
-                        : here.wrappedValue ? "Passwords are now kept on this Mac only." : "Passwords are now kept in your iCloud Keychain."
+                    // 0.21 review (L7): a failed move is a problem notice (the grey line is not on this window), naming the accounts.
+                    let r = Keychain.setDeviceOnly(here.wrappedValue, accountIDs: model.settings.accounts.map(\.id))
+                    let name = { (id: String) in model.settings.accounts.first { $0.id == id }?.name ?? id }
+                    let words = SecurityWords.passwordsMoved(toThisDevice: here.wrappedValue, failed: r.failed.map(name), notPutBack: r.notPutBack.map(name), device: "this Mac")
+                    model.tell(words, r.failed.isEmpty ? .success : .problem)
                 }
                 draftHere = nil
             })

@@ -137,8 +137,12 @@ struct MobileSecurity: View {
 
 extension MobileSecurity {
     fileprivate func moveHere(_ on: Bool) {
-        let failed = Keychain.setDeviceOnly(on, accountIDs: model.settings.accounts.map(\.id))
-        if failed > 0 { here = Keychain.deviceOnly; model.tell("\(failed) password(s) could not be moved, so nothing was changed. Try again.", .problem) }
+        let r = Keychain.setDeviceOnly(on, accountIDs: model.settings.accounts.map(\.id))
+        let name = { (id: String) in model.settings.accounts.first { $0.id == id }?.name ?? id }
+        if !r.failed.isEmpty {   // 0.21 review (L7): names the accounts, and says the truth about the ones already moved
+            here = Keychain.deviceOnly
+            model.tell(SecurityWords.passwordsMoved(toThisDevice: on, failed: r.failed.map(name), notPutBack: r.notPutBack.map(name), device: "this device"), .problem)
+        }
     }
 }
 

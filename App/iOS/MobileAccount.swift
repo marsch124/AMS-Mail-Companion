@@ -119,6 +119,7 @@ struct MobileSignIn: View {
         problem = nil; busy = true; defer { busy = false }
         if let why = await SignInCheck.tryAccount(account, password: password) { problem = why; return }
         password = ""
+        model.signInRefused.remove(account.id)   // 0.21 review: the new password was accepted
         model.becomeReal()
         dismiss()
     }

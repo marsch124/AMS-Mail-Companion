@@ -82,6 +82,12 @@ public enum SettingsSync {
     }
     private struct KeyPair: Equatable { var name: String; var stroke: KeyStroke }
 
+    /// 0.21 review (L1): the first meeting after the update has no agreed set yet. Then the older side counts as the agreed
+    /// set, so the newer side wins whole (as before 0.21): what was removed there is not brought back by the older device.
+    public static func firstBase(localIsNewer: Bool, local: AppSettings, remote: AppSettings) -> AppSettings {
+        travelling(localIsNewer ? remote : local)
+    }
+
     static func list<T: Equatable>(_ winner: [T], _ other: [T], _ base: [T]?, id: (T) -> String) -> [T] {
         let w = Set(winner.map(id)), o = Set(other.map(id))
         guard let base else { return winner + other.filter { !w.contains(id($0)) } }
@@ -160,20 +166,23 @@ public enum SafetyCopyRules {
 
 /// 0.21: what "remove the mail copy on this device" takes away. Names only, so it can be checked without the disk.
 public enum LocalCopyRules {
-    /// Files in the app's folder that hold mail text and are removed whole: the drafts and the mails waiting to be sent
-    /// later. (The mail copy, mail.sqlite with its two journal files, stays open: it is emptied and its free space cleared.)
+    /// Files in the app's folder that hold mail text and are removed whole: the drafts, the mails waiting to be sent
+    /// later and the read / star changes not yet on the server (0.21 review). (The mail copy, mail.sqlite with its two journal files, stays open: it is emptied and its free space cleared.)
     public static func mailFiles(in names: [String]) -> [String] {
-        names.filter { ["drafts.json", "scheduled.json"].contains($0) }
+        names.filter { ["drafts.json", "scheduled.json", "pending-changes.json"].contains($0) }
     }
     /// The folder of sender pictures, beside the mail copy.
     public static let pictureFolder = "Sender Pictures"
     /// The settings after an account's mail copy is gone: its snoozes, reminders, favourites and recent folders go too.
     /// Filing rules stay (they are the user's own work; without the account they simply do nothing).
-    public static func settings(_ s: AppSettings, without accountID: String, threadKeys: Set<String>) -> AppSettings {
+    /// 0.21 review: a conversation is shared by both accounts when it has mail in both — `stillUsed` (the conversations
+    /// that still have mail of another account) keep their snooze and reminder.
+    public static func settings(_ s: AppSettings, without accountID: String, threadKeys: Set<String>, stillUsed: Set<String> = []) -> AppSettings {
         var t = s
         let prefix = accountID + "|"
-        t.snoozed.removeAll { threadKeys.contains($0.threadKey) }
-        t.reminders.removeAll { threadKeys.contains($0.threadKey) }
+        let gone = threadKeys.subtracting(stillUsed)
+        t.snoozed.removeAll { gone.contains($0.threadKey) }
+        t.reminders.removeAll { gone.contains($0.threadKey) }
         t.favouriteFolderIDs.removeAll { $0.hasPrefix(prefix) }
         t.recentFolderIDs.removeAll { $0.hasPrefix(prefix) }
         return t

@@ -144,7 +144,13 @@ extension AppModel {
             try? store.remove(messageIDs: list.map(\.id))
         }
         try? store.save(folders: [], account: id)
-        if !keepSettings { settings = LocalCopyRules.settings(settings, without: id, threadKeys: threads) }
+        if !keepSettings {
+            // 0.21 review: a snoozed or reminded conversation that still has mail of another account keeps its snooze / reminder.
+            let marked = threads.intersection(settings.snoozed.map(\.threadKey) + settings.reminders.map(\.threadKey))
+            let stillUsed = Set(marked.filter { ((try? store.conversation(threadID: $0)) ?? nil) != nil })
+            settings = LocalCopyRules.settings(settings, without: id, threadKeys: threads, stillUsed: stillUsed)
+        }
+        dropPendingFlags(account: id)   // 0.21 review: its read / star changes not yet on the server go too
         if drafts.contains(where: { $0.accountID == id }) { drafts.removeAll { $0.accountID == id }; writeDraftsNow() }
         MailCopyProtection.removeFileCache()
     }
@@ -155,6 +161,7 @@ extension AppModel {
         for a in settings.accounts { removeLocalCopy(of: a.id, keepSettings: true) }
         clearFreeSpaceSoon()
         drafts = []; writeDraftsNow()
+        dropPendingFlags(account: nil)
         let dir = SettingsStore.localFolder
         for name in LocalCopyRules.mailFiles(in: (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []) {
             try? FileManager.default.removeItem(at: dir.appendingPathComponent(name))

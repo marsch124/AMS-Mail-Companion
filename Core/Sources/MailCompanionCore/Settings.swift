@@ -100,7 +100,12 @@ public struct SnoozeEntry: Codable, Hashable, Sendable, Identifiable {
     public var until: Date
     /// 0.21: when it was snoozed (nil in files of 0.20 and older). A reply from someone else after this wakes it early.
     public var setAt: Date?
-    public init(threadKey: String, until: Date, setAt: Date? = nil) { self.threadKey = threadKey; self.until = until; self.setAt = setAt }
+    /// 0.21 review (L3): short marks of the mails the conversation had when it was snoozed (`StableHash` of each Message-ID).
+    /// Only a mail not among them wakes it — never a sender's clock that runs fast. nil in older files: the time rule then.
+    public var seen: [String]?
+    public init(threadKey: String, until: Date, setAt: Date? = nil, seen: [String]? = nil) {
+        self.threadKey = threadKey; self.until = until; self.setAt = setAt; self.seen = seen
+    }
 }
 
 /// "Remind me if nobody answers" (0.17): at `due` the conversation returns as waiting when no newer mail from someone else came.

@@ -289,15 +289,23 @@ public enum EngineHeaders {
     /// `fields` are in the mail's own order, top first. The user's own server (iCloud, Gmail) writes its lines at the top; a
     /// sender can add false ones further down, so only the FIRST line of each checker is kept, and when no known checker
     /// wrote one, only the topmost line.
-    public static func authResults(from fields: [(name: String, value: String)]) -> String? {
+    /// 0.21 review (L4): only the checker of the account's OWN provider counts (google.com for Gmail, Apple's for iCloud), and
+    /// only in the run of lines at the very top — a sender who adds "mx.google.com; dkim=pass" to a mail for iCloud is ignored.
+    public static func authResults(from fields: [(name: String, value: String)], kind: AccountKind? = nil) -> String? {
         let lines = fields.filter { $0.name.lowercased() == "authentication-results" }.map { unfold($0.value) }.filter { !$0.isEmpty }
         guard !lines.isEmpty else { return nil }
-        let trusted = ["google.com", "icloud.com", "me.com", "apple.com", "mac.com"]
+        let apple = ["icloud.com", "me.com", "apple.com", "mac.com"]
+        let trusted: [String]
+        switch kind {
+        case .gmail?: trusted = ["google.com"]
+        case .icloud?: trusted = apple
+        default: trusted = ["google.com"] + apple
+        }
         var seen = Set<String>(), kept: [String] = []
         for l in lines {
             let id = (l.split(separator: ";", maxSplits: 1).first.map(String.init) ?? "").split(separator: " ").first.map { $0.lowercased() } ?? ""
-            guard trusted.contains(where: { id == $0 || id.hasSuffix("." + $0) }), seen.insert(id).inserted else { continue }
-            kept.append(l)
+            guard trusted.contains(where: { id == $0 || id.hasSuffix("." + $0) }) else { break }   // the top run ends here
+            if seen.insert(id).inserted { kept.append(l) }
         }
         if kept.isEmpty { kept = [lines[0]] }
         return String(kept.joined(separator: "\n").prefix(4000))

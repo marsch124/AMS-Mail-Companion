@@ -58,6 +58,8 @@ extension NSEvent {
 
     private func handle(_ event: NSEvent) -> NSEvent? {
         guard let model, !KeyCatcher.isCapturing, let window = mainWindow(of: event) else { return event }
+        // 0.21 review: while locked no key acts on the mail — the lock screen gets the key as it is (Return = Unlock).
+        if AppLock.shared.covers(enabled: model.settings.appLock) { return event }
         let stroke = event.mailStroke
         // The up and down arrows always walk the mail list and show that mail on the right, whatever has the focus
         // (not while typing, not under a sheet, and not if the user gave the arrow to another action).
@@ -80,7 +82,11 @@ extension NSEvent {
         // The first responder of the sheet's parent is still the field behind the sheet, so look at the key window.
         let typing = isTyping((event.window ?? window).firstResponder)
         if typing, !stroke.command, !(isEscape && action == .back) { return event }  // the user is typing
-        guard model.canPerform(action) else { return event }
+        // 0.21 review: a key that cannot act now says why (once, in the notice line) instead of only a beep.
+        guard model.canPerform(action) else {
+            if let why = model.reasonCannot(action) { model.tell(why); return nil }
+            return event
+        }
         model.perform(action)
         if action == .showKeys {
             // 0.15.3: the Mac also opens its Help menu for ⇧⌘?; close it again so it does not take the window's keys.

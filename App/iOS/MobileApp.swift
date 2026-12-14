@@ -69,7 +69,10 @@ struct MobileRoot: View {
             MobileGoThrough().environment(model)
         }
         .sheet(isPresented: $showSettings) { MobileSettings().environment(model) }
-        .sheet(isPresented: $m.wantsAddAccount) { MobileAddAccount().environment(model) }
+        // 0.21 review (L8): while Settings is open, Settings itself shows these two (a second sheet here would wait behind it).
+        .sheet(isPresented: Binding(get: { m.wantsAddAccount && !showSettings }, set: { if !$0 { m.wantsAddAccount = false } })) { MobileAddAccount().environment(model) }
+        .sheet(item: Binding(get: { showSettings ? nil : m.wantsSignIn.flatMap { id in m.settings.accounts.first { $0.id == id } } },
+                             set: { if $0 == nil { m.wantsSignIn = nil } })) { a in MobileSignIn(account: a).environment(model) }
         .trashQuestion()
     }
 }
