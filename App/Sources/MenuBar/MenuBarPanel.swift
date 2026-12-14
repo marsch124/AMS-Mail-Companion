@@ -18,6 +18,7 @@ struct MenuBarPanel: View {
                 Label(p, systemImage: "exclamationmark.triangle.fill").font(.caption).foregroundStyle(.orange)
                     .lineLimit(3).accessibilityIdentifier("menubar-problem")
             }
+            if let n = model.notice, n.stays, !n.fromCheck { Label(n.text, systemImage: n.symbol).font(.caption).foregroundStyle(n.colour).lineLimit(2).accessibilityIdentifier("menubar-notice") }   // 0.21 (U-L16)
             if groups.isEmpty {
                 Text("No mail in your Inboxes").font(.callout).foregroundStyle(.secondary).padding(.vertical, 6)
             } else {

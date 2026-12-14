@@ -91,13 +91,14 @@ struct MobileSecurity: View {
             Text("This removes the saved passwords of every account from this device and from iCloud Keychain. Your settings stay. You sign in again with each app password.")
         }
         .fileExporter(isPresented: $exporting, document: file, contentType: .json, defaultFilename: BackupFile.name) { result in
-            if case .success = result { model.status = "Your rules and answers are saved in the file." }
+            if case .success = result { model.tell("Your rules and answers are saved in the file.", .success) }
+            if case .failure(let error) = result { model.tellProblem("Could not save the file.", error) }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.json]) { result in
             guard case let .success(url) = result else { return }
             let ok = url.startAccessingSecurityScopedResource(); defer { if ok { url.stopAccessingSecurityScopedResource() } }
-            guard let data = try? Data(contentsOf: url) else { model.status = "Could not read the file."; return }
-            if SettingsBackup.decode(data) == nil { model.status = "That file is not a rules and answers file. Nothing was changed."; return }
+            guard let data = try? Data(contentsOf: url) else { model.tell("Could not read the file.", .problem); return }
+            if SettingsBackup.decode(data) == nil { model.tell("That file is not a rules and answers file. Nothing was changed.", .warning); return }
             pendingRestore = data
         }
         .confirmationDialog("Replace your current rules and answers?", isPresented: Binding(get: { pendingRestore != nil }, set: { if !$0 { pendingRestore = nil } }), titleVisibility: .visible) {

@@ -15,6 +15,7 @@ struct SecurityPane: View {
         let lock = Binding<Bool>(get: { draft ?? model.settings.appLock }, set: { draft = $0 })
         let vault = MailCopyProtection.fileVault()
         VStack(spacing: 0) {
+            NoticeBanner()      // 0.21: saving or reading the backup says how it went, here where it was asked
             Form {
                 Section("What this app can reach") {
                     Text("Internet to your mail servers, Contacts photos, Calendar — nothing else").accessibilityIdentifier("security-reach")
@@ -79,16 +80,18 @@ struct SecurityPane: View {
     }
 
     private func save() {
-        guard let data = model.backupData() else { return }
+        guard let data = model.backupData() else { model.tell("Could not put your rules and answers in a file. Nothing was saved.", .problem); return }
         let panel = NSSavePanel(); panel.nameFieldStringValue = BackupFile.name + ".json"; panel.allowedContentTypes = [.json]
         guard panel.runModal() == .OK, let url = panel.url else { return }
-        do { try data.write(to: url, options: .atomic); model.status = "Your rules and answers are saved in the file." }
-        catch { model.status = "Could not save the file: \(error.localizedDescription)" }
+        do { try data.write(to: url, options: .atomic); model.tell("Your rules and answers are saved in the file.", .success) }
+        catch { model.tellProblem("Could not save the file.", error) }
     }
     private func read() {
         let panel = NSOpenPanel(); panel.allowedContentTypes = [.json]; panel.allowsMultipleSelection = false
-        guard panel.runModal() == .OK, let url = panel.url, let data = try? Data(contentsOf: url) else { return }
-        if SettingsBackup.decode(data) == nil { model.status = "That file is not a rules and answers file. Nothing was changed."; return }
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        let data: Data
+        do { data = try Data(contentsOf: url) } catch { model.tellProblem("Could not read the file.", error); return }
+        if SettingsBackup.decode(data) == nil { model.tell("That file is not a rules and answers file. Nothing was changed.", .warning); return }
         pendingRestore = data
     }
 }

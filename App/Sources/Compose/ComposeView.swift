@@ -31,6 +31,7 @@ struct ComposeView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
+            DraftNoticeBar(draftID: draftID)
             fromLine
             AddressField(title: "To", id: "to", people: mail.to)
             if showCopies || !current.cc.isEmpty || !current.bcc.isEmpty {

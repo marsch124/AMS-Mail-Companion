@@ -51,7 +51,7 @@ import MailCompanionCore
             } catch {
                 failed[m.id] = Date()
                 if model.selectedConversation?.messages.contains(where: { $0.id == m.id }) == true {
-                    model.status = "Could not load this mail: \((error as? LocalizedError)?.errorDescription ?? error.localizedDescription)"
+                    model.tellProblem("Could not load this mail.", error, service: model.account(m.accountID)?.name)
                 }
             }
             busy.remove(m.id)

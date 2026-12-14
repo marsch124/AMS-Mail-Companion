@@ -73,6 +73,7 @@ struct MobileList: View {
         .searchable(text: $m.searchText, prompt: "Search all mail")
         .refreshable { await model.sync(listFolders: false) }
         .overlay(alignment: .top) { MobileStatusBar() }
+        .safeAreaInset(edge: .top, spacing: 0) { MobileTopStrips() }   // 0.21: invented mail, Safe mode, what happened
         .navigationTitle(model.isSearching ? "Search" : (model.shownFolderName ?? "Mail"))
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
@@ -91,8 +92,8 @@ struct MobileList: View {
             }
         }
         .overlay {
-            if model.conversations.isEmpty {
-                ContentUnavailableView(model.isSearching ? "Nothing found" : "No mail here", systemImage: model.isSearching ? "magnifyingglass" : "tray")
+            if model.conversations.isEmpty, let line = model.emptyListLine {
+                ContentUnavailableView(line, systemImage: model.isSearching ? "magnifyingglass" : (line == "Loading…" ? "arrow.triangle.2.circlepath" : "tray"))
             }
         }
     }

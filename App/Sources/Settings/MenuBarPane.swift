@@ -46,7 +46,7 @@ struct MenuBarPane: View {
                 model.settings.menuListSize = sizeB.wrappedValue
                 if loginB.wrappedValue != loginNow {
                     do { if loginB.wrappedValue { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }; loginProblem = nil }
-                    catch { loginProblem = "Open at login could not be changed: \(error.localizedDescription)" }
+                    catch { loginProblem = "Open at login could not be changed. " + PlainErrors.sentence(error, service: "macOS") }
                 }
                 on = nil; mark = nil; size = nil; login = nil
                 model.reload()

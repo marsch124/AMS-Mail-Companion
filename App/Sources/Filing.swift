@@ -65,14 +65,19 @@ extension AppModel {
         let plan = FilingRules.plan(inbox: inboxMail(), rules: [rule], folders: folders, blocked: settings.blockedSenders, own: ownAddresses)
         var filed = 0
         let before = undoStep
+        let keptAlso = undoAlso
+        var steps: [UndoableStep] = []
         for entry in plan {
             for group in Dictionary(grouping: entry.mails, by: \.folderID).values.sorted(by: { $0[0].folderID < $1[0].folderID }) {
-                let was = undoStep
+                let was = undoStep?.id
                 move(group, to: entry.folder, quiet: keepStep)
-                if filed > 0 { undoStep = was }               // only the first group comes back with Undo
+                if let s = undoStep, s.id != was { steps.append(s) }
                 filed += group.count
             }
         }
+        // 0.21: Undo brings back the mails of every group, not only the first.
+        if !keepStep, steps.count > 1 { undoAlso = steps.dropLast().map { $0 } }
+        if keepStep { undoAlso = keptAlso }
         if filed > 0, var step = undoStep, step.id != before?.id {
             step.words = line + " · \(filed) filed · Undo removes the rule and moves them back"
             undoStep = step; FilingMemory.undo = (step.id, rule.id)
@@ -81,7 +86,7 @@ extension AppModel {
             step.words = line + " · Undo moves your mail back and removes the rule"
             undoStep = step; FilingMemory.undo = (step.id, rule.id)
         }
-        status = filed > 0 && keepStep ? line + " · \(filed) more filed" : line
+        tell(filed > 0 && keepStep ? line + " · \(filed) more filed" : line, .success)
     }
 
     /// After every check for mail, right after blocking: mail that fits a rule leaves the Inbox for its folder, quietly.
@@ -120,7 +125,7 @@ extension AppModel {
     /// 0.9: a rule made or changed in the rule editor; mail in the Inboxes that fits is filed on the next check (run right away).
     func saveFilingRules(_ rules: [FilingRule]) {
         settings.filingRules = rules
-        Task { if let l = await applyFiling() { status = l } }
+        Task { if let l = await applyFiling() { tell(l, .success) } }
     }
 
     /// Called by `undo()` for the step being undone: when that step made a filing rule, the rule goes away too.
@@ -128,7 +133,7 @@ extension AppModel {
         if let u = FilingMemory.undo, u.step == step {
             settings.filingRules.removeAll { $0.id == u.ruleID }
             FilingMemory.undo = nil
-            status = "Rule removed"
+            tell("Rule removed.")
         }
         if ruleOffer?.step == step { ruleOffer = nil }
     }

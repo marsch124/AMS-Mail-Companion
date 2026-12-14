@@ -66,6 +66,8 @@ struct AddToCalendarView: View {
             } else {
                 ProgressView().controlSize(.small).frame(maxWidth: .infinity, minHeight: 80)
             }
+            // 0.21 (U-M19): why Save is grey, under the form (before, the reason never showed).
+            if !noAccess, proposal != nil, let why = draft.problem { Text(why).font(.caption).foregroundStyle(.orange).accessibilityIdentifier("calendar-why-not") }
             HStack {
                 if let problem { Text(problem).font(.caption).foregroundStyle(.red) }
                 Spacer()
@@ -159,15 +161,19 @@ struct AddToCalendarView: View {
             try CalendarAdder.shared.add(draft)
             let when = draft.start.formatted(.dateTime.weekday(.abbreviated).day().month(.abbreviated).hour(.twoDigits(amPM: .omitted)).minute()
                 .locale(Locale(identifier: "en_SE")))
-            model.status = "Added to your calendar: \(draft.title), \(when)"
+            let added = "Added to your calendar: \(draft.title), \(when)."
+            model.tell(added, .success)
             if paragonTask, let m = model.selectedConversation?.newest {
-                model.openURL(ParagonLink.prepareLink(for: m, event: draft.title,
-                                                      due: ParagonLink.prepareDay(eventStart: draft.start, dayBefore: dayBefore)))
-                model.status += " · task sent to PARAGON's Inbox, due \(dueWords)"
+                let due = dueWords
+                model.openChecked(ParagonLink.prepareLink(for: m, event: draft.title,
+                                                          due: ParagonLink.prepareDay(eventStart: draft.start, dayBefore: dayBefore))) { [weak model] ok in
+                    model?.tell(ok ? added + " Task sent to PARAGON's Inbox, due \(due)." : added + " PARAGON could not be opened, so there is no task.",
+                                ok ? .success : .warning)
+                }
             }
             model.sheet = nil
         } catch {
-            problem = "Could not save: \(error.localizedDescription)"
+            problem = "Could not save. " + PlainErrors.sentence(error, service: "the calendar")
         }
     }
 }

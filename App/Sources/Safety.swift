@@ -116,14 +116,14 @@ extension AppModel {
     /// Removes every account's saved password from this device and from iCloud Keychain. Settings stay.
     func signOutEverywhere() {
         for a in settings.accounts { Keychain.deleteEverywhere(accountID: a.id) }
-        status = "Signed out everywhere: the saved passwords are removed. Sign in again to read mail."
+        tell("Signed out everywhere: the saved passwords are removed. Sign in again to read mail.", .warning, action: .signIn)
     }
     func backupData() -> Data? { try? SettingsBackup(from: settings).encoded() }
     /// False when the file is not a rules and answers file.
     @discardableResult func restoreBackup(_ data: Data) -> Bool {
-        guard let b = SettingsBackup.decode(data) else { status = "That file is not a rules and answers file. Nothing was changed."; return false }
+        guard let b = SettingsBackup.decode(data) else { tell("That file is not a rules and answers file. Nothing was changed.", .warning); return false }
         var s = settings; b.apply(to: &s); settings = s
-        status = "Your rules and answers were read back from the file."
+        tell("Your rules and answers were read back from the file.", .success)
         return true
     }
 }

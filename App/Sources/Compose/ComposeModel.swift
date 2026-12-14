@@ -9,6 +9,7 @@ final class ComposeState {
     var waiting: [String: Task<Void, Never>] = [:]     // draft id → the Undo-send countdown
     var stepToDraft: [UUID: String] = [:]               // undoStep id → draft id
     var forwardNotes: [String: [String]] = [:]          // draft id → plain words about forwarded files that could not come along
+    var problems: [String: String] = [:]                // 0.21: draft id → why it was not sent or saved (shown at the top of its Write window)
     static var fileURL: URL {
         let base = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first ?? FileManager.default.temporaryDirectory
         return base.appendingPathComponent("AMS Mail Companion", isDirectory: true).appendingPathComponent("drafts.json")
@@ -20,7 +21,7 @@ extension AppModel {
 
     /// Reply, Reply to all, Forward and Write: builds the draft; RootView then opens its window.
     func beginWriting(_ action: MailAction) {
-        guard !settings.safeMode else { status = "Safe mode is on — nothing is sent"; return }
+        guard !settings.safeMode else { tell("Safe mode is on — nothing is changed or sent.", .warning, action: .turnOffSafeMode); return }
         let newest = selectedConversation?.newest
         let mine = accounts.map(\.address)
         let body = newest.flatMap { bodies[$0.id] }
@@ -100,6 +101,7 @@ extension AppModel {
 
     func discard(draftID: String) {
         drafts.removeAll { $0.id == draftID }
+        ComposeState.shared.problems[draftID] = nil
         saveDraftsSoon()
     }
 
@@ -108,8 +110,12 @@ extension AppModel {
         guard let mail = draft(id: draftID) else { return }
         guard !isDemo, let account = account(mail.accountID), let t = transport(for: mail.accountID) else { discard(draftID: draftID); return }
         Task { [weak self] in
-            do { try await t.saveDraft(mail, from: account); self?.discard(draftID: draftID); self?.status = "Draft saved in \(account.name)" }
-            catch { self?.status = "Could not save the draft in \(account.name) — it is kept on this Mac" }
+            do { try await t.saveDraft(mail, from: account); self?.discard(draftID: draftID); self?.tell("Draft saved in \(account.name).", .success) }
+            catch {
+                let line = "Could not save the draft in \(account.name) — it is kept on this device. " + PlainErrors.sentence(error, service: account.name)
+                ComposeState.shared.problems[draftID] = line
+                self?.tell(line, .problem, action: PlainErrors.needsSignIn(error) ? .signIn : nil)
+            }
         }
         // The window closes now; the draft stays in the list (and on disk) until the server has it.
     }
@@ -149,16 +155,24 @@ extension AppModel {
         let account = account(mail.accountID)
         do {
             guard !settings.safeMode, let account, let t = transport(for: mail.accountID) else { throw SendFailure.notAllowed }
-            try await t.send(mail, from: account)
+            // 0.21: the mail is sent either way; when the copy could not be put in Sent, the user is told.
+            let copied: Bool
+            if let c = t as? MailSendingWithCopy { copied = try await c.sendKeepingCopy(mail, from: account) }
+            else { try await t.send(mail, from: account); copied = true }
             pendingSends.removeAll { $0.id == mail.id }
+            ComposeState.shared.problems[mail.id] = nil
             saveDraftsSoon()
-            status = "Sent to \(mail.to.first?.display ?? "them")"
+            let to = mail.to.first?.display ?? "them"
+            if copied { tell("Sent to \(to).", .success) } else { tell("Sent to \(to). A copy could not be put in Sent.", .warning) }
             if !isDemo, let sent = folder(.sent, account: account.id) { await sync(folderIDs: [sent.id]) }
         } catch {
             pendingSends.removeAll { $0.id == mail.id }
+            let why = (error as? SendFailure) != nil ? "Safe mode is on, or the account is gone." : PlainErrors.sentence(error, service: account?.name)
+            let line = "Could not send — the mail is back in its Write window. " + why
+            ComposeState.shared.problems[mail.id] = line
             drafts.append(mail)
             saveDraftsSoon()
-            status = "Could not send — the mail is back in your drafts window"
+            tell(line, .problem, action: PlainErrors.needsSignIn(error) ? .signIn : nil)
         }
     }
     private enum SendFailure: Error { case notAllowed }
@@ -174,7 +188,7 @@ extension AppModel {
         undoStep = nil
         drafts.append(mail)
         saveDraftsSoon()
-        status = "Not sent — the mail is back in your drafts window"
+        tell("Not sent — the mail is back in its Write window.")
     }
 
     /// True (and done) when the Undo was about a send; main's `undo()` calls this first.
@@ -205,7 +219,7 @@ extension AppModel {
             if all.isEmpty { try? FileManager.default.removeItem(at: url); return }
             try JSONEncoder().encode(all).write(to: url, options: .atomic)
             try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
-        } catch { status = "Could not keep your drafts on this Mac" }
+        } catch { tellProblem("Could not keep your drafts on this device.", error) }
     }
 
     /// Main calls this once at start: drafts from last time open again (a crash loses nothing).
@@ -220,5 +234,15 @@ extension AppModel {
         guard let names = try? FileManager.default.contentsOfDirectory(atPath: root.path) else { return }
         let keep = Set(drafts.map(\.id) + pendingSends.map(\.id))
         for n in names where !keep.contains(n) { try? FileManager.default.removeItem(at: root.appendingPathComponent(n)) }
+    }
+}
+
+/// 0.21: at the top of a Write window — why this mail was not sent or saved, until it is closed.
+struct DraftNoticeBar: View {
+    let draftID: String
+    var body: some View {
+        if let line = ComposeState.shared.problems[draftID] {
+            NoticeLine(notice: Notice(kind: .problem, text: line), close: { ComposeState.shared.problems[draftID] = nil })
+        }
     }
 }

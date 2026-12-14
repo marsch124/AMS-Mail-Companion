@@ -52,6 +52,7 @@ struct MobileCompose: View {
     var body: some View {
         NavigationStack {
             Form {
+                DraftNoticeBar(draftID: draftID)
                 if model.accounts.count > 1 {
                     Picker("From", selection: $d.accountID) { ForEach(model.accounts) { Text($0.address).tag($0.id) } }
                 }
@@ -194,6 +195,13 @@ struct MobileSettings: View {
                     }
                 } header: { Text("Accounts") } footer: { Text("Accounts, rules and answers come from your Mac. Passwords come through iCloud Keychain.") }
                 Section {
+                    Toggle("Safe mode", isOn: $m.settings.safeMode).tint(.orange).accessibilityIdentifier("settings-safe-mode")
+                    if model.settings.safeMode {
+                        Button("Turn off") { model.settings.safeMode = false }.buttonStyle(.borderedProminent).tint(.orange)
+                            .accessibilityIdentifier("settings-safe-mode-off")
+                    }
+                } header: { Text("Safe mode") } footer: { Text("On: nothing is changed or sent from this iPhone or iPad — no Archive, Move, Trash, star, read marks or sending. It is set on each device by itself.") }
+                Section {
                     Toggle("Long swipe deletes without asking", isOn: $m.settings.trashWithoutAsking).tint(Theme.conversation).accessibilityIdentifier("settings-trash-no-ask")
                 } header: { Text("Swipes") } footer: { Text("Off: a long swipe from right to left asks before the mail goes to the Trash. On: it goes at once. Undo brings it back.") }
                 Section {
@@ -203,6 +211,7 @@ struct MobileSettings: View {
                 }
                 Section { LabeledContent("Version", value: version).accessibilityIdentifier("version") }
             }
+            .safeAreaInset(edge: .top, spacing: 0) { NoticeBanner() }
             .navigationTitle("Settings").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.buttonStyle(.borderedProminent).tint(Theme.list) } }
             .sheet(item: $signIn) { a in MobileSignIn(account: a).environment(model) }

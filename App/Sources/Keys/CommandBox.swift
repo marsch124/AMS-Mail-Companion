@@ -55,12 +55,14 @@ struct CommandBox: View {
         return HStack(spacing: 6) {
             Image(systemName: a.symbol).frame(width: 20).foregroundStyle(ok ? Theme.keys : .secondary)
             Text(a.title).font(.body).foregroundStyle(ok ? .primary : .secondary)
+            if !ok, let why = model.reasonCannot(a) { Text(why).font(.caption).foregroundStyle(.secondary).lineLimit(1) }   // 0.21 (U-M20)
             Spacer()
             KeyBox(action: a)
         }
         .padding(.horizontal, 6).padding(.vertical, 3)
         .background(selected ? Theme.keys.opacity(0.18) : .clear, in: RoundedRectangle(cornerRadius: 5))
         .contentShape(Rectangle())
+        .help(model.reasonCannot(a) ?? a.title)
         .accessibilityIdentifier("command-row-\(a.rawValue)")
     }
 

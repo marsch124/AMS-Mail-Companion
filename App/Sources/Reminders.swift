@@ -15,15 +15,15 @@ extension AppModel {
         guard let c = selectedConversation else { return }
         let list = shownConversations
         let next = list.firstIndex { $0.id == c.id }.flatMap { i in list.indices.contains(i + 1) ? list[i + 1].id : (i > 0 ? list[i - 1].id : nil) }
-        settings.snoozed = SnoozeRules.adding(SnoozeEntry(threadKey: c.id, until: until), to: settings.snoozed)
-        status = "Snoozed until " + WhenRules.words(until, now: Date())
+        settings.snoozed = SnoozeRules.adding(SnoozeEntry(threadKey: c.id, until: until, setAt: Date()), to: settings.snoozed)
+        tell("Snoozed until " + WhenRules.words(until, now: Date()) + ". A reply wakes it earlier.", .success)
         selectedConversationID = next; reload()
     }
 
     func remindSelected(due: Date) {
         guard let c = selectedConversation, let mine = c.newest, iWroteLast else { return }
         settings.reminders = ReminderRules.adding(ReplyReminder(threadKey: c.id, due: due, sentDate: mine.date, subject: c.subject), to: settings.reminders)
-        status = "I will remind you " + WhenRules.words(due, now: Date()) + " if nobody has answered"
+        tell("I will remind you " + WhenRules.words(due, now: Date()) + " if nobody has answered.", .success)
     }
 
     /// Brings snoozed conversations back and asks again about mail nobody answered. Runs every minute and after a check.
@@ -31,7 +31,14 @@ extension AppModel {
         var s = settings; var back: [Conversation] = []; var note: [String] = []
         let due = SnoozeRules.due(s.snoozed, now: now)
         for e in due.back { if let c = try? store.conversation(threadID: e.threadKey) { back.append(c); note.append(c.subject) } }
-        s.snoozed = due.keep
+        // 0.21: a reply from someone else wakes a snoozed conversation before its time.
+        var keep: [SnoozeEntry] = []; var woken = false
+        for e in due.keep {
+            let c = try? store.conversation(threadID: e.threadKey)
+            if let c, SnoozeRules.replyCame(e, in: c, own: ownAddressList) { note.append("A reply came: " + (c.subject.isEmpty ? "(no subject)" : c.subject)); woken = true }
+            else { keep.append(e) }
+        }
+        s.snoozed = keep
         var keepReminders: [ReplyReminder] = []
         for var r in s.reminders {
             let c = try? store.conversation(threadID: r.threadKey)
@@ -42,17 +49,15 @@ extension AppModel {
         }
         s.reminders = keepReminders
         if s != settings { settings = s }
-        guard !back.isEmpty || !note.isEmpty else { if !due.back.isEmpty { reload() }; return }
+        guard !back.isEmpty || !note.isEmpty else { if !due.back.isEmpty || woken { reload() }; return }
         // Snoozed mail comes back as waiting (not read), also on the server. Safe mode changes nothing but the hiding.
         if !settings.safeMode {
-            for c in back {
-                guard let newest = c.newest else { continue }
-                try? store.save(messages: [{ var x = newest; x.isRead = false; return x }()])
-                if let t = transport(for: newest.accountID) { Task { try? await t.setRead(false, [newest]) } }
-            }
+            let newest = back.compactMap(\.newest).filter(\.isRead)
+            try? store.save(messages: newest.map { var x = $0; x.isRead = false; return x })
+            changeOnServer(.read, false, newest)
         }
         reload()
-        status = note.count == 1 ? "Back: \(note[0])" : "\(note.count) things are back"
+        tell(note.count == 1 ? (note[0].hasPrefix("A reply came") ? note[0] : "Back: \(note[0])") : "\(note.count) things are back", .info)
     }
 
     func reminderClock() async {
@@ -80,7 +85,7 @@ extension AppModel {
             #else
             UIPasteboard.general.string = text
             #endif
-            status = "Copied \(text)"
+            tell("Copied \(text)", .success)
         }
         return true
     }

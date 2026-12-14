@@ -11,21 +11,20 @@ extension AppModel {
 
     /// Marks mails as read here at once, then on the server.
     func menuMarkRead(_ messages: [MailMessage]) {
-        guard !settings.safeMode else { status = "Safe mode is on: nothing is changed"; return }
+        guard !settings.safeMode else { tell("Safe mode is on — nothing is changed or sent.", .warning, action: .turnOffSafeMode); return }
         let unread = messages.filter { !$0.isRead }
         guard !unread.isEmpty else { return }
         try? store.save(messages: unread.map { var x = $0; x.isRead = true; return x }); reload()
         guard !isDemo else { return }
-        for (accountID, list) in Dictionary(grouping: unread, by: \.accountID) {
-            if let t = transport(for: accountID) { Task { try? await t.setRead(true, list) } }
-        }
+        changeOnServer(.read, true, unread)       // 0.21: checked, kept and tried again when the server does not take it
     }
 
     /// Archive from the menu bar: the mails of this conversation that sit in that Inbox, like A in the window.
     /// The window's open mail stays where it is.
     func menuPutAway(_ m: MailMessage) {
-        guard !settings.safeMode else { status = "Safe mode is on: nothing is moved"; return }
-        guard let target = folder(.archive, account: m.accountID) else { status = "No place to put mail away in \(account(m.accountID)?.name ?? "this account")"; return }
+        guard !settings.safeMode else { tell("Safe mode is on — nothing is changed or sent.", .warning, action: .turnOffSafeMode); return }
+        guard let target = folder(.archive, account: m.accountID) else {
+            tell("\(account(m.accountID)?.name ?? "This account") has no Archive folder yet — press \(settings.key(for: .checkNow)?.label ?? "C") to check for mail.", .warning, action: .checkAgain); return }
         let here = ((try? store.messages(inFolder: m.folderID)) ?? []).filter { $0.threadID == m.threadID }
         move(here.isEmpty ? [m] : here, to: target, words: "Archived", keepSelection: true)
     }
