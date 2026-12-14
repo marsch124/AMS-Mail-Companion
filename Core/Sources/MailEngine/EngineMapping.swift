@@ -17,14 +17,15 @@ enum EngineMapping {
 
     static func person(_ a: EmailAddress) -> Person { Person(name: a.name ?? "", address: a.address) }
 
-    static func message(from info: MessageInfo, accountID: String, folderPath: String) -> MailMessage? {
+    static func message(from info: MessageInfo, accountID: String, folderPath: String, kind: AccountKind? = nil) -> MailMessage? {
         guard let uid = info.uid?.value else { return nil }
-        let id = info.messageId?.description ?? "<no-id-\(uid)@\(abs(folderPath.hashValue))\(accountID.prefix(8)).invalid>"
         let from = info.fromAddresses.mailboxes.first.map(person) ?? Person(address: "unknown@invalid")
+        let id = info.messageId?.description
+            ?? MissingMessageID.standIn(from: from.address, date: info.date ?? info.internalDate, subject: info.subject ?? "", size: info.size, accountID: accountID)
         // SwiftMail hands over the extra header fields it was asked for (lower-case names).
         let unsub = EngineHeaders.unsubscribe(from: info.additionalFields ?? [:])
         // 0.21: every Authentication-Results line in the mail's order (top first): the first of each checker counts.
-        let auth = EngineHeaders.authResults(from: (info.additionalHeaderFields ?? []).map { (name: $0.name, value: $0.value) })
+        let auth = EngineHeaders.authResults(from: (info.additionalHeaderFields ?? []).map { (name: $0.name, value: $0.value) }, kind: kind)
         let replyTo = info.replyToAddresses.mailboxes.first.map(\.address)
             .flatMap { $0.lowercased() == from.address.lowercased() ? nil : String($0.prefix(254)) }
         let attachment = info.parts.contains { EngineText.isAttachment(contentType: $0.contentType, disposition: $0.disposition, filename: $0.filename, contentID: $0.contentId) }

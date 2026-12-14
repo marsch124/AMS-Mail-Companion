@@ -7,11 +7,18 @@ import MailCompanionCore
 struct Notice: Identifiable, Equatable {
     enum Kind: Equatable { case problem, warning, info, success }
     enum Action: Equatable {
-        case checkAgain, signIn, showAll, turnOffSafeMode
+        case checkAgain, showAll, turnOffSafeMode
+        /// 0.21 review: the account whose password was refused (nil = not known: the first one that needs it).
+        case signIn(String?)
         var title: String {
             switch self {
             case .checkAgain: return "Check again"
-            case .signIn: return "Settings"
+            case .signIn:
+                #if os(macOS)
+                return "Settings"
+                #else
+                return "Sign in"
+                #endif
             case .showAll: return "Show all"
             case .turnOffSafeMode: return "Turn off"
             }
@@ -71,7 +78,7 @@ extension AppModel {
     /// A problem in plain words from any error ("Could not move the mail." + the plain reason).
     func tellProblem(_ lead: String?, _ error: Error, service: String? = nil) {
         let why = PlainErrors.sentence(error, service: service)
-        tell([lead, why].compactMap { $0 }.joined(separator: " "), .problem, action: PlainErrors.needsSignIn(error) ? .signIn : nil)
+        tell([lead, why].compactMap { $0 }.joined(separator: " "), .problem, action: PlainErrors.needsSignIn(error) ? .signIn(nil) : nil)
     }
 
     func dismissNotice() {
@@ -91,12 +98,17 @@ extension AppModel {
         dismissNotice()
         switch a {
         case .checkAgain: perform(.checkNow)
-        case .signIn:
+        case .signIn(let id):
             settingsTab = "accounts"
             #if os(macOS)
             wantsSettings = true
             #else
-            wantsAddAccount = true
+            // 0.21 review (H2): the password field of THAT account — never "Add account", which refuses an address already there.
+            let needs = id ?? settings.accounts.first { signInRefused.contains($0.id) }?.id
+                ?? settings.accounts.first { Keychain.password(accountID: $0.id) == nil }?.id
+            if let needs, settings.accounts.contains(where: { $0.id == needs }) { wantsSignIn = needs }
+            else if settings.accounts.isEmpty { wantsAddAccount = true }
+            else { wantsSettings = true }
             #endif
         case .showAll: settings.unreadOnly = false
         case .turnOffSafeMode: settings.safeMode = false

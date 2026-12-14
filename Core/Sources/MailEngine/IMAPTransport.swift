@@ -85,7 +85,7 @@ public final class IMAPTransport: MailTransport, MailUIDListing, MailFlagListing
     // MARK: Reading
 
     public func summaries(in folder: MailFolder, afterUID: UInt32?, limit: Int) async throws -> [MailMessage] {
-        let accountID = account.id
+        let accountID = account.id, kind = account.kind
         return try await run { server in
             let selection = try await self.select(folder.path, on: server)
             let infos: [MessageInfo]
@@ -98,7 +98,7 @@ public final class IMAPTransport: MailTransport, MailUIDListing, MailFlagListing
                 infos = try await Self.collect(server.fetchMessageInfos(using: set, options: EngineMapping.listOptions,
                                                                          headerFields: EngineMapping.listHeaderFields, chunkSize: 50))
             }
-            return infos.compactMap { EngineMapping.message(from: $0, accountID: accountID, folderPath: folder.path) }
+            return infos.compactMap { EngineMapping.message(from: $0, accountID: accountID, folderPath: folder.path, kind: kind) }
                 .filter { afterUID == nil || $0.uid > afterUID! }
                 .sorted { $0.uid < $1.uid }
         }
@@ -135,7 +135,7 @@ public final class IMAPTransport: MailTransport, MailUIDListing, MailFlagListing
         if let d = query.after { criteria.append(.since(d)) }
         if let d = query.before { criteria.append(.before(d)) }
         guard !criteria.isEmpty else { return [] }
-        let accountID = account.id
+        let accountID = account.id, kind = account.kind
         let found = criteria
         return try await run { server in
             let selection = try await self.select(folder.path, on: server)
@@ -145,7 +145,7 @@ public final class IMAPTransport: MailTransport, MailUIDListing, MailFlagListing
             let newest = hits.toArray().sorted { $0.value > $1.value }.prefix(max(limit, 1))
             guard !newest.isEmpty else { return [] }
             let infos = try await server.fetchMessageInfosBulk(using: UIDSet(Array(newest)), options: EngineMapping.listOptions, headerFields: EngineMapping.listHeaderFields)
-            return infos.compactMap { EngineMapping.message(from: $0, accountID: accountID, folderPath: folder.path) }.sorted { $0.uid > $1.uid }
+            return infos.compactMap { EngineMapping.message(from: $0, accountID: accountID, folderPath: folder.path, kind: kind) }.sorted { $0.uid > $1.uid }
         }
     }
 

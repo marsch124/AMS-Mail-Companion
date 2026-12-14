@@ -238,12 +238,13 @@ struct MobileSettings: View {
                         Text("Your accounts come over from the Mac through iCloud. Until then you see invented mail — or add an account here.").font(.callout).foregroundStyle(.secondary)
                     }
                     ForEach(model.settings.accounts) { a in
-                        let ok = Keychain.password(accountID: a.id) != nil
+                        // 0.21 review (H2): "Needs sign-in" also when the last check said the password was refused.
+                        let ok = Keychain.password(accountID: a.id) != nil && !model.signInRefused.contains(a.id)
                         HStack {
                             VStack(alignment: .leading, spacing: 0) { Text(a.name); Text(a.address).font(.caption).foregroundStyle(.secondary) }
                             Spacer()
                             if ok { Label("Signed in", systemImage: "checkmark.seal.fill").foregroundStyle(Theme.success).labelStyle(.titleAndIcon).font(.caption) }
-                            else { Button("Needs sign-in") { signIn = a }.font(.caption).foregroundStyle(Theme.warning) }
+                            else { Button("Needs sign-in") { signIn = a }.font(.caption).foregroundStyle(Theme.warning).accessibilityIdentifier("settings-needs-sign-in") }
                         }
                     }
                     Button { addAccount = true } label: { Label("Add account", systemImage: "plus.circle") }.accessibilityIdentifier("settings-add-account")
@@ -270,6 +271,14 @@ struct MobileSettings: View {
             .toolbar { ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() }.buttonStyle(.borderedProminent).tint(Theme.list) } }
             .sheet(item: $signIn) { a in MobileSignIn(account: a).environment(model) }
             .sheet(isPresented: $addAccount) { MobileAddAccount().environment(model) }
+            // 0.21 review (L8): "Sign in" on a notice while Settings is open opens the password field here.
+            .onAppear { takeWishes() }
+            .onChange(of: model.wantsSignIn) { _, _ in takeWishes() }
+            .onChange(of: model.wantsAddAccount) { _, _ in takeWishes() }
         }
+    }
+    private func takeWishes() {
+        if let id = model.wantsSignIn, let a = model.settings.accounts.first(where: { $0.id == id }) { model.wantsSignIn = nil; signIn = a }
+        if model.wantsAddAccount { model.wantsAddAccount = false; addAccount = true }
     }
 }

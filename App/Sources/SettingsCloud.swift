@@ -97,11 +97,13 @@ import MailCompanionCore
         case .sendLocal:
             guard let (rs, _) = r else { push(local); return }
             // Newer here: still keep what the other device added since the last agreement.
-            let joined = SettingsSync.keepingSubjects(SettingsSync.merge(winner: SettingsSync.travelling(local), other: rs, base: base), from: local)
+            let agreed = base ?? SettingsSync.firstBase(localIsNewer: true, local: local, remote: rs)   // 0.21 review (L1)
+            let joined = SettingsSync.keepingSubjects(SettingsSync.merge(winner: SettingsSync.travelling(local), other: rs, base: agreed), from: local)
             take(SettingsSync.applying(joined, onto: local), from: local) { [weak self] in self?.push(m.settings) }
         case .takeRemote:
             guard let (rs, t) = r else { return }
-            let joined = SettingsSync.keepingSubjects(SettingsSync.merge(winner: rs, other: SettingsSync.travelling(local), base: base), from: local)
+            let agreed = base ?? SettingsSync.firstBase(localIsNewer: false, local: local, remote: rs)  // 0.21 review (L1)
+            let joined = SettingsSync.keepingSubjects(SettingsSync.merge(winner: rs, other: SettingsSync.travelling(local), base: agreed), from: local)
             let wanted = SettingsSync.applying(joined, onto: local)
             take(wanted, from: local) { [weak self] in
                 guard let self else { return }

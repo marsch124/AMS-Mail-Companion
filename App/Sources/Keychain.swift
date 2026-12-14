@@ -44,8 +44,10 @@ enum Keychain {
     }
 
     static func save(password: String, accountID: String) -> Bool {
+        // 0.21 review (M6): a device that keeps passwords to itself never touches the iCloud Keychain copy the other
+        // devices use — before, every sign-in here (even a mistyped one) signed the iPhone out.
+        if deviceOnly { SecItemDelete(base(accountID) as CFDictionary); return addHere(password, accountID) }
         delete(accountID: accountID)
-        if deviceOnly { return addHere(password, accountID) }
         if addSynced(password, accountID) { return true }
         // A copy without the iCloud Keychain right (a test copy): this device only, as before 0.10.
         if addHere(password, accountID) { return true }
@@ -70,8 +72,9 @@ enum Keychain {
     }
 
     /// Note: removing the synced copy removes it from iCloud Keychain, so from the user's other devices too.
+    /// 0.21 review (M6): on a device that keeps passwords to itself only this device's copies go.
     @discardableResult static func delete(accountID: String) -> Bool {
-        let a = SecItemDelete(synced(accountID) as CFDictionary) == errSecSuccess
+        let a = !deviceOnly && SecItemDelete(synced(accountID) as CFDictionary) == errSecSuccess
         let h = SecItemDelete(here(accountID) as CFDictionary) == errSecSuccess
         let b = SecItemDelete(base(accountID) as CFDictionary) == errSecSuccess
         return a || h || b
@@ -91,19 +94,26 @@ enum Keychain {
     /// 0.21: switches this device between iCloud Keychain and "this device only", moving each saved password across.
     /// On: the password is kept here first, then taken out of iCloud Keychain (the other devices then ask for it).
     /// Off: the password goes into iCloud Keychain, then the device-only copy goes. Never loses a password: an account
-    /// whose password could not be moved keeps the copy it had, and the switch stays as it was. Returns how many failed.
-    @discardableResult static func setDeviceOnly(_ on: Bool, accountIDs: [String]) -> Int {
-        var failed = 0
+    /// whose password could not be moved keeps the copy it had, and the switch stays as it was.
+    /// 0.21 review (L7): when one fails, the ones already moved are put back, so "nothing was changed" is true.
+    /// Returns the accounts that could not be moved, and those that moved but could not be put back.
+    @discardableResult static func setDeviceOnly(_ on: Bool, accountIDs: [String]) -> (failed: [String], notPutBack: [String]) {
+        var failed: [String] = [], moved: [(String, String)] = []
         for id in accountIDs {
             guard let p = password(accountID: id) else { continue }
             if on {
-                if addHere(p, id) { SecItemDelete(synced(id) as CFDictionary) } else { failed += 1 }
+                if addHere(p, id) { SecItemDelete(synced(id) as CFDictionary); moved.append((id, p)) } else { failed.append(id) }
             } else {
                 SecItemDelete(synced(id) as CFDictionary)
-                if addSynced(p, id) { SecItemDelete(here(id) as CFDictionary) } else { _ = addHere(p, id); failed += 1 }
+                if addSynced(p, id) { SecItemDelete(here(id) as CFDictionary); moved.append((id, p)) } else { _ = addHere(p, id); failed.append(id) }
             }
         }
-        if failed == 0 { UserDefaults.standard.set(on, forKey: deviceOnlyKey) }
-        return failed
+        if failed.isEmpty { UserDefaults.standard.set(on, forKey: deviceOnlyKey); return ([], []) }
+        var notPutBack: [String] = []
+        for (id, p) in moved {
+            if on { if addSynced(p, id) || read(synced(id)) != nil { SecItemDelete(here(id) as CFDictionary) } else { notPutBack.append(id) } }
+            else { if addHere(p, id) { SecItemDelete(synced(id) as CFDictionary) } else { notPutBack.append(id) } }
+        }
+        return (failed, notPutBack)
     }
 }

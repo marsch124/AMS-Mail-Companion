@@ -15,7 +15,7 @@ extension AppModel {
         guard let c = selectedConversation else { return }
         let list = shownConversations
         let next = list.firstIndex { $0.id == c.id }.flatMap { i in list.indices.contains(i + 1) ? list[i + 1].id : (i > 0 ? list[i - 1].id : nil) }
-        settings.snoozed = SnoozeRules.adding(SnoozeEntry(threadKey: c.id, until: until, setAt: Date()), to: settings.snoozed)
+        settings.snoozed = SnoozeRules.adding(SnoozeEntry(threadKey: c.id, until: until, setAt: Date(), seen: SnoozeRules.seen(c)), to: settings.snoozed)
         tell("Snoozed until " + WhenRules.words(until, now: Date()) + ". A reply wakes it earlier.", .success)
         selectedConversationID = next; reload()
     }

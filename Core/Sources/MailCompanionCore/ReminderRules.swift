@@ -50,11 +50,19 @@ public enum SnoozeRules {
         return asleep.isEmpty ? list : list.filter { c in asleep[c.id].map { replyCame($0, in: c, own: own) } ?? true }
     }
     /// True when a mail from someone else (not one of `own`) arrived after the snooze was set.
+    /// 0.21 review (L3): with the marks of the mails seen at snooze time, only a NEW mail counts (its date is not trusted).
     public static func replyCame(_ e: SnoozeEntry, in c: Conversation?, own: [String]) -> Bool {
-        guard let set = e.setAt, let c else { return false }
+        guard let c else { return false }
         let mine = Set(own.map { $0.lowercased() })
+        if let seen = e.seen {
+            let known = Set(seen)
+            return c.messages.contains { !known.contains(StableHash.hex($0.messageID)) && !mine.contains($0.from.address.lowercased()) }
+        }
+        guard let set = e.setAt else { return false }
         return c.messages.contains { $0.date > set && !mine.contains($0.from.address.lowercased()) }
     }
+    /// The marks of a conversation's mails, kept with a new snooze.
+    public static func seen(_ c: Conversation) -> [String] { Array(Set(c.messages.map { StableHash.hex($0.messageID) })).sorted() }
     public static func adding(_ entry: SnoozeEntry, to list: [SnoozeEntry]) -> [SnoozeEntry] {
         list.filter { $0.threadKey != entry.threadKey } + [entry]
     }

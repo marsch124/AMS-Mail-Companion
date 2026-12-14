@@ -40,6 +40,7 @@ extension AppModel {
 
     /// Go through the Inbox with the most mail waiting, in the window.
     func goThroughFromMenu() {
+        if AppLock.shared.covers(enabled: settings.appLock) { showMainWindow(); return }   // 0.21 review: locked → only the lock screen
         let inbox = folders.filter { $0.role == .inbox }.max { (waitingCounts[$0.id] ?? 0) < (waitingCounts[$1.id] ?? 0) }
         if let inbox, selectedFolderID != inbox.id { select(folderID: inbox.id) }
         if !goingThrough && canPerform(.goThrough) { perform(.goThrough) }

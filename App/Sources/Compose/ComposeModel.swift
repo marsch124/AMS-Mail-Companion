@@ -114,7 +114,7 @@ extension AppModel {
             catch {
                 let line = "Could not save the draft in \(account.name) — it is kept on this device. " + PlainErrors.sentence(error, service: account.name)
                 ComposeState.shared.problems[draftID] = line
-                self?.tell(line, .problem, action: PlainErrors.needsSignIn(error) ? .signIn : nil)
+                self?.tell(line, .problem, action: PlainErrors.needsSignIn(error) ? .signIn(account.id) : nil)
             }
         }
         // The window closes now; the draft stays in the list (and on disk) until the server has it.
@@ -172,7 +172,7 @@ extension AppModel {
             ComposeState.shared.problems[mail.id] = line
             drafts.append(mail)
             saveDraftsSoon()
-            tell(line, .problem, action: PlainErrors.needsSignIn(error) ? .signIn : nil)
+            tell(line, .problem, action: PlainErrors.needsSignIn(error) ? .signIn(account?.id) : nil)
         }
     }
     private enum SendFailure: Error { case notAllowed }
@@ -217,7 +217,7 @@ extension AppModel {
         do {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
             if all.isEmpty { try? FileManager.default.removeItem(at: url); return }
-            try JSONEncoder().encode(all).write(to: url, options: .atomic)
+            try JSONEncoder().encode(all).write(to: url, options: SmallFileProtection.writeOptions)
             try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: url.path)
         } catch { tellProblem("Could not keep your drafts on this device.", error) }
     }

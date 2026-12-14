@@ -82,6 +82,8 @@ final class AppModel {
     // New in 0.10
     var trashAsk: Conversation?                       // a long swipe to the left asks before the Trash
     // New in 0.21 (lane state)
+    var signInRefused: Set<String> = []               // 0.21 review: accounts whose last check said the password was refused
+    var wantsSignIn: String?                          // iPhone: open the password field of this account (0.21 review, H2)
     var wantsAddAccount = false                       // iPhone: "Add my mail account" on the invented-mail strip (lane ui opens the sheet)
     var notice: Notice?                               // what happened, in the banner at the top (Notices.swift)
     /// Read / star changes the server has not confirmed yet: tried again at each check, never flipped back meanwhile.
@@ -216,6 +218,8 @@ final class AppModel {
     // MARK: Doing
 
     func perform(_ action: MailAction) {
+        // 0.21 review: while locked nothing acts on the mail, whatever asks (keys, menus, the menu bar); a check for new mail may still run.
+        if AppLock.shared.covers(enabled: settings.appLock), action != .checkNow { return }
         // 0.21 (U-M20): a key that cannot do its job now says why instead of doing nothing.
         if !canPerform(action), let why = reasonCannot(action) { tell(why); return }
         switch action {
@@ -427,8 +431,9 @@ final class AppModel {
             var found = ready.found, missing = ready.missing
             if !missing.isEmpty {
                 try await Syncer.sync(account: a, transport: t, store: store, folderIDs: [to.id], listFolders: false)
-                let more = UndoRules.serverCopies(of: step.messages.filter { missing.contains($0.messageID) }, in: (try? store.messages(inFolder: to.id)) ?? [])
-                found += more.found; missing = more.missing
+                // 0.21 review (M7): read again whole — every copy that was moved comes back, not one per Message-ID.
+                let again = UndoRules.serverCopies(of: step.messages, in: (try? store.messages(inFolder: to.id)) ?? [])
+                found = again.found; missing = again.missing
             }
             if !found.isEmpty { try await t.move(found, to: from) }
             await sync(folderIDs: [from.id, to.id])
@@ -488,7 +493,7 @@ final class AppModel {
             isSyncing = false
             if let next = pendingSync { pendingSync = nil; Task { await self.sync(folderIDs: next.ids.map(Array.init), listFolders: next.list) } }
         }
-        var problems: [String] = [], stillLoading: [String] = [], signInNeeded = false
+        var problems: [String] = [], stillLoading: [String] = [], signInNeeded: String?
         await retryPendingFlags()
         for a in accounts {
             guard let t = transport(for: a.id) else { continue }
@@ -503,6 +508,7 @@ final class AppModel {
             do {
                 let listed = try await Syncer.sync(account: a, transport: t, store: store, folderIDs: wanted.isEmpty ? nil : wanted, listFolders: list)
                 if listed { lastFolderCheck[a.id] = Date() }
+                signInRefused.remove(a.id)
                 if first { reloadFolders(); reload() }
             } catch {
                 // A first load that did not finish is not an error to show: it is tried again by itself.
@@ -510,10 +516,11 @@ final class AppModel {
                 else {
                     // 0.21 (U-H4): the finished plain sentence, nothing in front, never the system's text.
                     problems.append(PlainErrors.sentence(error, service: a.name))
-                    if PlainErrors.needsSignIn(error) { signInNeeded = true }
+                    if PlainErrors.needsSignIn(error) { signInNeeded = signInNeeded ?? a.id; signInRefused.insert(a.id) }
                 }
             }
         }
+        await retryPendingFlags(onlyWaiting: true)  // 0.21 review: read / star wishes on just-moved mail, now under the server's numbers
         await applyBlocks()
         let filed = await applyFiling()
         overlayPendingFlags()                       // a change the server has not taken yet is not flipped back by the check
@@ -523,7 +530,7 @@ final class AppModel {
                                     time: time, checkKey: settings.key(for: .checkNow)?.label)
         if !problems.isEmpty {
             status = "The check at \(time) did not finish"
-            tell(line, .problem, action: signInNeeded ? .signIn : .checkAgain, fromCheck: true)
+            tell(line, .problem, action: signInNeeded.map { .signIn($0) } ?? .checkAgain, fromCheck: true)
         } else {
             status = line
             if folderIDs == nil { clearCheckNotice() }

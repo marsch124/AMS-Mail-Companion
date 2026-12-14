@@ -19,7 +19,7 @@ private struct ActionMenuItem: View {
         let line = Button { model.perform(action) } label: {
             Text(key.map { $0.command && action != .showKeys ? action.title : MenuWords.line(action, model.settings) } ?? action.title)
         }
-        .disabled(!model.canPerform(action))
+        .disabled(!model.canPerform(action) || AppLock.shared.covers(enabled: model.settings.appLock))   // 0.21 review: nothing while locked
         // 0.15.3: ⇧⌘? is the Mac's own key for its Help menu, so it is caught by the key monitor, not by a menu shortcut.
         if let key, key.command, action != .showKeys, let equivalent = Self.equivalent(for: key) {
             line.keyboardShortcut(equivalent.0, modifiers: equivalent.1)

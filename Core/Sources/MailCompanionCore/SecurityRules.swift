@@ -15,6 +15,17 @@ public enum LockRules {
 }
 
 public enum SecurityWords {
+    /// 0.21 review (L7): what "Keep passwords on this device only" did, naming the accounts — true words when a move failed.
+    /// `failed`: accounts whose password could not be moved; `notPutBack`: moved before the failure and could not be put back.
+    public static func passwordsMoved(toThisDevice on: Bool, failed: [String], notPutBack: [String], device: String) -> String {
+        let there = on ? "on \(device) only" : "in your iCloud Keychain"
+        if failed.isEmpty { return "Passwords are now kept \(there)." }
+        func names(_ n: [String]) -> String { n.count < 2 ? (n.first ?? "") : n.dropLast().joined(separator: ", ") + " and " + n.last! }
+        var line = "Could not move the password of \(names(failed)), so the switch stays as it was."
+        if notPutBack.isEmpty { line += " Nothing was changed." }
+        else { line += " The password of \(names(notPutBack)) is now kept \(there) — switch again to bring it back." }
+        return line + " Try again."
+    }
     /// `nil` = could not be found out. Never claims "encrypted" when unknown.
     public static func fileVault(_ on: Bool?) -> String {
         switch on {
