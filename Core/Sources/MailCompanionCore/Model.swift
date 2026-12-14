@@ -80,17 +80,23 @@ public struct MailMessage: Codable, Hashable, Sendable, Identifiable {
     public var unsubscribeOneClick: Bool?
     /// The mail's size in bytes (RFC822.SIZE); nil until the server has told us.
     public var size: Int?
+    /// 0.21: the Reply-To address when it is not the From address; nil otherwise.
+    public var replyTo: String?
+    /// 0.21: what the user's own mail server found when it checked the sender (its Authentication-Results lines).
+    public var authResults: String?
     public var id: String { "\(accountID)|\(folderPath)|\(uid)" }
     public var folderID: String { accountID + "|" + folderPath }
     public init(accountID: String, folderPath: String, uid: UInt32, messageID: String, inReplyTo: String? = nil,
                 references: [String] = [], threadID: String = "", subject: String, from: Person, to: [Person] = [],
                 cc: [Person] = [], date: Date, isRead: Bool = false, isStarred: Bool = false, isAnswered: Bool = false,
-                hasAttachment: Bool = false, preview: String = "", unsubscribe: String? = nil, unsubscribeOneClick: Bool? = nil, size: Int? = nil) {
+                hasAttachment: Bool = false, preview: String = "", unsubscribe: String? = nil, unsubscribeOneClick: Bool? = nil, size: Int? = nil,
+                replyTo: String? = nil, authResults: String? = nil) {
         self.accountID = accountID; self.folderPath = folderPath; self.uid = uid; self.messageID = messageID
         self.inReplyTo = inReplyTo; self.references = references; self.threadID = threadID; self.subject = subject
         self.from = from; self.to = to; self.cc = cc; self.date = date; self.isRead = isRead; self.isStarred = isStarred
         self.isAnswered = isAnswered; self.hasAttachment = hasAttachment; self.preview = preview; self.size = size
         self.unsubscribe = unsubscribe; self.unsubscribeOneClick = unsubscribeOneClick
+        self.replyTo = replyTo; self.authResults = authResults
     }
 }
 

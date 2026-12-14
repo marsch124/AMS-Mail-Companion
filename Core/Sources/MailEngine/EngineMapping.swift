@@ -7,8 +7,9 @@ enum EngineMapping {
     /// What the mail list needs: envelope, flags, structure (for the paper-clip) — no full headers (References come separately).
     static let listOptions: FetchMessageInfoOptions = [.envelope, .internalDate, .flags, .size, .bodyStructure]
 
-    /// The extra header fields asked for with each summary: References for threading, the two unsubscribe headers.
-    static let listHeaderFields = ["References", "List-Unsubscribe", "List-Unsubscribe-Post"]
+    /// The extra header fields asked for with each summary: References for threading, the two unsubscribe headers,
+    /// 0.21: Reply-To and the server's own check of the sender (Authentication-Results).
+    static let listHeaderFields = ["References", "List-Unsubscribe", "List-Unsubscribe-Post", "Reply-To", "Authentication-Results"]
 
     static func baseType(_ contentType: String) -> String {
         contentType.lowercased().components(separatedBy: ";").first?.trimmingCharacters(in: .whitespaces) ?? ""
@@ -22,6 +23,10 @@ enum EngineMapping {
         let from = info.fromAddresses.mailboxes.first.map(person) ?? Person(address: "unknown@invalid")
         // SwiftMail hands over the extra header fields it was asked for (lower-case names).
         let unsub = EngineHeaders.unsubscribe(from: info.additionalFields ?? [:])
+        // 0.21: every Authentication-Results line in the mail's order (top first): the first of each checker counts.
+        let auth = EngineHeaders.authResults(from: (info.additionalHeaderFields ?? []).map { (name: $0.name, value: $0.value) })
+        let replyTo = info.replyToAddresses.mailboxes.first.map(\.address)
+            .flatMap { $0.lowercased() == from.address.lowercased() ? nil : String($0.prefix(254)) }
         let attachment = info.parts.contains { EngineText.isAttachment(contentType: $0.contentType, disposition: $0.disposition, filename: $0.filename, contentID: $0.contentId) }
         return MailMessage(accountID: accountID, folderPath: folderPath, uid: uid, messageID: id,
                            inReplyTo: info.inReplyTo?.description, references: (info.references ?? []).map(\.description),
@@ -30,7 +35,8 @@ enum EngineMapping {
                            date: info.date ?? info.internalDate ?? Date(),
                            isRead: info.flags.contains(.seen), isStarred: info.flags.contains(.flagged), isAnswered: info.flags.contains(.answered),
                            hasAttachment: attachment, preview: "",
-                           unsubscribe: unsub.value, unsubscribeOneClick: unsub.oneClick, size: info.size)
+                           unsubscribe: unsub.value, unsubscribeOneClick: unsub.oneClick, size: info.size,
+                           replyTo: replyTo, authResults: auth)
     }
 
     static func folders(on server: IMAPServer, accountID: String) async throws -> [MailFolder] {
@@ -72,10 +78,8 @@ enum EngineMapping {
                           subject: mail.subject, textBody: mail.text, attachments: attachments.isEmpty ? nil : attachments)
         // One Message-ID for the SMTP send AND the Sent copy, so the two are the same mail.
         email.messageID = MessageID(localPart: UUID().uuidString.lowercased(), domain: senderDomain(account.address))
-        var headers: [String: String] = [:]
-        if let r = mail.inReplyTo, !r.isEmpty { headers["In-Reply-To"] = r }
-        let refs = mail.references + (mail.inReplyTo.map { r in mail.references.contains(r) ? [] : [r] } ?? [])
-        if !refs.isEmpty { headers["References"] = refs.joined(separator: " ") }
+        // 0.21: the values come from the received mail: cleaned of line breaks and control letters, and kept short.
+        let headers = EngineHeaders.threadingHeaders(inReplyTo: mail.inReplyTo, references: mail.references)
         email.additionalHeaders = headers.isEmpty ? nil : headers
         return email
     }

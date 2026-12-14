@@ -84,6 +84,14 @@ public final class SQLiteStore: MailStoring, @unchecked Sendable {
         m.registerMigration("v3-size") { db in
             try db.execute(sql: "ALTER TABLE messages ADD COLUMN size INTEGER;")
         }
+        // 0.21: Reply-To and the server's sender check of each mail; a fast way to find a sender's name. Old mails keep NULL.
+        m.registerMigration("v4-replyto-authresults") { db in
+            try db.execute(sql: """
+                ALTER TABLE messages ADD COLUMN replyTo TEXT;
+                ALTER TABLE messages ADD COLUMN authResults TEXT;
+                CREATE INDEX messages_fromname ON messages(fromNameLower);
+                """)
+        }
         return m
     }
 
@@ -91,7 +99,8 @@ public final class SQLiteStore: MailStoring, @unchecked Sendable {
 
     private static let columns = """
         m.accountID, m.folderPath, m.uid, m.messageID, m.inReplyTo, m.referencesJSON, m.threadID, m.subject, m.fromName, m.fromAddress,
-        m.toJSON, m.ccJSON, m.date, m.isRead, m.isStarred, m.isAnswered, m.hasAttachment, m.preview, m.unsubscribe, m.unsubscribeOneClick, m.size
+        m.toJSON, m.ccJSON, m.date, m.isRead, m.isStarred, m.isAnswered, m.hasAttachment, m.preview, m.unsubscribe, m.unsubscribeOneClick, m.size,
+        m.replyTo, m.authResults
         """
 
     private static func json<T: Encodable>(_ v: T) -> String {
@@ -107,7 +116,8 @@ public final class SQLiteStore: MailStoring, @unchecked Sendable {
                     to: unjson(r["toJSON"], [Person].self) ?? [], cc: unjson(r["ccJSON"], [Person].self) ?? [],
                     date: Date(timeIntervalSince1970: r["date"]), isRead: r["isRead"], isStarred: r["isStarred"],
                     isAnswered: r["isAnswered"], hasAttachment: r["hasAttachment"], preview: r["preview"],
-                    unsubscribe: r["unsubscribe"], unsubscribeOneClick: r["unsubscribeOneClick"], size: r["size"])
+                    unsubscribe: r["unsubscribe"], unsubscribeOneClick: r["unsubscribeOneClick"], size: r["size"],
+                    replyTo: r["replyTo"], authResults: r["authResults"])
     }
 
     /// Puts the search row of one mail in step with its mail and its body (insert, update, late body).
@@ -164,8 +174,8 @@ public final class SQLiteStore: MailStoring, @unchecked Sendable {
             let st = try db.cachedStatement(sql: """
                 INSERT INTO messages(id, accountID, folderPath, folderID, uid, messageID, inReplyTo, referencesJSON, threadID, subject,
                     fromName, fromAddress, fromNameLower, fromAddressLower, toJSON, ccJSON, recipientsText, recipientsLower, date,
-                    isRead, isStarred, isAnswered, hasAttachment, preview, unsubscribe, unsubscribeOneClick, size)
-                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                    isRead, isStarred, isAnswered, hasAttachment, preview, unsubscribe, unsubscribeOneClick, size, replyTo, authResults)
+                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
                 ON CONFLICT(id) DO UPDATE SET
                     accountID=excluded.accountID, folderPath=excluded.folderPath, folderID=excluded.folderID, uid=excluded.uid,
                     messageID=excluded.messageID, inReplyTo=excluded.inReplyTo, referencesJSON=excluded.referencesJSON,
@@ -175,7 +185,8 @@ public final class SQLiteStore: MailStoring, @unchecked Sendable {
                     date=excluded.date, isRead=excluded.isRead, isStarred=excluded.isStarred, isAnswered=excluded.isAnswered,
                     hasAttachment=excluded.hasAttachment, preview=excluded.preview,
                     unsubscribe=excluded.unsubscribe, unsubscribeOneClick=excluded.unsubscribeOneClick,
-                    size=COALESCE(excluded.size, messages.size)
+                    size=COALESCE(excluded.size, messages.size),
+                    replyTo=COALESCE(excluded.replyTo, messages.replyTo), authResults=COALESCE(excluded.authResults, messages.authResults)
                 """)
             for m in messages {
                 let recipients = (m.to + m.cc)
@@ -186,7 +197,8 @@ public final class SQLiteStore: MailStoring, @unchecked Sendable {
                                            Self.json(m.references), m.threadID, m.subject, m.from.name, m.from.address,
                                            m.from.name.lowercased(), m.from.address.lowercased(), Self.json(m.to), Self.json(m.cc),
                                            text, lower, m.date.timeIntervalSince1970, m.isRead, m.isStarred, m.isAnswered,
-                                           m.hasAttachment, m.preview, m.unsubscribe, m.unsubscribeOneClick, m.size])
+                                           m.hasAttachment, m.preview, m.unsubscribe, m.unsubscribeOneClick, m.size,
+                                           m.replyTo, m.authResults])
                 try Self.reindex(db, id: m.id)
             }
         }
@@ -225,6 +237,25 @@ public final class SQLiteStore: MailStoring, @unchecked Sendable {
                 WHERE m.fromAddressLower = ?1 OR instr(m.recipientsLower, char(10) || ?1 || char(10)) > 0
                 ORDER BY m.date DESC, m.id
                 """, arguments: [a]).map(Self.message)
+        }
+    }
+
+    /// 0.21: other addresses that wrote with this exact name and that the user has had mail with (written to); and whether
+    /// the user ever wrote to this address. Uses the name index; the address look-ups run only when the name is known.
+    public func senderHistory(name: String, address: String) throws -> SenderHistory {
+        let n = name.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(), a = address.lowercased()
+        guard !n.isEmpty else { return SenderHistory(otherAddresses: [], wroteToThisAddress: true) }
+        return try db.read { db in
+            let candidates = try String.fetchAll(db, sql: """
+                SELECT DISTINCT fromAddressLower FROM messages WHERE fromNameLower = ? AND fromAddressLower != ? LIMIT 5
+                """, arguments: [n, a])
+            guard !candidates.isEmpty else { return SenderHistory(otherAddresses: [], wroteToThisAddress: true) }
+            func wroteTo(_ x: String) throws -> Bool {
+                try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM messages WHERE instr(recipientsLower, char(10) || ? || char(10)) > 0)", arguments: [x]) ?? false
+            }
+            let known = try candidates.filter { try wroteTo($0) }
+            guard !known.isEmpty else { return SenderHistory(otherAddresses: [], wroteToThisAddress: true) }
+            return SenderHistory(otherAddresses: known, wroteToThisAddress: try wroteTo(a))
         }
     }
 

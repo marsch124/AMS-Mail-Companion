@@ -40,9 +40,20 @@ public protocol MailStoring: AnyObject, Sendable {
     /// The UIDVALIDITY remembered for a folder (nil = none yet).
     func uidValidity(forFolder folderID: String) throws -> UInt32?
     func setUIDValidity(_ value: UInt32, forFolder folderID: String) throws
+    /// 0.21: what the copy knows about a sender's name (see SenderHistory).
+    func senderHistory(name: String, address: String) throws -> SenderHistory
+}
+
+/// 0.21: what the mail copy knows about a sender's name, for the "known name, unknown address" warning.
+public struct SenderHistory: Equatable, Sendable {
+    public var otherAddresses: [String]      // other addresses that wrote with this same name and that the user has had mail with
+    public var wroteToThisAddress: Bool      // the user ever wrote to this address
+    public init(otherAddresses: [String], wroteToThisAddress: Bool) { self.otherAddresses = otherAddresses; self.wroteToThisAddress = wroteToThisAddress }
 }
 
 public extension MailStoring {
+    /// 0.21: nothing known by default (the device copy answers it).
+    func senderHistory(name: String, address: String) throws -> SenderHistory { SenderHistory(otherAddresses: [], wroteToThisAddress: true) }
     func uidValidity(forFolder folderID: String) throws -> UInt32? { nil }
     func setUIDValidity(_ value: UInt32, forFolder folderID: String) throws {}
 }

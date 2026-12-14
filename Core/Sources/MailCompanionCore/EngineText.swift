@@ -5,19 +5,43 @@ public enum EngineText {
 
     // MARK: HTML → plain text
 
+    /// 0.21: the most of a mail's HTML that becomes its plain text; a longer mail ends with a short note.
+    public static let htmlLimit = 1_000_000
+    public static let cutNote = "(This mail is very long: the rest is left out here. Show original shows all of it.)"
+
     /// Plain text from HTML: scripts, styles and tags go, entities are decoded, line breaks stay.
+    /// 0.21: one pass over the text (crafted mail with thousands of unclosed "<style" froze the mail fetch before).
     public static func plainText(fromHTML html: String) -> String {
-        var s = html
-        s = replace(#"<!--.*?-->"#, in: s, with: "")
-        for tag in ["script", "style", "head", "title"] {
-            s = replace("<\(tag)\\b[^>]*>.*?</\(tag)\\s*>", in: s, with: "")
+        let all = html.utf8
+        let cut = all.count > htmlLimit
+        let b = cut ? Array(all.prefix(htmlLimit)) : Array(all)
+        let n = b.count
+        var out: [UInt8] = []; out.reserveCapacity(n / 2)
+        var noCloser = Set<String>()
+        let newLineAfter: Set<String> = ["/p", "/div", "/tr", "/h1", "/h2", "/h3", "/h4", "/h5", "/h6", "/ul", "/ol", "/table", "/blockquote",
+                                         "/section", "/article", "/header", "/footer"]
+        var i = 0
+        while i < n {
+            let c = b[i]
+            guard c == UInt8(ascii: "<") else { out.append(c); i += 1; continue }
+            if HTMLScan.starts(b, at: i, with: "<!--") {                           // a comment (an unclosed one hides the rest, as in a browser)
+                i = HTMLScan.find(b, "-->", from: i + 4).map { $0 + 3 } ?? n
+                continue
+            }
+            guard let e = HTMLScan.tagEnd(b, from: i) else { out.append(contentsOf: b[i...]); break }
+            let name = HTMLScan.name(b, at: i)
+            switch name {
+            case "script", "style", "head", "title":
+                if !noCloser.contains(name), let close = HTMLScan.closing(name, in: b, from: e + 1) { i = close; continue }
+                noCloser.insert(name)                                            // never closed: only the tag itself goes
+            case "br", "hr": out.append(UInt8(ascii: "\n"))
+            case "li": out.append(contentsOf: Array("\n- ".utf8))
+            case "/td", "/th": out.append(UInt8(ascii: " "))
+            default: if newLineAfter.contains(name) { out.append(UInt8(ascii: "\n")) }
+            }
+            i = e + 1
         }
-        s = replace(#"<br\s*/?>"#, in: s, with: "\n")
-        s = replace(#"<hr\b[^>]*>"#, in: s, with: "\n")
-        s = replace(#"</(p|div|tr|h[1-6]|ul|ol|table|blockquote|section|article|header|footer)\s*>"#, in: s, with: "\n")
-        s = replace(#"<li\b[^>]*>"#, in: s, with: "\n- ")
-        s = replace(#"</t[dh]\s*>"#, in: s, with: " ")
-        s = replace(#"<[^>]*>"#, in: s, with: "")
+        var s = String(decoding: out, as: UTF8.self)
         s = decodeEntities(s)
         s = s.replacingOccurrences(of: "\r\n", with: "\n").replacingOccurrences(of: "\r", with: "\n")
         var lines = s.components(separatedBy: "\n").map { line -> String in
@@ -25,10 +49,11 @@ public enum EngineText {
             return collapsed.trimmingCharacters(in: .whitespaces)
         }
         // At most one empty line in a row; none at the start or the end.
-        var out: [String] = []
-        for l in lines { if l.isEmpty, out.last?.isEmpty ?? true { continue }; out.append(l) }
-        lines = out
+        var kept: [String] = []
+        for l in lines { if l.isEmpty, kept.last?.isEmpty ?? true { continue }; kept.append(l) }
+        lines = kept
         while lines.last?.isEmpty == true { lines.removeLast() }
+        if cut { lines += ["", cutNote] }
         return lines.joined(separator: "\n")
     }
 
@@ -89,6 +114,103 @@ public enum EngineText {
         if type == "message/rfc822" { return true }
         return hasName || !type.hasPrefix("text/")
     }
+}
+
+/// 0.21: small one-pass readers of HTML, on its bytes. None of them goes back over text it has read, so a crafted mail
+/// (thousands of unclosed tags) costs as much as reading it once.
+public enum HTMLScan {
+    /// The index of the ">" that ends the tag starting at `i`; nil when there is none (then no later tag has one either).
+    public static func tagEnd(_ b: [UInt8], from i: Int) -> Int? {
+        var j = i + 1
+        while j < b.count { if b[j] == UInt8(ascii: ">") { return j }; j += 1 }
+        return nil
+    }
+    /// "div", "/div", "a" — the tag's name in lower case; "" for "<!DOCTYPE", "< b" and the like.
+    public static func name(_ b: [UInt8], at i: Int) -> String {
+        var j = i + 1, out = ""
+        if j < b.count, b[j] == UInt8(ascii: "/") { out = "/"; j += 1 }
+        let start = out.count
+        while j < b.count, j - i < 40, isAlnum(b[j]) { out.append(Character(Unicode.Scalar(lower(b[j])))); j += 1 }
+        return out.count == start ? "" : out
+    }
+    /// The value of one attribute inside the tag from `i` to `end` (the ">"); nil when the tag has none.
+    public static func attribute(_ wanted: String, in b: [UInt8], from i: Int, to end: Int) -> String? {
+        var j = i + 1
+        while j < end, b[j] != UInt8(ascii: " ") && b[j] != UInt8(ascii: "\t") && b[j] != UInt8(ascii: "\n") && b[j] != UInt8(ascii: "\r") && b[j] != UInt8(ascii: "/") { j += 1 }
+        while j < end {
+            while j < end, isSpace(b[j]) || b[j] == UInt8(ascii: "/") { j += 1 }
+            let nameStart = j
+            while j < end, !isSpace(b[j]), b[j] != UInt8(ascii: "="), b[j] != UInt8(ascii: "/") { j += 1 }
+            let name = String(decoding: b[nameStart..<j], as: UTF8.self).lowercased()
+            while j < end, isSpace(b[j]) { j += 1 }
+            var value: String?
+            if j < end, b[j] == UInt8(ascii: "=") {
+                j += 1
+                while j < end, isSpace(b[j]) { j += 1 }
+                if j < end, b[j] == UInt8(ascii: "\"") || b[j] == UInt8(ascii: "'") {
+                    let q = b[j]; let vs = j + 1; j = vs
+                    while j < end, b[j] != q { j += 1 }
+                    value = String(decoding: b[vs..<j], as: UTF8.self); j += 1
+                } else {
+                    let vs = j
+                    while j < end, !isSpace(b[j]) { j += 1 }
+                    value = String(decoding: b[vs..<j], as: UTF8.self)
+                }
+            }
+            if name == wanted { return value ?? "" }
+            if j == nameStart { j += 1 }
+        }
+        return nil
+    }
+    /// The index just after "</name …>" from `from` on; nil when the tag is never closed.
+    public static func closing(_ name: String, in b: [UInt8], from: Int) -> Int? {
+        let needle = Array(("</" + name).utf8)
+        var j = from
+        while let at = findCaseless(b, needle, from: j) {
+            let k = at + needle.count
+            if k >= b.count { return nil }
+            if b[k] == UInt8(ascii: ">") || isSpace(b[k]) || b[k] == UInt8(ascii: "/") { return (tagEnd(b, from: at) ?? b.count - 1) + 1 }
+            j = k
+        }
+        return nil
+    }
+    public static func starts(_ b: [UInt8], at i: Int, with s: String) -> Bool {
+        let p = Array(s.utf8)
+        guard i + p.count <= b.count else { return false }
+        for k in 0..<p.count where lower(b[i + k]) != lower(p[k]) { return false }
+        return true
+    }
+    public static func find(_ b: [UInt8], _ s: String, from: Int) -> Int? { findCaseless(b, Array(s.utf8), from: from) }
+    static func findCaseless(_ b: [UInt8], _ p: [UInt8], from: Int) -> Int? {
+        guard !p.isEmpty, from >= 0, b.count >= p.count else { return nil }
+        let first = lower(p[0])
+        var i = from
+        while i <= b.count - p.count {
+            if lower(b[i]) == first {
+                var k = 1
+                while k < p.count, lower(b[i + k]) == lower(p[k]) { k += 1 }
+                if k == p.count { return i }
+            }
+            i += 1
+        }
+        return nil
+    }
+    /// The text with every "<…>" taken out ("<" with no ">" after it stays).
+    public static func withoutTags(_ s: String) -> String {
+        guard s.contains("<") else { return s }
+        let b = Array(s.utf8)
+        var out: [UInt8] = []; out.reserveCapacity(b.count)
+        var i = 0
+        while i < b.count {
+            if b[i] == UInt8(ascii: "<"), let e = tagEnd(b, from: i) { i = e + 1; continue }
+            if b[i] == UInt8(ascii: "<") { out.append(contentsOf: b[i...]); break }
+            out.append(b[i]); i += 1
+        }
+        return String(decoding: out, as: UTF8.self)
+    }
+    static func lower(_ c: UInt8) -> UInt8 { c >= 65 && c <= 90 ? c + 32 : c }
+    static func isAlnum(_ c: UInt8) -> Bool { (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122) }
+    static func isSpace(_ c: UInt8) -> Bool { c == 32 || c == 9 || c == 10 || c == 13 || c == 12 }
 }
 
 /// Which role a server folder has — from its special-use marks first, then from its usual names.
@@ -161,6 +283,45 @@ public enum EngineHeaders {
         let post = lower["list-unsubscribe-post"].map(unfold)?.lowercased() ?? ""
         let oneClick: Bool? = post.contains("list-unsubscribe=one-click") ? true : nil
         return (value, oneClick)
+    }
+
+    /// 0.21: the Authentication-Results lines worth believing, joined by line breaks (at most 4,000 letters); nil when none.
+    /// `fields` are in the mail's own order, top first. The user's own server (iCloud, Gmail) writes its lines at the top; a
+    /// sender can add false ones further down, so only the FIRST line of each checker is kept, and when no known checker
+    /// wrote one, only the topmost line.
+    public static func authResults(from fields: [(name: String, value: String)]) -> String? {
+        let lines = fields.filter { $0.name.lowercased() == "authentication-results" }.map { unfold($0.value) }.filter { !$0.isEmpty }
+        guard !lines.isEmpty else { return nil }
+        let trusted = ["google.com", "icloud.com", "me.com", "apple.com", "mac.com"]
+        var seen = Set<String>(), kept: [String] = []
+        for l in lines {
+            let id = (l.split(separator: ";", maxSplits: 1).first.map(String.init) ?? "").split(separator: " ").first.map { $0.lowercased() } ?? ""
+            guard trusted.contains(where: { id == $0 || id.hasSuffix("." + $0) }), seen.insert(id).inserted else { continue }
+            kept.append(l)
+        }
+        if kept.isEmpty { kept = [lines[0]] }
+        return String(kept.joined(separator: "\n").prefix(4000))
+    }
+
+    /// 0.21: one Message-ID as it may go into a header line: no line breaks, control letters or spaces, at most 250 letters.
+    public static func messageIDToken(_ s: String) -> String? {
+        let t = String(String.UnicodeScalarView(s.unicodeScalars.filter {
+            !CharacterSet.controlCharacters.contains($0) && !CharacterSet.whitespacesAndNewlines.contains($0) && $0.isASCII
+        }).prefix(250))
+        return t.isEmpty ? nil : t
+    }
+
+    /// 0.21: In-Reply-To and References for an answer, cleaned (they come from the received mail, so a crafted value must
+    /// never add a header line of its own). References keeps the first and the newest ids within about 1,900 letters.
+    public static func threadingHeaders(inReplyTo: String?, references: [String]) -> [String: String] {
+        var headers: [String: String] = [:]
+        let reply = inReplyTo.flatMap(messageIDToken)
+        if let r = reply { headers["In-Reply-To"] = r }
+        var refs = references.compactMap(messageIDToken)
+        if let r = reply, !refs.contains(r) { refs.append(r) }
+        while refs.count > 1, refs.joined(separator: " ").count > 1900 { refs.remove(at: refs.count > 2 ? 1 : 0) }
+        if !refs.isEmpty { headers["References"] = refs.joined(separator: " ") }
+        return headers
     }
 
     /// The display name for the From line: the person's name, trimmed and on one line; nil when empty.

@@ -18,13 +18,55 @@ public enum DomainRules {
         guard bits.count >= 2 else { return r }
         return String(bits[bits.count >= 3 ? bits.count - 3 : 0])
     }
-    public static func isIPAddress(_ host: String) -> Bool {
-        let h = host.trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
-        if h.contains(":") { return h.allSatisfy { $0.isHexDigit || $0 == ":" || $0 == "." } }
+    /// 0.21: a number instead of a name, in every spelling a browser accepts: "192.168.0.1", "2130706433", "0x7f.1",
+    /// "0177.0.0.1" (the inet_aton rules), and IPv6 ("::1", "[fe80::1]").
+    public static func isIPAddress(_ host: String) -> Bool { isIPv6(host) || ipv4Value(host) != nil }
+    static func isIPv6(_ host: String) -> Bool {
+        let h = host.trimmingCharacters(in: CharacterSet(charactersIn: "[]")).split(separator: "%").first.map(String.init) ?? ""
+        return h.contains(":") && h.allSatisfy { $0.isHexDigit || $0 == ":" || $0 == "." }
+    }
+    /// The IPv4 number a browser would contact, or nil when the host is a name. 1 to 4 parts, each decimal, octal (leading 0)
+    /// or hex (0x); the last part fills the bytes that are left.
+    public static func ipv4Value(_ host: String) -> UInt32? {
+        var h = host.lowercased()
+        if h.hasSuffix(".") { h.removeLast() }
         let parts = h.split(separator: ".", omittingEmptySubsequences: false)
-        return parts.count == 4 && parts.allSatisfy { Int($0) != nil && $0.count <= 3 }
+        guard (1...4).contains(parts.count) else { return nil }
+        var values: [UInt64] = []
+        for p in parts {
+            let v: UInt64?
+            if p.hasPrefix("0x") { v = p.count > 2 ? UInt64(p.dropFirst(2), radix: 16) : 0 }
+            else if p.count > 1, p.hasPrefix("0") { v = UInt64(p.dropFirst(), radix: 8) }
+            else { v = p.allSatisfy(\.isASCII) ? UInt64(p) : nil }
+            guard let v, p.count <= 12 else { return nil }
+            values.append(v)
+        }
+        var out: UInt64 = 0
+        for (i, v) in values.enumerated() {
+            if i < values.count - 1 { guard v <= 255 else { return nil }; out |= v << (8 * UInt64(3 - i)) }
+            else {
+                let room = UInt64(8 * (4 - i))
+                guard v < (UInt64(1) << room) else { return nil }
+                out |= v
+            }
+        }
+        return UInt32(out)
+    }
+    /// 0.21: this computer, the home network or a name that only works inside one: never contacted on a mail's word.
+    public static func isPrivateOrLocal(_ host: String) -> Bool {
+        var h = host.lowercased().trimmingCharacters(in: CharacterSet(charactersIn: "[]"))
+        if h.hasSuffix(".") { h.removeLast() }
+        if h.isEmpty || !h.contains(".") && !h.contains(":") { return true }                  // "localhost", "router"
+        if ["localhost", ".localhost", ".local", ".internal", ".lan", ".home.arpa", ".intranet", ".corp", ".home"].contains(where: { h == $0 || h.hasSuffix($0) && $0.hasPrefix(".") }) { return true }
+        if isIPv6(h) { return true }                                                          // no mail sends you to a bare IPv6 number
+        guard let v = ipv4Value(h) else { return false }
+        let a = v >> 24, b = (v >> 16) & 0xff
+        return a == 0 || a == 10 || a == 127 || (a == 169 && b == 254) || (a == 172 && (16...31).contains(b))
+            || (a == 192 && b == 168) || (a == 100 && (64...127).contains(b)) || a >= 224
     }
     public static func isPunycode(_ host: String) -> Bool { host.lowercased().split(separator: ".").contains { $0.hasPrefix("xn--") } }
+    /// 0.21: punycode ("xn--…") or letters outside plain a–z (a Cyrillic "а" in "pаypal"): both can copy a known name.
+    public static func hasDisguisedLetters(_ host: String) -> Bool { isPunycode(host) || host.unicodeScalars.contains { !$0.isASCII } }
     public static func host(ofAddress a: String) -> String { a.split(separator: "@").last.map { String($0).lowercased() } ?? "" }
 }
 
@@ -38,18 +80,26 @@ public enum RiskyFileRules {
         public var risk: FileRisk
         public var words: String      // "" when normal
     }
-    static let program: Set<String> = ["exe", "app", "pkg", "dmg", "command", "sh", "bat", "cmd", "com", "scr", "js", "jse", "jar", "scpt", "scptd",
-        "msi", "vbs", "vbe", "wsf", "ps1", "iso", "pif", "lnk", "apk", "workflow", "action", "tool", "dll", "reg", "hta", "cpl", "deb", "rpm", "terminal"]
+    static let program: Set<String> = ["exe", "app", "pkg", "mpkg", "dmg", "command", "sh", "bat", "cmd", "com", "scr", "js", "jse", "jar", "scpt", "scptd",
+        "msi", "msp", "mst", "vbs", "vbe", "vb", "wsf", "wsh", "ws", "wsc", "ps1", "ps2", "psc1", "iso", "img", "vhd", "vhdx", "pif", "lnk", "apk",
+        "workflow", "action", "tool", "dll", "dylib", "reg", "hta", "cpl", "deb", "rpm", "terminal", "prefpane", "saver", "plugin", "service",
+        "appex", "osax", "applescript", "jnlp", "msc", "scf", "gadget", "ade", "adp", "mda", "mdb", "mde", "hlp", "inf", "ins", "isp", "lib",
+        "ops", "pl", "py", "rb", "xll", "wll"]
     static let archive: Set<String> = ["zip", "rar", "7z", "gz", "tgz", "tar", "bz2", "xz"]
-    static let macro: Set<String> = ["docm", "xlsm", "pptm", "dotm", "xlam", "xlsb"]
-    static let web: Set<String> = ["html", "htm", "xhtml", "shtml", "chm"]
+    static let macro: Set<String> = ["docm", "xlsm", "pptm", "dotm", "xlam", "xlsb", "ppsm", "sldm", "potm", "xltm", "one"]
+    static let web: Set<String> = ["html", "htm", "xhtml", "shtml", "chm", "svg"]
+    static let linkFile: Set<String> = ["url", "webloc", "inetloc", "fileloc"]
     static let documentLike: Set<String> = ["pdf", "doc", "docx", "xls", "xlsx", "txt", "jpg", "jpeg", "png", "ppt", "pptx", "rtf", "csv"]
+    /// Letters that turn the writing direction round or hide it: "photo\u{202E}gpj.exe" shows as "photoexe.jpg".
+    static func hasDirectionTrick(_ s: String) -> Bool {
+        s.unicodeScalars.contains { (0x202A...0x202E).contains($0.value) || (0x2066...0x2069).contains($0.value) || [0x200E, 0x200F, 0x061C].contains($0.value) }
+    }
 
     public static func check(_ filename: String) -> Finding {
-        let name = filename.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
-        let parts = name.split(separator: ".", omittingEmptySubsequences: true).map(String.init)
+        let name = filename.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "."))).lowercased()
+        let parts = name.split(separator: ".", omittingEmptySubsequences: true).map { $0.trimmingCharacters(in: .whitespaces) }
         let ext = parts.count > 1 ? parts.last! : ""
-        let hidesInside = name.unicodeScalars.contains { $0.value == 0x202E }   // right-to-left trick: "gpj.exe" shown as "exe.jpg"
+        let hidesInside = hasDirectionTrick(name)
         if program.contains(ext) || hidesInside {
             if parts.count > 2, documentLike.contains(parts[parts.count - 2]) {
                 return Finding(risk: .danger, words: "Program file dressed up as a document — do not open it unless you expected it")
@@ -58,6 +108,8 @@ public enum RiskyFileRules {
         }
         if macro.contains(ext) { return Finding(risk: .caution, words: "Office file with macros — open it only if you expected it") }
         if archive.contains(ext) { return Finding(risk: .caution, words: "Zipped files can hide programs — open only if you expected it") }
+        if linkFile.contains(ext) { return Finding(risk: .caution, words: "Link file — it opens a web page or another file. Open only if you expected it") }
+        if ext == "svg" { return Finding(risk: .caution, words: "Picture file that can hold a web page — it can show a fake sign-in page. Be careful") }
         if web.contains(ext) { return Finding(risk: .caution, words: "Web page file — it can show a fake sign-in page. Be careful") }
         return Finding(risk: .normal, words: "")
     }
@@ -102,13 +154,13 @@ public enum LookalikeRules {
         if let shown = addressInside(name), DomainRules.registrable(DomainRules.host(ofAddress: shown)) != DomainRules.registrable(host) {
             return Verdict(banner: prefix + "the name shows \(shown), but the mail came from \(address)")
         }
-        // 2. Disguised letters.
-        if DomainRules.isPunycode(host) {
+        // 2. Disguised letters (punycode, or letters from another alphabet when the address arrives written out).
+        if DomainRules.hasDisguisedLetters(host) {
             return Verdict(banner: prefix + "the address \(address) uses disguised letters")
         }
-        // 3. A domain made to look like a big name.
-        if let b = brands.first(where: { lookalikeDomain(host, of: $0) }) {
-            return Verdict(banner: prefix + "\(DomainRules.registrable(host)) is made to look like \(b.name)")
+        // 3. A domain made to look like a big name: in any part of it (0.21: "paypal.evil.example" too).
+        if let b = brandLookalike(host, anyLabel: true) {
+            return Verdict(banner: prefix + "\(host) is made to look like \(b.name)")
         }
         // 4. The name says a big name, the address is not theirs.
         let tokens = words(name)
@@ -127,9 +179,29 @@ public enum LookalikeRules {
 
     static func ofBrand(_ host: String, _ b: Brand) -> Bool { b.domains.contains { host == $0 || host.hasSuffix("." + $0) } }
 
+    /// 0.21: the big name a host is made to look like, nil when none. Looks at the word before the ending ("paypa1.com") and
+    /// at every other part ("login.amazon.com.evil.example", and with `anyLabel` also "paypal.evil.example").
+    static func brandLookalike(_ host: String, anyLabel: Bool) -> Brand? {
+        let h = host.lowercased()
+        let main = DomainRules.label(h)
+        let regBits = DomainRules.registrable(h).split(separator: ".").count
+        let subs = h.split(separator: ".").map(String.init).dropLast(regBits)
+        for b in brands where !ofBrand(h, b) {
+            if lookalikeLabel(main, of: b) { return b }
+            for l in subs {
+                if lookalikeLabel(l, of: b) { return b }
+                if anyLabel, b.labels.contains(l) { return b }
+            }
+            // A real brand domain written inside a foreign one: "paypal.com.evil.example".
+            if b.domains.contains(where: { h.hasPrefix($0 + ".") || h.contains("." + $0 + ".") }) { return b }
+        }
+        return nil
+    }
     static func lookalikeDomain(_ host: String, of b: Brand) -> Bool {
         guard !ofBrand(host, b) else { return false }
-        let label = DomainRules.label(host)
+        return lookalikeLabel(DomainRules.label(host), of: b)
+    }
+    static func lookalikeLabel(_ label: String, of b: Brand) -> Bool {
         for real in b.labels where label != real {
             if normalised(label) == real { return true }                                          // paypa1, amaz0n, arnazon
             if real.count >= 6, distance(label, real) == 1 { return true }                         // one letter off
@@ -162,6 +234,54 @@ public enum LookalikeRules {
     }
 }
 
+/// 0.21: a known person's name on an address they never used — the "it's me, I lost my phone" fraud.
+public enum NameSpoofRules {
+    /// `known`: other addresses this same name wrote from, that the user has had mail with. `wroteToThisAddress`: the user
+    /// ever wrote to the address this mail came from.
+    public static func check(name: String, address: String, known: [String], wroteToThisAddress: Bool) -> LookalikeRules.Verdict? {
+        let n = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard isPersonName(n), !wroteToThisAddress else { return nil }
+        let a = address.lowercased(), mine = DomainRules.registrable(DomainRules.host(ofAddress: a))
+        let others = known.map { $0.lowercased() }.filter { $0 != a }
+        // The same person at another address of the same place (work.example and mail.work.example) is no fake.
+        guard let first = others.first, !others.contains(where: { DomainRules.registrable(DomainRules.host(ofAddress: $0)) == mine }) else { return nil }
+        return LookalikeRules.Verdict(banner: "Looks like a fake sender: you know \(n) as \(first), but this mail came from \(address)")
+    }
+    /// Two words or more, letters only, no address: "Anna Berg", not "Anna", not "news@example.com".
+    public static func isPersonName(_ n: String) -> Bool {
+        guard !n.contains("@") else { return false }
+        return LookalikeRules.words(n).filter { $0.count >= 2 && $0.allSatisfy(\.isLetter) }.count >= 2
+    }
+}
+
+/// 0.21: what the user's own mail server found when it checked the sender (the Authentication-Results line it adds).
+public enum SenderProofRules {
+    /// True when the server's own checks say the sender could not be proven: the domain's own rule failed, or nothing passed
+    /// and something failed. nil when the server wrote nothing about it.
+    public static func failed(_ authResults: String?) -> Bool? {
+        guard let r = authResults?.lowercased(), !r.isEmpty else { return nil }
+        func results(_ method: String) -> [String] {
+            var out: [String] = [], rest = Substring(r)
+            while let range = rest.range(of: method + "=") {
+                let before = rest[..<range.lowerBound].last
+                rest = rest[range.upperBound...]
+                guard before == nil || !(before!.isLetter || before!.isNumber || before! == "-" || before! == ".") else { continue }
+                out.append(String(rest.prefix { $0.isLetter }))
+            }
+            return out
+        }
+        let dmarc = results("dmarc"), dkim = results("dkim"), spf = results("spf")
+        guard !(dmarc + dkim + spf).isEmpty else { return nil }
+        if dmarc.contains("fail") { return true }
+        let passed = (dmarc + dkim + spf).contains("pass")
+        let anyFail = dkim.contains("fail") || spf.contains("fail") || spf.contains("softfail")
+        return !passed && anyFail
+    }
+    public static func banner(address: String) -> String {
+        "This mail could not be proven to come from \(address). It may be fake: be careful with its links, files and any request for money or passwords."
+    }
+}
+
 // MARK: Links
 
 /// Does a link go where it says? Asked before the link opens.
@@ -174,18 +294,28 @@ public enum LinkCheckRules {
     /// `text` is what the link shows (nil when unknown); `url` is where it really goes.
     public static func warning(text: String?, url: URL) -> Warning? {
         guard let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https", let host = url.host?.lowercased(), !host.isEmpty else { return nil }
-        if DomainRules.isIPAddress(host) { return Warning(reason: "This address is a number, not a name. Real companies almost never send you to one.") }
-        if DomainRules.isPunycode(host) { return Warning(reason: "This address uses disguised letters and can look like a well-known name.") }
-        if shorteners.contains(DomainRules.registrable(host)) { return Warning(reason: "A short link hides where it really goes.") }
+        let plain = scheme == "http" ? "\n\nIt is also not a protected link (it starts with http, not https)." : ""
+        if DomainRules.isIPAddress(host) { return Warning(reason: "This address is a number, not a name. Real companies almost never send you to one." + plain) }
+        if DomainRules.hasDisguisedLetters(host) { return Warning(reason: "This address uses disguised letters and can look like a well-known name." + plain) }
+        if shorteners.contains(DomainRules.registrable(host)) { return Warning(reason: "A short link hides where it really goes." + plain) }
+        if let b = LookalikeRules.brandLookalike(host, anyLabel: false) {
+            return Warning(reason: "This address (\(host)) is made to look like \(b.name), but it belongs to someone else." + plain)
+        }
+        if let inner = LinkRules.hiddenAddress(in: url) {
+            return Warning(reason: "This link goes to \(host) and carries another address (\(inner)) inside it. \(host) decides where you end up. Real companies link straight to their own site." + plain)
+        }
         if let shown = shownHost(text), DomainRules.registrable(shown) != DomainRules.registrable(host) {
-            return Warning(reason: "The link shows “\(shown)” but goes to another site (\(host)).")
+            return Warning(reason: "The link shows “\(shown)” but goes to another site (\(host))." + plain)
+        }
+        if scheme == "http" {
+            return Warning(reason: "This link is not protected: it starts with http, not https, so others on the network could see or change the page.")
         }
         return nil
     }
 
     /// "www.Bank.example/login ↗" → "bank.example"; nil when the text does not look like a web address.
     static func shownHost(_ text: String?) -> String? {
-        guard var t = text?.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "↗›»>"))).lowercased(), !t.isEmpty else { return nil }
+        guard var t = text?.trimmingCharacters(in: .whitespacesAndNewlines.union(CharacterSet(charactersIn: "↗›»>"))).lowercased(), !t.isEmpty, t.count < 300 else { return nil }
         for p in ["https://", "http://"] where t.hasPrefix(p) { t.removeFirst(p.count) }
         if t.hasPrefix("www.") { t.removeFirst(4) }
         guard !t.contains(" "), let r = t.range(of: #"^[a-z0-9][a-z0-9.\-]*\.[a-z]{2,}(:\d+)?([/?#].*)?$"#, options: .regularExpression), r.lowerBound == t.startIndex else { return nil }
@@ -194,15 +324,30 @@ public enum LinkCheckRules {
         return host
     }
 
-    /// The links of a mail's HTML: where each goes and the words it shows.
+    /// 0.21: the most of a mail's HTML the link check reads (a longer mail is read up to here).
+    public static let htmlLimit = 300_000
+
+    /// The links of a mail's HTML: where each goes and the words it shows. 0.21: one pass over the text, never a pattern that
+    /// starts again at every "<a" (a crafted mail with thousands of unclosed links froze the window).
     public static func anchors(inHTML html: String) -> [(href: String, text: String)] {
-        guard let re = try? NSRegularExpression(pattern: #"<a\s[^>]*?href\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))[^>]*>(.*?)</a>"#, options: [.caseInsensitive, .dotMatchesLineSeparators]) else { return [] }
-        let ns = html as NSString
-        return re.matches(in: html, range: NSRange(location: 0, length: ns.length)).compactMap { m in
-            let hrefRange = [1, 2, 3].map { m.range(at: $0) }.first { $0.location != NSNotFound }
-            guard let hr = hrefRange else { return nil }
-            return (decode(ns.substring(with: hr)), decode(strip(ns.substring(with: m.range(at: 4)))))
+        let b = Array(html.utf8.prefix(htmlLimit))
+        var out: [(href: String, text: String)] = []
+        var i = 0
+        var open: (href: String, textStart: Int)?
+        while i < b.count {
+            guard b[i] == UInt8(ascii: "<") else { i += 1; continue }
+            guard let end = HTMLScan.tagEnd(b, from: i) else { break }
+            let name = HTMLScan.name(b, at: i)
+            if name == "a", let href = HTMLScan.attribute("href", in: b, from: i, to: end) {
+                open = (href, end + 1)
+            } else if name == "/a", let o = open {
+                let words = String(decoding: b[o.textStart..<i], as: UTF8.self)
+                out.append((decode(o.href), decode(strip(words))))
+                open = nil
+            }
+            i = end + 1
         }
+        return out
     }
 
     /// The warning for a link clicked in a mail's HTML: looks at the words of every link that goes to this address.
@@ -221,7 +366,7 @@ public enum LinkCheckRules {
         return c.string ?? s
     }
 
-    static func strip(_ s: String) -> String { s.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression) }
+    static func strip(_ s: String) -> String { HTMLScan.withoutTags(s) }
     static func decode(_ s: String) -> String {
         s.replacingOccurrences(of: "&nbsp;", with: " ").replacingOccurrences(of: "&lt;", with: "<").replacingOccurrences(of: "&gt;", with: ">")
             .replacingOccurrences(of: "&quot;", with: "\"").replacingOccurrences(of: "&#39;", with: "'").replacingOccurrences(of: "&amp;", with: "&")

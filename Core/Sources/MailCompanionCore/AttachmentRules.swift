@@ -29,11 +29,22 @@ public enum AttachmentRules {
     }
 
     /// A name with no slashes, colons or leading dots, never empty.
+    /// 0.21: the ONE cleaner for every file name the app writes (Mac Save…, files of a forwarded mail, iPhone files): no
+    /// control letters or letters that turn the writing round, at most 120 letters — the ending ("pdf") is always kept.
     public static func safe(_ s: String) -> String {
         let bad = CharacterSet(charactersIn: "/\\:?%*|\"<>").union(.controlCharacters).union(.newlines)
-        var out = s.unicodeScalars.map { bad.contains($0) ? "_" : String($0) }.joined()
+        var out = s.trimmingCharacters(in: .whitespacesAndNewlines).unicodeScalars.compactMap { c -> String? in
+            if (0x202A...0x202E).contains(c.value) || (0x2066...0x2069).contains(c.value) || [0x200E, 0x200F, 0x061C, 0xFEFF].contains(c.value) { return nil }
+            return bad.contains(c) ? "_" : String(c)
+        }.joined()
         while out.hasPrefix(".") { out.removeFirst() }
         out = out.trimmingCharacters(in: .whitespaces)
-        return out.isEmpty ? "file" : String(out.prefix(120))
+        while out.hasSuffix(".") || out.hasSuffix(" ") { out.removeLast() }
+        guard !out.isEmpty else { return "file" }
+        guard out.count > 120 else { return out }
+        let ext = (out as NSString).pathExtension
+        guard !ext.isEmpty, ext.count <= 16 else { return String(out.prefix(120)) }
+        let base = String((out as NSString).deletingPathExtension.prefix(120 - ext.count - 1)).trimmingCharacters(in: .whitespaces)
+        return base + "." + ext
     }
 }
