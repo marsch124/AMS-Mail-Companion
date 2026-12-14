@@ -124,7 +124,7 @@ import MailCompanionCore
             guard let self else { return }
             self.allowOnce = true; self.meet(); self.allowOnce = false   // joined again with what changed meanwhile
         }, notNow: {
-            m.status = "Settings from your other device wait. They are asked again when the app starts next time."
+            m.tell("Settings from your other device wait. They are asked again when the app starts next time.", .info)
         })
     }
 

@@ -32,8 +32,9 @@ final class LinkRulesTests: XCTestCase {
     func testQuestionNamesTheRealSiteBehindAClickCounter() {
         let url = URL(string: "https://c.vialoops.com/CL0/https:%2F%2Fdrime.cloud%2Fdocs%2F1%2F010001a2469b74ee/1/010001a2469b74ee-0ee635f3-815a/4inqmuql6_A4J3ZK-Dv1QUB5jOew52pHGyRKYP13t6eg=452")!
         let q = LinkRules.question(for: url)
-        XCTAssertEqual(q.title, "Open drime.cloud?")
-        XCTAssertTrue(q.detail.hasPrefix("drime.cloud/docs/1/010001a2469b74ee"))
+        XCTAssertEqual(q.title, "Open vialoops.com?")                   // 0.21: always the site the browser really contacts
+        XCTAssertTrue(q.detail.hasPrefix("Goes on to drime.cloud/docs/1/010001a2469b74ee"))
+        XCTAssertFalse(q.careful)
         XCTAssertTrue(q.detail.contains("c.vialoops.com"))
         XCTAssertFalse(q.detail.contains("4inqmuql6"))
     }

@@ -22,9 +22,19 @@ public enum ParagonLink {
     }
 
     /// Square brackets would end the link early in PARAGON: they become round ones.
+    /// 0.21: a mail's subject and name come from its sender, so nothing in them may act as PARAGON's own marks: ">2026-01-01"
+    /// (a due date), "#tag", "@done(…)" and other "@" words, "!" alone (priority), "~2h" (time), "^t1a2b" (a task id). Those signs
+    /// become look-alike letters, so the words read the same but PARAGON takes them as words. One line only.
     static func plain(_ s: String) -> String {
-        s.replacingOccurrences(of: "[", with: "(").replacingOccurrences(of: "]", with: ")")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        var t = s.replacingOccurrences(of: "[", with: "(").replacingOccurrences(of: "]", with: ")")
+            .replacingOccurrences(of: ">", with: "›").replacingOccurrences(of: "#", with: "＃")
+            .replacingOccurrences(of: "@", with: "＠").replacingOccurrences(of: "~", with: "∼").replacingOccurrences(of: "^", with: "ˆ")
+        t = String(t.unicodeScalars.map { CharacterSet.controlCharacters.contains($0) || CharacterSet.newlines.contains($0) ? " " : Character($0) })
+        t = t.split(separator: " ", omittingEmptySubsequences: true).map { w in
+            w.allSatisfy({ $0 == "!" }) ? String(repeating: "ǃ", count: w.count) : String(w)
+        }.joined(separator: " ")
+        while t.hasPrefix("!") { t.removeFirst() }
+        return t.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     /// Add to calendar (0.7.1): a task "Prepare: <event>" due on a day — PARAGON reads `>2026-12-03` in the
@@ -32,8 +42,7 @@ public enum ParagonLink {
     public static func prepareLink(for message: MailMessage, event: String, due: Date, calendar: Calendar = .current) -> URL {
         let d = calendar.dateComponents([.year, .month, .day], from: due)
         let day = String(format: "%04d-%02d-%02d", d.year ?? 0, d.month ?? 0, d.day ?? 0)
-        let name = event.replacingOccurrences(of: ">", with: "›")   // a ">" in the name must not read as a date
-        return captureLink(for: message, words: "Prepare: \(plain(name)) >\(day)")
+        return captureLink(for: message, words: "Prepare: \(plain(event)) >\(day)")   // plain(): a ">" in the name never reads as a date
     }
 
     /// The day a "Prepare" task is due: the day before the event, or the event's own day.
@@ -48,6 +57,8 @@ public enum ParagonLink {
         var c = URLComponents(); c.scheme = "amspara"; c.host = "capture"
         c.queryItems = [URLQueryItem(name: "text", value: "\(words) [Open the mail](\(back))"),
                         URLQueryItem(name: "target", value: "inbox")]
+        // 0.21: "+" is left as it is by URLComponents, and PARAGON may read it as a space.
+        c.percentEncodedQuery = c.percentEncodedQuery?.replacingOccurrences(of: "+", with: "%2B")
         return c.url!
     }
 }

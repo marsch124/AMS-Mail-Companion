@@ -50,10 +50,7 @@ struct ConversationColumn: View {
                         }
                     }.padding(8)
                     Divider()
-                    let fakes = model.fakeSenderBanners(c)
-                    if !fakes.isEmpty {
-                        VStack(spacing: 4) { ForEach(fakes, id: \.self) { FakeSenderBanner(text: $0) } }.padding(.horizontal, 8).padding(.top, 8)
-                    }
+                    SenderBanners(conversation: c, inset: true)
                     ScrollView { mails(c).padding(8) }
                     Divider()
                     // One row when the window is wide enough, else two — never cut off, never scrolled away.
@@ -88,7 +85,7 @@ struct ConversationColumn: View {
         } message: { Text("\(askSave?.a.filename ?? "This file") is a program file. Do not open it unless you expected it.") }
         .sheet(item: $original) { m in OriginalMailView(message: m, conversationID: m.threadID) }
         .alert(linkTitle, isPresented: Binding(get: { link != nil }, set: { if !$0 { link = nil } })) {
-            Button("Open") { if let u = link { model.openURL(u) }; link = nil }
+            Button("Open") { if let u = link { model.openURL(LinkRules.safeToOpen(u)) }; link = nil }
             Button("Cancel", role: .cancel) { link = nil }
         } message: { Text(link.map { LinkRules.question(for: $0).detail } ?? "") }
     }
@@ -131,7 +128,7 @@ struct ConversationColumn: View {
         let body = model.bodies[m.id]
         let parts = body.map { QuoteFolder.split($0.text) }
         let fullHTML = model.settings.designedMail ? (body?.html ?? "") : ""
-        let htmlParts = QuoteFolder.splitHTML(fullHTML)
+        let htmlParts = QuoteFolder.splitHTML(fullHTML, key: m.id)       // 0.21: remembered per mail, not worked out at every redraw
         let html = (htmlParts.quoted != nil && !showQuoted.contains(m.id)) ? htmlParts.fresh : fullHTML
         let designed = !fullHTML.isEmpty
         return HStack {
@@ -194,15 +191,31 @@ struct ConversationColumn: View {
     }
 
     private func save(_ a: MailAttachment, of m: MailMessage) {
-        let panel = NSSavePanel(); panel.nameFieldStringValue = a.filename
+        let panel = NSSavePanel(); panel.nameFieldStringValue = AttachmentRules.safe(a.filename)   // 0.21: the one name cleaner
         guard panel.runModal() == .OK, let url = panel.url, let t = model.transport(for: m.accountID) else { return }
         Task {
-            do { try await t.attachmentData(a, of: m).write(to: url) }
+            do {
+                try await t.attachmentData(a, of: m).write(to: url)
+                FileQuarantine.mark(url)
+            }
             catch { model.tellProblem("Could not save the file.", error, service: model.account(m.accountID)?.name) }
         }
     }
 }
 
+
+/// 0.21: a file saved from a mail carries the Mac's "came from a mail" mark, so the Mac checks it (and asks) before it
+/// opens it, as it does for files from Mail and the web. The sandbox already marks the files the app writes; this says so
+/// plainly and names the mail as the source.
+enum FileQuarantine {
+    static func mark(_ url: URL) {
+        var v = URLResourceValues()
+        v.quarantineProperties = [kLSQuarantineAgentNameKey as String: "AMS Mail Companion",
+                                  kLSQuarantineTypeKey as String: kLSQuarantineTypeEmailAttachment as String]
+        var u = url
+        try? u.setResourceValues(v)
+    }
+}
 
 /// The buttons under a conversation (also used by Go through). Unsubscribe shows only on mail that offers it.
 @MainActor enum ConversationActions {

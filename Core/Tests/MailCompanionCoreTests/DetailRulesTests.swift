@@ -3,7 +3,7 @@ import XCTest
 
 final class DetailRulesTests: XCTestCase {
     func testFindsAmountsAndADate() {
-        let t = "The invoice of 1 250,00 kr is due on 5 December 2026. Please pay $45.50 or EUR 12."
+        let t = "The invoice of 1 250,00 kr is due on 5 December 2036. Please pay $45.50 or EUR 12."
         let hits = DetailRules.hits(in: t)
         let amounts = hits.compactMap { h -> String? in if case .amount(let s) = h.kind { return s }; return nil }
         XCTAssertEqual(amounts, ["1 250,00 kr", "$45.50", "EUR 12"])

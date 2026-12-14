@@ -13,7 +13,7 @@ struct MobileMail: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 10) {
                     Text(c.newest?.subject ?? "").font(.title3.weight(.semibold)).accessibilityIdentifier("mail-subject")
-                    ForEach(model.fakeSenderBanners(c), id: \.self) { FakeSenderBanner(text: $0) }
+                    SenderBanners(conversation: c)
                     ForEach(c.messages.reversed()) { m in MobileMessage(m: m, c: c) }
                 }
                 .padding(.horizontal, 14).padding(.vertical, 8)
@@ -21,6 +21,8 @@ struct MobileMail: View {
             }
             .navigationBarTitleDisplayMode(.inline)
             .environment(\.openURL, OpenURLAction { url in
+                // 0.21: a mail link opens with the address (and subject) only.
+                if url.scheme?.lowercased() == "mailto" { UIApplication.shared.open(LinkRules.safeToOpen(url)); return .handled }
                 guard let w = LinkCheckRules.warning(text: nil, url: url) else { return .systemAction }
                 risky = RiskyLink(url: url, reason: w.reason); return .handled
             })

@@ -107,9 +107,12 @@ public enum Syncer {
             for m in byUID.values {
                 // Also fills in the unsubscribe headers of mails kept by 0.1 (it did not read them).
                 guard let old = stored[m.uid], old.isRead != m.isRead || old.isStarred != m.isStarred || old.isAnswered != m.isAnswered
-                        || (old.unsubscribe == nil && m.unsubscribe != nil) else { continue }
+                        || (old.unsubscribe == nil && m.unsubscribe != nil)
+                        || (old.authResults == nil && m.authResults != nil) || (old.replyTo == nil && m.replyTo != nil) else { continue }
                 var u = old; u.isRead = m.isRead; u.isStarred = m.isStarred; u.isAnswered = m.isAnswered
                 if old.unsubscribe == nil { u.unsubscribe = m.unsubscribe; u.unsubscribeOneClick = m.unsubscribeOneClick }
+                if old.authResults == nil { u.authResults = m.authResults }      // 0.21: mails kept before 0.21 get them too
+                if old.replyTo == nil { u.replyTo = m.replyTo }
                 toSave.append(u)
             }
             for (uid, f) in flagsOnly {

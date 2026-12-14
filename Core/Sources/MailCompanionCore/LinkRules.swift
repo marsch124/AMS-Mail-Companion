@@ -59,27 +59,121 @@ public enum LinkRules {
     // MARK: The question before a link opens
 
     /// 0.17.3: what the "Open …?" question says. Mail senders wrap every link in a click counter
-    /// ("c.vialoops.com/CL0/https:%2F%2Fdrime.cloud%2F…/4inqm…"); the question names the real site and keeps the rest short.
+    /// ("c.vialoops.com/CL0/https:%2F%2Fdrime.cloud%2F…/4inqm…"); the rest is kept short.
+    /// 0.21: the title ALWAYS names the site the browser really contacts. The address inside a click counter shows as a
+    /// "Goes on to …" line only when the first site is a known click counter (or the same site); an unknown site that carries
+    /// another address inside it is a warning, with both named ("evil.example/https://paypal.com" once read "Open paypal.com?").
     public struct Question: Equatable, Sendable {
-        public var title: String      // "Open drime.cloud?"
-        public var detail: String     // "drime.cloud/docs/1/010001a2…"
+        public var title: String      // "Open vialoops.com?"
+        public var detail: String     // "Goes on to drime.cloud/docs/1/010001a2…"
+        public var careful = false    // true: an unknown site carries another address inside the link
     }
 
     public static func question(for url: URL) -> Question {
-        if url.scheme?.lowercased() == "mailto" {
-            let a = url.absoluteString.dropFirst("mailto:".count).prefix { $0 != "?" }
-            return Question(title: "Write to \(shorten(String(a), 40))?", detail: "")
+        if url.scheme?.lowercased() == "mailto" { return mailQuestion(url) }
+        guard let host = url.host?.lowercased(), !host.isEmpty else {
+            return Question(title: "Open this link?", detail: shorten(url.absoluteString, 70))
         }
+        let site = DomainRules.isIPAddress(host) ? host : DomainRules.registrable(host)
+        var detail: String, careful = false
         let target = destination(of: url)
-        let host = (target.host ?? url.host ?? url.absoluteString).lowercased()
-        let shownHost = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
-        var detail = shorten(shownHost + (target.path == "/" ? "" : target.path), 70)
-        if target.query != nil { detail += "\n(with extra details after the “?”, left out here)" }
-        if let via = (target == url ? nil : url.host?.lowercased()), via != host {
-            detail += "\n\nThe link first goes through \(via), which usually counts who clicks."
+        if target != url, let on = target.host?.lowercased(), on != host {
+            if isClickCounter(host) || DomainRules.registrable(on) == DomainRules.registrable(host) {
+                detail = "Goes on to " + shorten(noWWW(on) + (target.path == "/" ? "" : target.path), 70)
+                if target.query != nil { detail += "\n(with extra details after the “?”, left out here)" }
+                detail += "\n\nThe link first goes through \(host), which usually counts who clicks."
+            } else {
+                careful = true
+                detail = "Careful: this link goes to \(host). It also carries another address (\(noWWW(on))) inside it, but \(host) decides where you end up. Real companies link straight to their own site."
+            }
+        } else {
+            detail = shorten(noWWW(host) + (url.path == "/" ? "" : url.path), 70)
+            if url.query != nil { detail += "\n(with extra details after the “?”, left out here)" }
         }
-        return Question(title: "Open \(shorten(shownHost, 40))?", detail: detail)
+        if url.scheme?.lowercased() == "http" {
+            detail += "\n\nNot a protected link (http, not https): others on the network could see or change the page."
+        }
+        return Question(title: "Open \(shorten(site, 40))?", detail: detail, careful: careful)
     }
+
+    /// 0.21: the host of an address hidden inside a link on a site that is NOT a known click counter (and not the same site);
+    /// nil when there is none. Such a link is a warning case.
+    public static func hiddenAddress(in url: URL) -> String? {
+        guard let host = url.host?.lowercased(), !isClickCounter(host) else { return nil }
+        let target = destination(of: url)
+        guard target != url, let on = target.host?.lowercased(), on != host,
+              DomainRules.registrable(on) != DomainRules.registrable(host) else { return nil }
+        return noWWW(on)
+    }
+
+    /// Click counters and link wrappers of the big mail-sending services: they count the click, then send you on.
+    static let clickCounters: [String] = [
+        "vialoops.com", "list-manage.com", "mailchimp.com", "mailchi.mp", "mcsv.net", "sendgrid.net", "mandrillapp.com", "mailgun.org",
+        "mailgun.net", "sparkpostmail.com", "hubspotlinks.com", "hubspotemail.net", "hs-sites.com", "exacttarget.com", "rs6.net",
+        "safelinks.protection.outlook.com", "urldefense.com", "urldefense.proofpoint.com", "awstrack.me", "mjt.lu", "klclick.com",
+        "klclick1.com", "klclick2.com", "klclick3.com", "createsend.com", "cmail19.com", "cmail20.com", "mlsend.com", "sendibt2.com",
+        "sendibt3.com", "sendibm1.com", "sendinblue.com", "brevo.com", "convertkit-mail.com", "convertkit-mail2.com", "ck.page",
+        "beehiiv.com", "substack.com", "customeriomail.com", "pstmrk.it", "emltrk.com", "linksynergy.com", "google.com", "l.facebook.com",
+        "lm.facebook.com", "lnkd.in", "linkedin.com", "click.pstmrk.it", "ct.sendgrid.net", "email.mg.substack.com", "intercom-mail.com",
+        "mailerlite.com", "getresponse.com", "constantcontact.com", "activehosted.com", "acems1.com", "acemlna.com", "elink.io",
+    ]
+    public static func isClickCounter(_ host: String) -> Bool {
+        let h = host.lowercased()
+        return clickCounters.contains { h == $0 || h.hasSuffix("." + $0) }
+    }
+
+    // MARK: Mail links (0.21)
+
+    /// "Write to anna@example.com?" — and what else the link would add (copies, hidden copies, a ready text, a file): those
+    /// are left out, only the address and the subject go to the mail program.
+    static func mailQuestion(_ url: URL) -> Question {
+        let m = mailParts(url)
+        var extras: [String] = []
+        if !m.cc.isEmpty { extras.append("a copy to \(m.cc.joined(separator: ", "))") }
+        if !m.bcc.isEmpty { extras.append("a hidden copy to \(m.bcc.joined(separator: ", "))") }
+        if m.body { extras.append("a ready-made text") }
+        if m.file { extras.append("a file from this device") }
+        if m.other { extras.append("other details") }
+        let detail = extras.isEmpty ? "" :
+            "The link also asks to add \(extras.joined(separator: ", ")). That is left out: only the address\(m.subject == nil ? "" : " and the subject") go to your mail program."
+        return Question(title: "Write to \(shorten(m.address, 40))?", detail: detail)
+    }
+
+    struct MailParts { var address = ""; var subject: String?; var cc: [String] = []; var bcc: [String] = []; var body = false; var file = false; var other = false }
+
+    static func mailParts(_ url: URL) -> MailParts {
+        var p = MailParts()
+        let raw = url.absoluteString.dropFirst("mailto:".count)
+        let addressPart = raw.prefix { $0 != "?" }
+        p.address = (String(addressPart).removingPercentEncoding ?? String(addressPart))
+            .unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) && !CharacterSet.whitespacesAndNewlines.contains($0) }
+            .map(String.init).joined()
+        let items = URLComponents(string: "x:?" + raw.drop { $0 != "?" }.dropFirst())?.queryItems ?? []
+        for q in items {
+            let v = (q.value ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            switch q.name.lowercased() {
+            case "subject": p.subject = String(v.unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) }.map(String.init).joined().prefix(200))
+            case "cc": if !v.isEmpty { p.cc.append(shorten(v, 60)) }
+            case "bcc": if !v.isEmpty { p.bcc.append(shorten(v, 60)) }
+            case "body": if !v.isEmpty { p.body = true }
+            case "attach", "attachment": p.file = true
+            case "to": if !v.isEmpty { p.cc.append(shorten(v, 60)) }       // more people, like a copy
+            default: p.other = true
+            }
+        }
+        return p
+    }
+
+    /// What is really opened for a mail link: only the address (and the subject). Web links stay as they are.
+    public static func safeToOpen(_ url: URL) -> URL {
+        guard url.scheme?.lowercased() == "mailto" else { return url }
+        let m = mailParts(url)
+        var c = URLComponents(); c.scheme = "mailto"; c.path = m.address
+        if let s = m.subject, !s.isEmpty { c.queryItems = [URLQueryItem(name: "subject", value: s)] }
+        return c.url ?? URL(string: "mailto:")!
+    }
+
+    private static func noWWW(_ h: String) -> String { h.hasPrefix("www.") ? String(h.dropFirst(4)) : h }
 
     /// The real address inside a click-counter link; the link itself when there is none.
     public static func destination(of url: URL) -> URL {

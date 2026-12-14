@@ -28,10 +28,10 @@ public enum UnsubscribeRules {
                 mail.append(.mail(to: to, subject: subject.isEmpty ? "unsubscribe" : subject,
                                   body: clean(q.first { $0.name.lowercased() == "body" }?.value ?? "", 2000)))
             case "https":
-                guard comps.host?.isEmpty == false, let url = comps.url else { continue }
+                guard let url = comps.url, isPublicHost(url) else { continue }
                 if oneClick == true { click.append(.oneClick(url)) } else { web.append(.web(url)) }
             case "http":
-                guard comps.host?.isEmpty == false, let url = comps.url else { continue }
+                guard let url = comps.url, isPublicHost(url) else { continue }
                 web.append(.web(url))     // one click only ever goes over https
             default: continue
             }
@@ -40,6 +40,27 @@ public enum UnsubscribeRules {
     }
 
     public static func best(header: String?, oneClick: Bool?) -> Way? { ways(header: header, oneClick: oneClick).first }
+
+    /// 0.21: a mail may only send the app to a public site with a name: never a number (192.168.1.1, 2130706433), this
+    /// computer (localhost) or a name that works only at home or inside a company.
+    public static func isPublicHost(_ url: URL) -> Bool {
+        guard let host = url.host?.lowercased(), !host.isEmpty, url.user == nil, url.password == nil else { return false }
+        return !DomainRules.isIPAddress(host) && !DomainRules.isPrivateOrLocal(host)
+    }
+
+    /// The site a way contacts ("list.example.com"), or the address it writes to; shown in the question before it happens.
+    public static func destination(of way: Way) -> String {
+        switch way {
+        case .oneClick(let u), .web(let u): return u.host?.lowercased() ?? u.absoluteString
+        case .mail(let to, _, _): return to
+        }
+    }
+
+    /// A redirect is followed only to the same site (0.21: a one-click address could hand the request on to anywhere).
+    public static func mayFollowRedirect(from original: URL, to next: URL) -> Bool {
+        guard next.scheme?.lowercased() == "https", isPublicHost(next) else { return false }
+        return next.host?.lowercased() == original.host?.lowercased()
+    }
 
     /// The best way over several mails (newest first): the first mail that has one.
     public static func best(in messages: [MailMessage]) -> Way? {

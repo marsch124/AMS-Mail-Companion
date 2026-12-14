@@ -138,7 +138,7 @@ struct MobileSecurity: View {
 extension MobileSecurity {
     fileprivate func moveHere(_ on: Bool) {
         let failed = Keychain.setDeviceOnly(on, accountIDs: model.settings.accounts.map(\.id))
-        if failed > 0 { here = Keychain.deviceOnly; model.status = "\(failed) password(s) could not be moved, so nothing was changed. Try again." }
+        if failed > 0 { here = Keychain.deviceOnly; model.tell("\(failed) password(s) could not be moved, so nothing was changed. Try again.", .problem) }
     }
 }
 

@@ -83,10 +83,10 @@ extension AppModel {
         }
     }
 
+    /// 0.21: the same cleaner as every other file name the app writes (AttachmentRules.safe).
     nonisolated static func safeFileName(_ name: String) -> String {
-        let cleaned = name.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
-            .trimmingCharacters(in: CharacterSet(charactersIn: ".").union(.whitespaces))
-        return cleaned.isEmpty ? "attachment" : cleaned
+        let cleaned = AttachmentRules.safe(name)
+        return cleaned == "file" && name.trimmingCharacters(in: .whitespaces).isEmpty ? "attachment" : cleaned
     }
 
     // MARK: Drafts
