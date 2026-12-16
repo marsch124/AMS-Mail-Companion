@@ -1,0 +1,7 @@
+AMS Mail Companion 0.23 (44) - Mac.
+
+New: Copy link - a link to a mail, to paste in AMS File Mate.
+
+1. Open a mail and press L (or Mail menu > Copy link). Does a green line say "Link to the mail copied"?
+2. In AMS File Mate, give a file a link with "A mail". Does a click on that link open the same mail here?
+3. Right-click another mail in the list > Copy link. Does the link open that mail, not the open one?

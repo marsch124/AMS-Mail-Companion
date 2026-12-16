@@ -8,6 +8,14 @@ public enum ParagonLink {
         c.queryItems = [URLQueryItem(name: "id", value: messageID)]
         return c.url ?? URL(string: scheme + "://m")!
     }
+    /// 0.23 Copy link: the words put on the clipboard for one mail — the same link a PARAGON task gets, so AMS File Mate
+    /// (its "A mail" button) and any other app can open the mail again. Nil when the mail has no Message-ID (nothing to find it by).
+    public static func copyText(for message: MailMessage) -> String? {
+        let id = message.messageID.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !id.isEmpty else { return nil }
+        // Review 0.23: "+" written as %2B, as in the PARAGON task, so no app can read it as a space.
+        return mailLink(messageID: id).absoluteString.replacingOccurrences(of: "+", with: "%2B")
+    }
     public static func messageID(from url: URL) -> String? {
         guard url.scheme?.lowercased() == scheme, url.host == "m" else { return nil }
         return URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "id" }?.value

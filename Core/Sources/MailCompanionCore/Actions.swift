@@ -14,6 +14,7 @@ public enum MailAction: String, Codable, CaseIterable, Sendable, Identifiable {
     case switchAccount, firstInbox, secondInbox               // new in 0.5
     case addToCalendar                                        // new in 0.7
     case snooze, remindIfNoReply, readingView, filesList, waitingList   // new in 0.17
+    case copyLink                                             // new in 0.23
     public var id: String { rawValue }
 
     /// The word on the button — plain words, no mail jargon.
@@ -32,6 +33,7 @@ public enum MailAction: String, Codable, CaseIterable, Sendable, Identifiable {
         case .addToCalendar: "Add to calendar"
         case .snooze: "Snooze"; case .remindIfNoReply: "Remind me if no reply"; case .readingView: "Reading view"
         case .filesList: "All files"; case .waitingList: "Waiting for a reply"
+        case .copyLink: "Copy link"
         }
     }
 
@@ -51,6 +53,7 @@ public enum MailAction: String, Codable, CaseIterable, Sendable, Identifiable {
         case .addToCalendar: "calendar.badge.plus"
         case .snooze: "moon.zzz"; case .remindIfNoReply: "bell.badge"; case .readingView: "text.justify.leading"
         case .filesList: "paperclip"; case .waitingList: "hourglass"
+        case .copyLink: "doc.on.doc"   // two sheets = copy; the chain link already means the "Careful:" link question
         }
     }
 }
@@ -86,5 +89,6 @@ public extension MailAction {
         .addToCalendar: .init("c", shift: true),
         .snooze: .init("z", shift: true), .remindIfNoReply: .init("w"), .readingView: .init("v"),
         .filesList: .init("f", shift: true), .waitingList: .init("w", shift: true),
+        .copyLink: .init("l"),                                    // 0.23: L for Link (free in all three key sets)
     ]
 }

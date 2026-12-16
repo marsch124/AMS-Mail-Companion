@@ -98,6 +98,8 @@ struct MobileActionBar: View {
                     .disabled(!model.canPerform(.star)).accessibilityIdentifier("more-star")
                 Button { model.perform(.markUnread) } label: { Label(MailAction.markUnread.title, systemImage: MailAction.markUnread.symbol) }
                     .disabled(!model.canPerform(.markUnread)).accessibilityIdentifier("more-unread")
+                Button { model.perform(.copyLink) } label: { Label(MailAction.copyLink.title, systemImage: MailAction.copyLink.symbol) }   // 0.23
+                    .disabled(!model.canPerform(.copyLink)).accessibilityIdentifier("more-copy-link")
                 Divider()
                 ForEach([MailAction.snooze, .remindIfNoReply, .waitingList, .filesList], id: \.self) { a in
                     Button { model.perform(a) } label: { Label(a.title, systemImage: a.symbol) }.disabled(!model.canPerform(a))

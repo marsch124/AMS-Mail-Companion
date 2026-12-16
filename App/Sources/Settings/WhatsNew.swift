@@ -7,6 +7,21 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.23", date: "16 Dec 2026", groups: [
+            WhatsNewGroup(title: "New", lines: [
+                "Copy link: a new action that puts a link to the open mail on the clipboard. Paste it in AMS File Mate (\"A mail\" link) or in any note; a click on it opens the mail here again.",
+                "Mac: in the Mail menu (after Add to calendar), under More beneath a conversation, and in the right-click menu of a mail in the list (that mail, without opening it). Its key is L (for Link).",
+                "iPhone and iPad: in the More menu at the bottom of a mail.",
+                "It is the same link a PARAGON task already carries, so both open the same mail.",
+                "A short green line says \"Link to the mail copied\". A mail without an address to link to says so in an orange line and copies nothing.",
+                "It works in Safe mode (nothing on the server changes), but not while the app is locked.",
+            ]),
+            WhatsNewGroup(title: "Changed", lines: [
+                "The guide's PARAGON part is now \"PARAGON task and link\" with 2 more lines (6 lines; before 4).",
+                "Signs in this app: one more sign — two sheets = Copy link (43 signs; before 42).",
+                "The All keys window has one more key in \"Tasks & blocking\": Copy link, L (5 keys there; before 4).",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.22", date: "14 Dec 2026", groups: [
             WhatsNewGroup(title: "New", lines: [
                 "Safety check: one place that shows the lock (on or off), where your passwords are kept (iCloud Keychain or this device only, and how many accounts need their password again) and how old your backup is, and whether it is locked with a password. Mac: at the top of Settings › Safety. iPhone and iPad: Settings › Safety check.",

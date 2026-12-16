@@ -106,11 +106,13 @@ enum GuideContent {
                 "Commas are choices: \"invoice, receipt\" = either word.",
                 "The rule says how many Inbox mails it would catch.",
             ], spots: []),
-            GuidePart(slug: "paragon", title: "PARAGON task", symbol: "checkmark.square", tint: Theme.keys, lines: [
+            GuidePart(slug: "paragon", title: "PARAGON task and link", symbol: "checkmark.square", tint: Theme.keys, lines: [
                 "Press \(k(.paragonTask)) to send this conversation to PARAGON as a task.",
                 "The task reads \"Subject \u{2014} from Name\" with a link \"Open the mail\".",
                 "Marks that PARAGON reads (> # @ ! ~ ^) in a subject are made harmless.",
                 "If PARAGON does not open, a line says \"PARAGON could not be opened.\"",
+                "More \u{203A} Copy link copies a link to the mail (Mac: also \(k(.copyLink)) or a right-click on a mail).",
+                "Paste it in AMS File Mate's \"A mail\" link or a note; a click opens the mail here.",
             ], spots: [(0.47, 0.39)]),
             GuidePart(slug: "calendar", title: "Add to calendar", symbol: "calendar.badge.plus", tint: Theme.calendar, lines: [
                 "Press \(k(.addToCalendar)) to make an event from the mail.",
@@ -346,6 +348,7 @@ private struct SignsSection: View {
             sign(AnyView(Label("Pictures", systemImage: "photo.badge.exclamationmark").font(.caption).foregroundStyle(Self.pink)), "Pink \"Pictures\": pictures from the internet are hidden; green = shown.")
             sign(AnyView(Label("Light page", systemImage: "sun.max.fill").font(.caption).foregroundStyle(Self.pageColour)), "\"Light page\" or \"Dark page\": the page a designed mail sits on.")
             sign(AnyView(Image(systemName: "ellipsis.circle").foregroundStyle(Theme.conversation)), "\"More\": the actions without a button of their own.")
+            sign(AnyView(Image(systemName: MailAction.copyLink.symbol).foregroundStyle(Theme.keys)), "Two sheets: Copy link \u{2014} a link that opens this mail again.")
             sign(AnyView(Image(systemName: "envelope.fill").foregroundStyle(Theme.unread)), "Blue envelope with a number in the menu bar: mails not read; orange with ! = a problem.")
             sign(AnyView(Image(systemName: "paperclip")), "Paper clip: the mail has a file.")
             sign(AnyView(Image(systemName: "lock.doc").foregroundStyle(Theme.keys)), "Document with a lock: the rules and answers file is protected with a password.")

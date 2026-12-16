@@ -1,0 +1,6 @@
+AMS Mail Companion 0.23 (44) - iPhone and iPad.
+
+New: Copy link - a link to a mail.
+
+1. Open a mail, tap More at the bottom > Copy link. Does a green line say "Link to the mail copied"?
+2. Paste the link in Notes and tap it. Does the same mail open in Mail Companion?

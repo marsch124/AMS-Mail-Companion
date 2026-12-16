@@ -135,4 +135,17 @@ final class LogicTests: XCTestCase {
         XCTAssertEqual(ParagonLink.messageID(from: try XCTUnwrap(URL(string: String(address)))), id)
         XCTAssertFalse(address.contains(")")); XCTAssertFalse(address.contains(" "))
     }
+
+    // 0.23 Copy link: the same link as PARAGON's, one word (AMS File Mate refuses spaces), found again; no Message-ID = nothing copied.
+    func testCopyLinkIsThePARAGONLinkAndOpensTheMailAgain() throws {
+        let id = "<a+b&c%20 d@example.com>"
+        let text = try XCTUnwrap(ParagonLink.copyText(for: mail(id, "Invoice", from: anna)))
+        XCTAssertTrue(text.hasPrefix("amsmailcompanion://m?id="))
+        XCTAssertFalse(text.contains(" ")); XCTAssertFalse(text.contains("\n"))
+        XCTAssertEqual(ParagonLink.messageID(from: try XCTUnwrap(URL(string: text))), id)
+        XCTAssertFalse(text.contains("+"))
+        XCTAssertNil(ParagonLink.copyText(for: mail("  ", "No id", from: anna)))
+        XCTAssertEqual(MailAction.defaultKeys[.copyLink], KeyStroke("l"))
+        for p in KeyPreset.allCases { var s = AppSettings(); KeyRules.apply(p, in: &s); XCTAssertTrue(KeyRules.clashes(in: s).isEmpty, p.title) }
+    }
 }

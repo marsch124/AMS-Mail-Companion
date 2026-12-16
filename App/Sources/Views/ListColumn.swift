@@ -215,6 +215,10 @@ struct ListColumn: View {
         Button { several ? model.perform(.putAway) : model.act(.putAway, on: c) } label: { Label(n > 1 ? "Archive \(n) mails" : "Archive", systemImage: MailAction.putAway.symbol) }
         Button { several ? model.perform(.trash) : model.act(.trash, on: c) } label: { Label(n > 1 ? "Move \(n) mails to Trash" : "Move to Trash", systemImage: MailAction.trash.symbol) }
         Divider()
+        if !several {   // 0.23: the link of this row's newest mail, without opening it
+            Button { model.copyLink(of: c) } label: { Label(MenuWords.line(.copyLink, model.settings), systemImage: MailAction.copyLink.symbol) }
+                .accessibilityIdentifier("row-copy-link")
+        }
         if !several, let p = c.newest?.from {
             Button { SenderPictures.shared.choose(for: p) } label: { Label("Choose own picture for \(p.display)…", systemImage: "person.crop.circle.badge.plus") }
             if SenderPictures.shared.has(p.address) {

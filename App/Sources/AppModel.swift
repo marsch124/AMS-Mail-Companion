@@ -238,6 +238,7 @@ final class AppModel {
                     self?.tell(ok ? "Task sent to PARAGON's Inbox." : "PARAGON could not be opened. Is it on this device?", ok ? .success : .problem)
                 }
             }
+        case .copyLink: copyLink(of: selectedConversation)
         case .star: setStar()
         case .markUnread: setRead(false)
         case .search: searchFocused = true
@@ -272,7 +273,7 @@ final class AppModel {
     /// True when the action makes sense right now — buttons and the Command-K box grey out the rest.
     func canPerform(_ action: MailAction) -> Bool {
         switch action {
-        case .move, .putAway, .trash, .paragonTask, .addToCalendar, .star, .markUnread, .reply, .replyAll, .forward, .loadPictures, .everythingWithPerson:
+        case .move, .putAway, .trash, .paragonTask, .addToCalendar, .copyLink, .star, .markUnread, .reply, .replyAll, .forward, .loadPictures, .everythingWithPerson:
             // Several chosen (0.8): only what makes sense for all of them at once.
             if choosingSeveral, ![.move, .putAway, .trash, .star, .markUnread].contains(action) { return false }
             if settings.safeMode, [.move, .putAway, .trash, .star, .markUnread, .reply, .replyAll, .forward].contains(action) { return false }
@@ -298,6 +299,20 @@ final class AppModel {
         chosenIDs = []; readTask?.cancel()
         selectedConversationID = c.id
         perform(action)
+    }
+
+    /// 0.23 Copy link: the newest mail of a conversation as a link on the clipboard (the right-click menu passes its own row,
+    /// without opening it). Nothing on the server changes, so it also works in Safe mode; not while the app is locked.
+    func copyLink(of c: Conversation?) {
+        if AppLock.shared.covers(enabled: settings.appLock) { return }
+        guard let m = c?.newest else { tell("Choose a mail first."); return }
+        guard let text = ParagonLink.copyText(for: m) else { tell("This mail has no address to link to, so no link was copied.", .problem); return }
+        #if os(macOS)
+        NSPasteboard.general.clearContents(); NSPasteboard.general.setString(text, forType: .string)
+        #else
+        UIPasteboard.general.string = text
+        #endif
+        tell("Link to the mail copied — paste it in File Mate or anywhere.", .success)
     }
 
     #if os(macOS)
