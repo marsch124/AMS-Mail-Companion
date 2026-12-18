@@ -148,4 +148,25 @@ final class LogicTests: XCTestCase {
         XCTAssertEqual(MailAction.defaultKeys[.copyLink], KeyStroke("l"))
         for p in KeyPreset.allCases { var s = AppSettings(); KeyRules.apply(p, in: &s); XCTAssertTrue(KeyRules.clashes(in: s).isEmpty, p.title) }
     }
+
+    func testSendToSubscriptionsLinkEncodesStrictlyAndCaps() throws {
+        let long = String(repeating: "x", count: 400)
+        let m = mail("<a+b@example.com>", "Pay & save = 100% #1 + more", from: Person(name: "Shop & Co", address: "hi@example.com"))
+        let url = try XCTUnwrap(SubscriptionsLink.addCheckURL(for: m)).absoluteString
+        XCTAssertTrue(url.hasPrefix("amssubscriptions://addcheck?link=amsmailcompanion%3A%2F%2Fm%3Fid%3D"))
+        let comps = try XCTUnwrap(URLComponents(string: url)?.queryItems)
+        XCTAssertEqual(comps.map(\.name), ["link", "from", "subject"])
+        XCTAssertEqual(comps[2].value, "Pay & save = 100% #1 + more")
+        XCTAssertEqual(comps[1].value, "Shop & Co <hi@example.com>")
+        XCTAssertEqual(comps[0].value, ParagonLink.copyText(for: m))
+        let query = String(url.drop(while: { $0 != "?" }).dropFirst())
+        XCTAssertEqual(query.filter { $0 == "&" }.count, 2); XCTAssertEqual(query.filter { $0 == "=" }.count, 3)
+        XCTAssertFalse(query.contains("+")); XCTAssertFalse(query.contains("#")); XCTAssertFalse(query.contains(" "))
+        let capped = try XCTUnwrap(SubscriptionsLink.addCheckURL(for: mail("<c@example.com>", long, from: Person(name: long, address: "a@example.com"))))
+        let q = try XCTUnwrap(URLComponents(url: capped, resolvingAgainstBaseURL: false)?.queryItems)
+        XCTAssertEqual(q[1].value?.count, 300); XCTAssertEqual(q[2].value?.count, 300)
+        XCTAssertNil(SubscriptionsLink.addCheckURL(for: mail(" ", "No id", from: anna)))
+        XCTAssertEqual(MailAction.defaultKeys[.sendToSubscriptions], KeyStroke("l", shift: true))
+        for p in KeyPreset.allCases { var s = AppSettings(); KeyRules.apply(p, in: &s); XCTAssertTrue(KeyRules.clashes(in: s).isEmpty, p.title) }
+    }
 }

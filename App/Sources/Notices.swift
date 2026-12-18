@@ -151,7 +151,7 @@ extension AppModel {
             if settings.safeMode, selectedConversation != nil { return safe }
             if choosingSeveral { return several }
             return needsMail
-        case .paragonTask, .addToCalendar, .copyLink, .loadPictures, .everythingWithPerson:
+        case .paragonTask, .addToCalendar, .copyLink, .sendToSubscriptions, .loadPictures, .everythingWithPerson:
             return choosingSeveral ? several : needsMail
         case .newMail: return settings.safeMode ? safe : "Add a mail account first."
         case .snooze:

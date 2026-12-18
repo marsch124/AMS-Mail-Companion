@@ -113,6 +113,8 @@ enum GuideContent {
                 "If PARAGON does not open, a line says \"PARAGON could not be opened.\"",
                 "More \u{203A} Copy link copies a link to the mail (Mac: also \(k(.copyLink)) or a right-click on a mail).",
                 "Paste it in AMS File Mate's \"A mail\" link or a note; a click opens the mail here.",
+                "More \u{203A} Send to Subscriptions (Mac: also \(k(.sendToSubscriptions))) puts the mail in AMS Subscriptions' \"Not checked yet\".",
+                "If AMS Subscriptions is not on this device, a line says so.",
             ], spots: [(0.47, 0.39)]),
             GuidePart(slug: "calendar", title: "Add to calendar", symbol: "calendar.badge.plus", tint: Theme.calendar, lines: [
                 "Press \(k(.addToCalendar)) to make an event from the mail.",
@@ -349,6 +351,7 @@ private struct SignsSection: View {
             sign(AnyView(Label("Light page", systemImage: "sun.max.fill").font(.caption).foregroundStyle(Self.pageColour)), "\"Light page\" or \"Dark page\": the page a designed mail sits on.")
             sign(AnyView(Image(systemName: "ellipsis.circle").foregroundStyle(Theme.conversation)), "\"More\": the actions without a button of their own.")
             sign(AnyView(Image(systemName: MailAction.copyLink.symbol).foregroundStyle(Theme.keys)), "Two sheets: Copy link \u{2014} a link that opens this mail again.")
+            sign(AnyView(Image(systemName: MailAction.sendToSubscriptions.symbol).foregroundStyle(Theme.keys)), "Arrow out of a box: Send to Subscriptions \u{2014} hands this mail to the other app AMS Subscriptions.")
             sign(AnyView(Image(systemName: "envelope.fill").foregroundStyle(Theme.unread)), "Blue envelope with a number in the menu bar: mails not read; orange with ! = a problem.")
             sign(AnyView(Image(systemName: "paperclip")), "Paper clip: the mail has a file.")
             sign(AnyView(Image(systemName: "lock.doc").foregroundStyle(Theme.keys)), "Document with a lock: the rules and answers file is protected with a password.")

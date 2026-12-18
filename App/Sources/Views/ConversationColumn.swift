@@ -232,7 +232,7 @@ enum FileQuarantine {
 /// 0.21: "More" at the end of the buttons under a conversation: what has no button of its own, each with its key.
 struct MoreActionsMenu: View {
     @Environment(AppModel.self) private var model
-    static let actions: [MailAction] = [.copyLink, .snooze, .remindIfNoReply, .markUnread, .everythingWithPerson, .filesList,
+    static let actions: [MailAction] = [.copyLink, .sendToSubscriptions, .snooze, .remindIfNoReply, .markUnread, .everythingWithPerson, .filesList,
                                         .waitingList, .goThrough, .statistics, .readingView, .showKeys]
     var body: some View {
         Menu {

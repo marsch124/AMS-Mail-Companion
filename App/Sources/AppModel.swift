@@ -239,6 +239,7 @@ final class AppModel {
                 }
             }
         case .copyLink: copyLink(of: selectedConversation)
+        case .sendToSubscriptions: sendToSubscriptions(selectedConversation)
         case .star: setStar()
         case .markUnread: setRead(false)
         case .search: searchFocused = true
@@ -273,7 +274,7 @@ final class AppModel {
     /// True when the action makes sense right now — buttons and the Command-K box grey out the rest.
     func canPerform(_ action: MailAction) -> Bool {
         switch action {
-        case .move, .putAway, .trash, .paragonTask, .addToCalendar, .copyLink, .star, .markUnread, .reply, .replyAll, .forward, .loadPictures, .everythingWithPerson:
+        case .move, .putAway, .trash, .paragonTask, .addToCalendar, .copyLink, .sendToSubscriptions, .star, .markUnread, .reply, .replyAll, .forward, .loadPictures, .everythingWithPerson:
             // Several chosen (0.8): only what makes sense for all of them at once.
             if choosingSeveral, ![.move, .putAway, .trash, .star, .markUnread].contains(action) { return false }
             if settings.safeMode, [.move, .putAway, .trash, .star, .markUnread, .reply, .replyAll, .forward].contains(action) { return false }
@@ -313,6 +314,18 @@ final class AppModel {
         UIPasteboard.general.string = text
         #endif
         tell("Link to the mail copied — paste it in File Mate or anywhere.", .success)
+    }
+
+    /// 0.24 Send to Subscriptions: hands the newest mail of a conversation to AMS Subscriptions (its "Not checked yet" list) through
+    /// amssubscriptions://addcheck. Nothing on the server changes, so it works in Safe mode; not while the app is locked.
+    /// If no app takes the link, a clear orange line says so — never silent.
+    func sendToSubscriptions(_ c: Conversation?) {
+        if AppLock.shared.covers(enabled: settings.appLock) { return }
+        guard let m = c?.newest else { tell("Choose a mail first."); return }
+        guard let url = SubscriptionsLink.addCheckURL(for: m) else { tell("This mail has no address to link to, so nothing was sent.", .problem); return }
+        openChecked(url) { [weak self] ok in
+            self?.tell(ok ? "Sent to AMS Subscriptions \u{2014} see \"Not checked yet\"." : "AMS Subscriptions isn't installed on this device", ok ? .success : .problem)
+        }
     }
 
     #if os(macOS)

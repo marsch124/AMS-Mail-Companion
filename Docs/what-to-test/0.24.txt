@@ -1,0 +1,7 @@
+AMS Mail Companion 0.24 (45) - Mac.
+
+New: Send to Subscriptions - hand a mail to AMS Subscriptions.
+
+1. Open a mail and press Shift+L (or Mail menu > Send to Subscriptions). Does AMS Subscriptions open and show the mail under "Not checked yet" with the right sender and subject?
+2. Right-click another mail in the list > Send to Subscriptions. Is it that mail, not the open one, that arrives?
+3. Try a mail whose subject has & or + or #. Does it arrive unchanged?

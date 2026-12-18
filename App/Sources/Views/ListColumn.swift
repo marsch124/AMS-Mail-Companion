@@ -218,6 +218,8 @@ struct ListColumn: View {
         if !several {   // 0.23: the link of this row's newest mail, without opening it
             Button { model.copyLink(of: c) } label: { Label(MenuWords.line(.copyLink, model.settings), systemImage: MailAction.copyLink.symbol) }
                 .accessibilityIdentifier("row-copy-link")
+            Button { model.sendToSubscriptions(c) } label: { Label(MenuWords.line(.sendToSubscriptions, model.settings), systemImage: MailAction.sendToSubscriptions.symbol) }
+                .accessibilityIdentifier("row-send-to-subscriptions")   // 0.24
         }
         if !several, let p = c.newest?.from {
             Button { SenderPictures.shared.choose(for: p) } label: { Label("Choose own picture for \(p.display)…", systemImage: "person.crop.circle.badge.plus") }

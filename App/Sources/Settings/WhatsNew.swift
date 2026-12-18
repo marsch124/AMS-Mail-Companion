@@ -7,6 +7,21 @@ struct WhatsNewEntry: Identifiable { let version: String; let date: String; let 
 enum WhatsNewLog {
     /// Every version, newest first. The same text lives in Docs/whats-new/<version>.md.
     static let entries: [WhatsNewEntry] = [
+        WhatsNewEntry(version: "0.24", date: "18 Dec 2026", groups: [
+            WhatsNewGroup(title: "New", lines: [
+                "Send to Subscriptions: a new action that hands a mail to AMS Subscriptions, into its \"Not checked yet\" list. It carries the link to the mail, the sender (name and address) and the subject.",
+                "Mac: in the Mail menu (after Copy link), under More beneath a conversation, and in the right-click menu of a mail in the list (that mail, without opening it). Its key is \u{21E7}L (Shift and L; \u{21E7}S was already Statistics).",
+                "iPhone and iPad: in the More menu at the bottom of a mail.",
+                "A green line says \"Sent to AMS Subscriptions\". If AMS Subscriptions is not on the device, an orange line says \"AMS Subscriptions isn't installed on this device\" \u{2014} it never fails silently.",
+                "Marks like \"&\", \"=\", \"+\" and \"#\" in a subject or a name arrive unchanged. Sender and subject are cut at 300 letters.",
+                "It works in Safe mode (nothing on the server changes), but not while the app is locked.",
+            ]),
+            WhatsNewGroup(title: "Changed", lines: [
+                "The guide's \"PARAGON task and link\" part has 2 more lines (8 lines; before 6).",
+                "Signs in this app: one more sign \u{2014} arrow out of a box = Send to Subscriptions (44 signs; before 43).",
+                "The All keys window has one more key in \"Tasks & blocking\": Send to Subscriptions, \u{21E7}L (6 keys there; before 5).",
+            ]),
+        ]),
         WhatsNewEntry(version: "0.23", date: "16 Dec 2026", groups: [
             WhatsNewGroup(title: "New", lines: [
                 "Copy link: a new action that puts a link to the open mail on the clipboard. Paste it in AMS File Mate (\"A mail\" link) or in any note; a click on it opens the mail here again.",

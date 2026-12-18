@@ -141,7 +141,7 @@ public enum KeyRules {
 
     /// The actions grouped as the menus are.
     public static let groups: [(title: String, actions: [MailAction])] = [
-        ("Mail", [.newMail, .reply, .replyAll, .forward, .move, .fileSenderAlways, .putAway, .trash, .paragonTask, .addToCalendar, .copyLink, .star, .markUnread, .snooze, .remindIfNoReply, .undo, .blockSender, .unsubscribe]),
+        ("Mail", [.newMail, .reply, .replyAll, .forward, .move, .fileSenderAlways, .putAway, .trash, .paragonTask, .addToCalendar, .copyLink, .sendToSubscriptions, .star, .markUnread, .snooze, .remindIfNoReply, .undo, .blockSender, .unsubscribe]),
         ("Go", [.search, .goToFolder, .goThrough, .nextConversation, .previousConversation, .openConversation, .back, .everythingWithPerson, .switchAccount, .firstInbox, .secondInbox, .checkNow, .statistics, .waitingList, .filesList]),
         ("View", [.toggleFolders, .loadPictures, .readingView]),
         ("Help", [.commandBox, .showKeys, .settings]),
@@ -152,7 +152,7 @@ public enum KeyRules {
         ("Write & reply", [.newMail, .reply, .replyAll, .forward]),
         ("File & sort", [.move, .fileSenderAlways, .putAway, .trash]),
         ("Mark & undo", [.star, .markUnread, .snooze, .remindIfNoReply, .undo]),
-        ("Tasks & blocking", [.paragonTask, .addToCalendar, .copyLink, .blockSender, .unsubscribe]),
+        ("Tasks & blocking", [.paragonTask, .addToCalendar, .copyLink, .sendToSubscriptions, .blockSender, .unsubscribe]),
         ("Go & find", [.search, .goToFolder, .goThrough, .everythingWithPerson, .statistics, .waitingList, .filesList]),
         ("Move around", [.nextConversation, .previousConversation, .openConversation, .back]),
         ("Accounts & mail", [.switchAccount, .firstInbox, .secondInbox, .checkNow]),
