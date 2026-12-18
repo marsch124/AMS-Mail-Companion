@@ -9,10 +9,10 @@ enum WhatsNewLog {
     static let entries: [WhatsNewEntry] = [
         WhatsNewEntry(version: "0.24", date: "18 Dec 2026", groups: [
             WhatsNewGroup(title: "New", lines: [
-                "Send to Subscriptions: a new action that hands a mail to AMS Subscriptions, into its \"Not checked yet\" list. It carries the link to the mail, the sender (name and address) and the subject.",
+                "Send to Subscriptions: a new action that opens AMS Subscriptions with a mail ready; press Save there and it goes into its \"Not checked yet\" list (nothing is stored before you save). It carries the link to the mail, the sender (name and address) and the subject.",
                 "Mac: in the Mail menu (after Copy link), under More beneath a conversation, and in the right-click menu of a mail in the list (that mail, without opening it). Its key is \u{21E7}L (Shift and L; \u{21E7}S was already Statistics).",
                 "iPhone and iPad: in the More menu at the bottom of a mail.",
-                "A green line says \"Sent to AMS Subscriptions\". If AMS Subscriptions is not on the device, an orange line says \"AMS Subscriptions isn't installed on this device\" \u{2014} it never fails silently.",
+                "A green line says \"Opened in AMS Subscriptions \u{2014} press Save there\". If AMS Subscriptions is not on the device, an orange line says \"AMS Subscriptions isn't installed on this device\" \u{2014} it never fails silently.",
                 "Marks like \"&\", \"=\", \"+\" and \"#\" in a subject or a name arrive unchanged. Sender and subject are cut at 300 letters.",
                 "It works in Safe mode (nothing on the server changes), but not while the app is locked.",
             ]),

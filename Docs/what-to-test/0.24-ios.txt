@@ -2,5 +2,5 @@ AMS Mail Companion 0.24 (45) - iPhone and iPad.
 
 New: Send to Subscriptions - hand a mail to AMS Subscriptions.
 
-1. Open a mail, tap More at the bottom > Send to Subscriptions. Does AMS Subscriptions open with the mail under "Not checked yet"?
+1. Open a mail, tap More at the bottom > Send to Subscriptions. Does AMS Subscriptions open with the mail ready, and is it under "Not checked yet" after you press Save there?
 2. If AMS Subscriptions is not installed: does an orange line say "AMS Subscriptions isn't installed on this device"?

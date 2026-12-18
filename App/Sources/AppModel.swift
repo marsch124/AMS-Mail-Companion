@@ -324,7 +324,7 @@ final class AppModel {
         guard let m = c?.newest else { tell("Choose a mail first."); return }
         guard let url = SubscriptionsLink.addCheckURL(for: m) else { tell("This mail has no address to link to, so nothing was sent.", .problem); return }
         openChecked(url) { [weak self] ok in
-            self?.tell(ok ? "Sent to AMS Subscriptions \u{2014} see \"Not checked yet\"." : "AMS Subscriptions isn't installed on this device", ok ? .success : .problem)
+            self?.tell(ok ? "Opened in AMS Subscriptions \u{2014} press Save there." : "AMS Subscriptions isn't installed on this device", ok ? .success : .problem)
         }
     }
 

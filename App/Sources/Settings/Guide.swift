@@ -113,7 +113,7 @@ enum GuideContent {
                 "If PARAGON does not open, a line says \"PARAGON could not be opened.\"",
                 "More \u{203A} Copy link copies a link to the mail (Mac: also \(k(.copyLink)) or a right-click on a mail).",
                 "Paste it in AMS File Mate's \"A mail\" link or a note; a click opens the mail here.",
-                "More \u{203A} Send to Subscriptions (Mac: also \(k(.sendToSubscriptions))) puts the mail in AMS Subscriptions' \"Not checked yet\".",
+                "More \u{203A} Send to Subscriptions (Mac: also \(k(.sendToSubscriptions))) opens AMS Subscriptions with this mail; press Save there to keep it in \"Not checked yet\".",
                 "If AMS Subscriptions is not on this device, a line says so.",
             ], spots: [(0.47, 0.39)]),
             GuidePart(slug: "calendar", title: "Add to calendar", symbol: "calendar.badge.plus", tint: Theme.calendar, lines: [
